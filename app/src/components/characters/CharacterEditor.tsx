@@ -2,26 +2,21 @@ import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
 import { ColorField } from '@/components/settings/ColorField';
 import {
   AGE_RANGE,
-  BACKGROUND_FIELDS,
   BIBLE_LIMITS,
   CHARACTER_ID_MAX,
+  CORE_ROLEPLAY_FIELDS,
   DEFAULT_ACCENT_COLOR,
-  DEMEANOR_FIELDS,
   MOOD_IDS,
   MOOD_LABELS,
-  PERSONALITY_FIELDS,
-  ROMANCE_FIELDS,
   STAT_IDS,
   STAT_LABELS,
+  VOICE_RELATIONSHIP_FIELDS,
   slugifyCharacterId,
-  type CharacterBackground,
   type CharacterBible,
-  type CharacterDemeanor,
   type CharacterErrors,
-  type CharacterPersonality,
   type CharacterRenderHeight,
-  type CharacterRomance,
   type StatId,
+  type VoiceRelationshipKey,
 } from '@/characters/bible';
 import { normalizeHex } from '@/ui/theme';
 import { CharacterAvatar, CharacterImage } from './CharacterImages';
@@ -56,27 +51,28 @@ interface CharacterEditorProps {
   onChangeId: (value: string) => void;
 }
 
-type GroupId = 'core' | 'images' | 'background' | 'personality' | 'demeanor' | 'romance' | 'stats';
+type GroupId = 'core' | 'images' | 'roleplay' | 'voiceByRelationship' | 'stats';
 
 const INITIAL_OPEN: Record<GroupId, boolean> = {
   core: true,
   images: false,
-  background: false,
-  personality: false,
-  demeanor: false,
-  romance: false,
+  roleplay: false,
+  voiceByRelationship: false,
   stats: false,
 };
 
 function errorGroups(errors: CharacterErrors): GroupId[] {
   const groups = new Set<GroupId>();
   for (const key of Object.keys(errors)) {
-    if (key.startsWith('background.')) groups.add('background');
-    else if (key.startsWith('personality.')) groups.add('personality');
-    else if (key.startsWith('demeanorByCompany.')) groups.add('demeanor');
-    else if (key.startsWith('romance.')) groups.add('romance');
-    else if (key === 'statPreference') groups.add('stats');
-    else groups.add('core');
+    if (key === 'personality' || key === 'voice' || key === 'romance' || key === 'sexuality') {
+      groups.add('roleplay');
+    } else if (key.startsWith('voiceByRelationship.')) {
+      groups.add('voiceByRelationship');
+    } else if (key === 'statPreference') {
+      groups.add('stats');
+    } else {
+      groups.add('core');
+    }
   }
   return [...groups];
 }
@@ -301,31 +297,26 @@ export function CharacterEditor({
     patch: Partial<
       Pick<
         CharacterBible,
-        'name' | 'age' | 'birthday' | 'pronouns' | 'accentColor' | 'appearance' | 'bio'
+        | 'name'
+        | 'age'
+        | 'birthday'
+        | 'pronouns'
+        | 'accentColor'
+        | 'appearance'
+        | 'bio'
+        | 'personality'
+        | 'voice'
+        | 'romance'
+        | 'sexuality'
       >
     >,
   ) => onChangeBible((previous) => ({ ...previous, ...patch }));
 
-  const patchBackground = (key: keyof CharacterBackground, value: string) =>
+  const patchVoiceByRelationship = (key: VoiceRelationshipKey, value: string) =>
     onChangeBible((previous) => ({
       ...previous,
-      background: { ...previous.background, [key]: value },
+      voiceByRelationship: { ...previous.voiceByRelationship, [key]: value },
     }));
-
-  const patchPersonality = (key: keyof CharacterPersonality, value: string) =>
-    onChangeBible((previous) => ({
-      ...previous,
-      personality: { ...previous.personality, [key]: value },
-    }));
-
-  const patchDemeanor = (key: keyof CharacterDemeanor, value: string) =>
-    onChangeBible((previous) => ({
-      ...previous,
-      demeanorByCompany: { ...previous.demeanorByCompany, [key]: value },
-    }));
-
-  const patchRomance = (key: keyof CharacterRomance, value: string) =>
-    onChangeBible((previous) => ({ ...previous, romance: { ...previous.romance, [key]: value } }));
 
   /** A character has exactly one preferred stat: choosing another moves the selection. */
   const chooseStat = (id: StatId) =>
@@ -684,85 +675,45 @@ export function CharacterEditor({
         </Group>
 
         <Group
-          id="background"
-          title="Background"
-          open={openGroups.background}
-          onToggle={() => toggleGroup('background')}
-          hasError={groupHasError('background')}
+          id="roleplay"
+          title="Personality, Voice &amp; Intimacy"
+          open={openGroups.roleplay}
+          onToggle={() => toggleGroup('roleplay')}
+          hasError={groupHasError('roleplay')}
         >
-          {BACKGROUND_FIELDS.map(({ key, label, reminder }) => (
+          {CORE_ROLEPLAY_FIELDS.map(({ key, label, reminder }) => (
             <TextAreaField
               key={key}
-              id={`char-background-${key}`}
+              id={`char-${key}`}
               label={label}
               placeholder={reminder}
-              value={draft.background[key]}
-              onChange={(value) => patchBackground(key, value)}
-              maxLength={BIBLE_LIMITS.long}
-              error={fieldError(`background.${key}`)}
+              value={draft[key]}
+              onChange={(value) => patchTop({ [key]: value })}
+              maxLength={BIBLE_LIMITS[key]}
+              error={fieldError(key)}
+              rows={3}
+              className={styles.span2}
             />
           ))}
         </Group>
 
         <Group
-          id="personality"
-          title="Personality"
-          open={openGroups.personality}
-          onToggle={() => toggleGroup('personality')}
-          hasError={groupHasError('personality')}
+          id="voiceByRelationship"
+          title="Voice by relationship"
+          open={openGroups.voiceByRelationship}
+          onToggle={() => toggleGroup('voiceByRelationship')}
+          hasError={groupHasError('voiceByRelationship')}
         >
-          {PERSONALITY_FIELDS.map(({ key, label, reminder }) => (
+          {VOICE_RELATIONSHIP_FIELDS.map(({ key, label, reminder }) => (
             <TextAreaField
               key={key}
-              id={`char-personality-${key}`}
+              id={`char-voice-rel-${key}`}
               label={label}
               placeholder={reminder}
-              value={draft.personality[key]}
-              onChange={(value) => patchPersonality(key, value)}
-              maxLength={BIBLE_LIMITS.long}
-              error={fieldError(`personality.${key}`)}
-            />
-          ))}
-        </Group>
-
-        <Group
-          id="demeanor"
-          title="Demeanor by company"
-          open={openGroups.demeanor}
-          onToggle={() => toggleGroup('demeanor')}
-          hasError={groupHasError('demeanor')}
-        >
-          {DEMEANOR_FIELDS.map(({ key, label, reminder }) => (
-            <TextAreaField
-              key={key}
-              id={`char-demeanor-${key}`}
-              label={label}
-              placeholder={reminder}
-              value={draft.demeanorByCompany[key]}
-              onChange={(value) => patchDemeanor(key, value)}
-              maxLength={BIBLE_LIMITS.demeanor}
-              error={fieldError(`demeanorByCompany.${key}`)}
-            />
-          ))}
-        </Group>
-
-        <Group
-          id="romance"
-          title="Romance & boundaries"
-          open={openGroups.romance}
-          onToggle={() => toggleGroup('romance')}
-          hasError={groupHasError('romance')}
-        >
-          {ROMANCE_FIELDS.map(({ key, label, reminder }) => (
-            <TextAreaField
-              key={key}
-              id={`char-romance-${key}`}
-              label={label}
-              placeholder={reminder}
-              value={draft.romance[key]}
-              onChange={(value) => patchRomance(key, value)}
-              maxLength={BIBLE_LIMITS.long}
-              error={fieldError(`romance.${key}`)}
+              value={draft.voiceByRelationship[key]}
+              onChange={(value) => patchVoiceByRelationship(key, value)}
+              maxLength={BIBLE_LIMITS.voiceRelationship}
+              error={fieldError(`voiceByRelationship.${key}`)}
             />
           ))}
         </Group>

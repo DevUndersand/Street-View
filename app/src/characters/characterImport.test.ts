@@ -124,36 +124,21 @@ const VALID_BIBLE = {
   pronouns: 'she/her',
   accentColor: '#e0a066',
   appearance: 'Cropped curls, paint-flecked overalls, a calm half-smile.',
-  bio: 'Runs a tiny framing shop above the laundromat and knows everyone on the block.',
-  background: {
-    rootsFamily: '{{city}}; a younger brother and a close-knit, practical family.',
-    lifeWork: 'Art school dropout who took over the frame shop from her uncle.',
-  },
-  personality: {
-    voiceHumor: 'Low, unhurried and dry.',
-    temperamentFlaws: 'Steady and patient, but stubborn once crossed.',
-    personalStyle: 'Overalls and paint-stained hands.',
-    mannerisms: 'Taps her ring twice before answering.',
-    secrets: 'Is quietly in debt.',
-    likesDislikes: 'Loves rain on the skylight; dislikes rushing.',
-    dreamsFears: 'Wants to keep the shop open; fears being stuck.',
-  },
-  demeanorByCompany: {
-    strangers: 'Polite and brief.',
-    friends: 'Teasing.',
-    earlyDating: 'Flustered and over-precise.',
-    romanticPartner: 'Steady and tender.',
+  bio: 'Runs a tiny framing shop above the laundromat in {{city}} and knows everyone on the block.',
+  personality: 'Steady and patient, but stubborn once crossed. Loves rain; quietly in debt.',
+  voice: 'Low, unhurried and dry. Taps her ring twice before answering.',
+  voiceByRelationship: {
+    unknown: 'Polite and brief.',
+    acquaintance: 'Easygoing small talk.',
+    friend: 'Teasing.',
+    enemy: 'Cold and flat.',
+    rival: 'Cool and clipped.',
+    crushing: 'Flustered and over-precise.',
+    lover: 'Steady and tender.',
     family: 'Dutiful but tired.',
-    dislikedRivals: 'Cool and clipped.',
   },
-  romance: {
-    sexuality: 'Bisexual',
-    datingPreferences: 'Slow burn',
-    relationshipStyle: 'Committed',
-    history: 'One long relationship.',
-    sexualPreferences: 'Tender, attentive',
-    boundaries: 'Honesty first',
-  },
+  romance: 'Slow burn, committed, honesty first.',
+  sexuality: 'Bisexual; tender and attentive.',
   statPreference: 'Smarts',
 };
 
@@ -298,28 +283,26 @@ describe('flattenCharacterCard', () => {
 
 describe('model prompts', () => {
   function expectDetailedCharacterRules(prompt: string) {
-    // Appearance must always include concrete body measurements, not just a look.
+    // Appearance includes physical description plus personal style.
     expect(prompt).toMatch(/measurements/i);
-    expect(prompt).toMatch(/height, build, and body measurements/i);
-    expect(prompt).toMatch(/bust\/chest, waist and hips/i);
-    expect(prompt).toMatch(/infer sensible measurements/i);
-    // Bio must be rich and multi-paragraph, not a one-liner.
-    expect(prompt).toMatch(/2–3 short paragraphs/i);
-    expect(prompt).toMatch(/1000–1800 characters/i);
-    expect(prompt).toMatch(/never a one-line summary/i);
-    expect(prompt).toMatch(/grounding flaws/i);
+    expect(prompt).toMatch(/height, build, bust\/chest-waist-hips measurements/i);
+    expect(prompt).toMatch(/everyday personal style and wardrobe vibe/i);
+    expect(prompt).toMatch(/infer sensible values if unstated/i);
+    // Bio is concise and lived-in.
+    expect(prompt).toMatch(/1–2 short paragraphs/i);
+    expect(prompt).toMatch(/500–1200 characters/i);
+    expect(prompt).toMatch(/always under 1600/i);
     // A single stat preference as one string, never an array.
     expect(prompt).toMatch(/exactly ONE stat, written as a single string \(not an array\)/i);
-    expect(prompt).toContain('"fitness", "appearance", "smarts", "charm"');
+    expect(prompt).toContain('"fitness", "appearance", "smarts", or "charm"');
     expect(prompt).toContain('"statPreference": one string');
-    expect(prompt).not.toContain('Keep each string to a sentence or two');
     // Every section is filled with concrete detail and respects the caps.
-    expect(prompt).toMatch(/every section with specific, grounded prose/i);
-    expect(prompt).toMatch(/240 characters max/i);
+    expect(prompt).toMatch(/Fill every text field with specific, grounded prose/i);
+    expect(prompt).toMatch(/up to 240 characters/i);
     // The city is a replaceable {{city}} tag, never hard-coded "Lantern City" in fields.
     expect(prompt).toContain('set in {{city}}');
     expect(prompt).toContain('{{city}}');
-    expect(prompt).toMatch(/never write "Lantern City" or any other literal city name/i);
+    expect(prompt).toMatch(/never write "Lantern City", "Retomara", or any other literal city name/i);
     expect(prompt).toContain('hometown "{{city}}"');
   }
 
@@ -330,22 +313,15 @@ describe('model prompts', () => {
       );
       expect(prompt).toContain('avoid clichés, purple prose, real brand names, and game mechanics');
       expect(prompt).toContain('City tag:');
-      expect(prompt).toContain('always write the tag {{city}}');
+      expect(prompt).toContain('Always refer to the city in text fields as the tag {{city}}');
       expect(prompt).toContain(
         'never write "Lantern City", "Retomara", or any other literal city name',
       );
-      expect(prompt).toContain('No gaps:');
-      expect(prompt).toContain('Physical vs. clothing:');
-      expect(prompt).toContain('appearance strictly physical');
-      expect(prompt).toContain('90-68-96 cm');
+      expect(prompt).toContain('Describe physical appearance');
+      expect(prompt).toContain('everyday personal style and wardrobe vibe');
       expect(prompt).toContain('infer sensible values if unstated');
-      expect(prompt).toContain(
-        'Put all clothing, wardrobe, and grooming details in personality.personalStyle.',
-      );
-      expect(prompt).toContain('Bio depth:');
-      expect(prompt).toContain('2–3 short paragraphs');
-      expect(prompt).toContain('roughly 1000–1800 characters');
-      expect(prompt).toContain('never a one-line summary');
+      expect(prompt).toContain('1–2 short paragraphs');
+      expect(prompt).toContain('roughly 500–1200 characters');
       expect(prompt).toContain('"statPreference": one string (not an array)');
       expect(prompt).toContain('exactly one of "fitness", "appearance", "smarts", or "charm"');
       expect(prompt).not.toMatch(/<<[a-zA-Z0-9_]+>>/);
@@ -359,37 +335,27 @@ describe('model prompts', () => {
       '"name"',
       '"appearance"',
       '"bio"',
-      '"background"',
-      '"rootsFamily"',
-      '"lifeWork"',
       '"personality"',
-      '"personalStyle"',
-      '"mannerisms"',
-      '"secrets"',
-      '"likesDislikes"',
-      '"dreamsFears"',
-      '"demeanorByCompany"',
-      '"strangers"',
-      '"friends"',
-      '"earlyDating"',
-      '"romanticPartner"',
+      '"voice"',
+      '"voiceByRelationship"',
+      '"unknown"',
+      '"acquaintance"',
+      '"friend"',
+      '"enemy"',
+      '"rival"',
+      '"crushing"',
+      '"lover"',
       '"family"',
-      '"dislikedRivals"',
       '"romance"',
       '"sexuality"',
-      '"datingPreferences"',
-      '"relationshipStyle"',
-      '"history"',
-      '"sexualPreferences"',
-      '"boundaries"',
       '"statPreference"',
     ]) {
       expect(sfw).toContain(key);
     }
     expect(sfw).toContain(
-      '"appearance": string (required; up to 800 characters; physical description ONLY',
+      '"appearance": string (required; up to 800 characters; physical description',
     );
-    expect(sfw).toContain('"bio": string (required; up to 2400 characters, aim for 1000-1800;');
+    expect(sfw).toContain('"bio": string (required; up to 1600 characters;');
     expectGenerationPromptRules(sfw);
 
     const nsfw = generationSystemPrompt(true);
@@ -405,14 +371,14 @@ describe('model prompts', () => {
     expect(prompt).toContain('no pre-existing partner, crush, rival, friend, enemy, family ties');
     expect(prompt).toContain('no pre-existing bond to the player');
     expect(prompt).toContain(
-      'Put any scenario detail that is genuinely part of the character’s own life into the Background',
+      'Put any scenario detail that is genuinely part of the character’s own life into the Bio',
     );
     expect(prompt).toContain('must not survive into the Bible');
     expect(prompt).toContain('never as active relationships in the story');
     // Schema + rating.
     expect(prompt).toContain('"bible"');
     expect(prompt).toContain('"statPreference"');
-    expect(prompt).toContain('"demeanorByCompany"');
+    expect(prompt).toContain('"voiceByRelationship"');
     expect(prompt).toContain('PG-13');
     // The same richer Character Bible rules apply to card imports.
     expectDetailedCharacterRules(prompt);
@@ -429,11 +395,11 @@ describe('parseGeneratedCharacter', () => {
     expect(plain.name).toBe('Noor Haddad');
     expect(plain.age).toBe(31);
     expect(plain.statPreference).toBe('smarts');
-    expect(plain.background.lifeWork).toContain('frame shop');
-    expect(plain.personality.voiceHumor).toBe('Low, unhurried and dry.');
-    expect(plain.demeanorByCompany.earlyDating).toBe('Flustered and over-precise.');
-    expect(plain.romance.history).toBe('One long relationship.');
-    expect(plain.romance.boundaries).toBe('Honesty first');
+    expect(plain.bio).toContain('framing shop');
+    expect(plain.voice).toBe('Low, unhurried and dry. Taps her ring twice before answering.');
+    expect(plain.voiceByRelationship.friend).toBe('Teasing.');
+    expect(plain.romance).toBe('Slow burn, committed, honesty first.');
+    expect(plain.sexuality).toBe('Bisexual; tender and attentive.');
 
     const fenced = parseGeneratedCharacter(
       `Sure! Here is the character:\n\`\`\`json\n${JSON.stringify({ bible: VALID_BIBLE })}\n\`\`\`\nEnjoy.`,
@@ -463,24 +429,21 @@ describe('parseGeneratedCharacter', () => {
 
   it('rewrites literal Lantern City in generated fields to the {{city}} tag', () => {
     const fromPrompt = parseGeneratedCharacter(JSON.stringify(VALID_BIBLE));
-    expect(fromPrompt.background.rootsFamily).toContain('{{city}}');
+    expect(fromPrompt.bio).toContain('{{city}}');
     const literal = parseGeneratedCharacter(
       JSON.stringify({
         bible: {
           ...VALID_BIBLE,
           appearance: 'A Lantern City Arts Academy jacket.',
           bio: 'Moved to Lantern City in spring and works at a Lantern City café.',
-          background: { ...VALID_BIBLE.background, rootsFamily: 'Lantern City roots.' },
-          personality: {
-            ...VALID_BIBLE.personality,
-            likesDislikes: 'Late trains through lantern city.',
-          },
+          personality: 'Late trains through lantern city.',
+          voiceByRelationship: { ...VALID_BIBLE.voiceByRelationship, unknown: 'Lantern City polite.' },
         },
       }),
     );
     expect(literal.bio).toBe('Moved to {{city}} in spring and works at a {{city}} café.');
-    expect(literal.background.rootsFamily).toBe('{{city}} roots.');
-    expect(literal.personality.likesDislikes).toBe('Late trains through {{city}}.');
+    expect(literal.personality).toBe('Late trains through {{city}}.');
+    expect(literal.voiceByRelationship.unknown).toBe('{{city}} polite.');
     expect(literal.appearance).toBe('A {{city}} Arts Academy jacket.');
   });
 
@@ -495,9 +458,9 @@ describe('parseGeneratedCharacter', () => {
         JSON.stringify({
           bible: {
             ...VALID_BIBLE,
-            demeanorByCompany: {
-              ...VALID_BIBLE.demeanorByCompany,
-              earlyDating: 'Flustered around {{USER}}.',
+            voiceByRelationship: {
+              ...VALID_BIBLE.voiceByRelationship,
+              friend: 'Flustered around {{USER}}.',
             },
           },
         }),

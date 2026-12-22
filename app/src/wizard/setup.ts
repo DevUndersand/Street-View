@@ -192,6 +192,7 @@ export const RELATIONSHIP_STATUSES = [
   'Friend',
   'Enemy',
   'Rival',
+  'Crushing',
   'Lover',
   'Family',
 ] as const;

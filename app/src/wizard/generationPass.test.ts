@@ -59,14 +59,9 @@ function bible(name: string): CharacterBible {
     name,
     birthday: '14 March',
     appearance: 'Tall, dark hair, easy smile.',
-    bio: 'Works nearby and knows the regulars.',
+    bio: 'Works nearby and runs the evening shift.',
     accentColor: '#e0a066',
     statPreference: 'charm',
-    background: {
-      ...createEmptyBible().background,
-      rootsFamily: 'A quiet town.',
-      lifeWork: 'Runs the evening shift.',
-    },
   };
 }
 
@@ -319,8 +314,8 @@ describe('generation pass parsers and prompts', () => {
     expect(user).toContain('## Character: Maya Chen');
     expect(user).toContain('Birthday: 14 March');
     expect(user).toContain('* **Most attracted to:** Charm');
-    expect(user).toContain('### Appearance & Style');
-    expect(user).toContain('### Backstory');
+    expect(user).toContain('### Appearance');
+    expect(user).toContain('### Bio');
     expect(user).not.toContain('"bible"');
     expect(user).not.toMatch(/^\s*\{/);
 

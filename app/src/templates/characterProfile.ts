@@ -5,7 +5,7 @@
  * generated homes, calendars and cast summaries) so they share the same
  * Markdown style as scene context blocks instead of JSON-serializing the bible.
  */
-import { DEMEANOR_FIELDS, STAT_LABELS, type CharacterBible } from '@/characters/bible';
+import { STAT_LABELS, VOICE_RELATIONSHIP_FIELDS, type CharacterBible } from '@/characters/bible';
 import { MARKUP_TEMPLATES, renderMarkupTemplate, type MarkupContext } from './markupTemplates';
 
 export interface CharacterProfileMarkupOptions {
@@ -24,11 +24,11 @@ export function renderCharacterProfileMarkup(
     age: bible.age ?? '',
     statPreference: bible.statPreference ? STAT_LABELS[bible.statPreference] : '',
   };
-  const demeanorTypes: MarkupContext[] = DEMEANOR_FIELDS.map((field) => ({
+  const voiceRelationships: MarkupContext[] = VOICE_RELATIONSHIP_FIELDS.map((field) => ({
     tier: field.key,
     tierLabel: field.label,
   }));
   return renderMarkupTemplate(MARKUP_TEMPLATES.characterProfile, context, {
-    directiveLoops: [{ directiveIncludes: 'for each demeanor type', items: demeanorTypes }],
+    directiveLoops: [{ directiveIncludes: 'for each voice relationship', items: voiceRelationships }],
   });
 }

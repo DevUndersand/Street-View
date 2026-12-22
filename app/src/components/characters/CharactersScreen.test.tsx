@@ -281,10 +281,8 @@ describe('CharactersScreen', () => {
     const groups: [string, string][] = [
       ['Core & identity', 'true'],
       ['Images', 'false'],
-      ['Background', 'false'],
-      ['Personality', 'false'],
-      ['Demeanor by company', 'false'],
-      ['Romance & boundaries', 'false'],
+      ['Personality, Voice & Intimacy', 'false'],
+      ['Voice by relationship', 'false'],
       ['Attraction & stat preference', 'false'],
     ];
     // Schedules are generated only during the New Game wizard - never pre-defined
@@ -294,30 +292,30 @@ describe('CharactersScreen', () => {
       expect(screen.getByRole('button', { name })).toHaveAttribute('aria-expanded', expanded);
     }
 
-    const background = screen.getByRole('button', { name: 'Background' });
-    const body = document.getElementById('char-group-background-body')!;
+    const roleplay = screen.getByRole('button', { name: 'Personality, Voice & Intimacy' });
+    const body = document.getElementById('char-group-roleplay-body')!;
     expect(body).toHaveAttribute('hidden');
-    fireEvent.click(background);
-    expect(background).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(roleplay);
+    expect(roleplay).toHaveAttribute('aria-expanded', 'true');
     expect(body).not.toHaveAttribute('hidden');
-    // Background has two multi-line fields with blank-time reminders.
-    const backgroundFields = Array.from(body.querySelectorAll('textarea')).map((field) => field.id);
-    expect(backgroundFields).toEqual(['char-background-rootsFamily', 'char-background-lifeWork']);
-    expect(screen.getByLabelText('Roots & Family')).toHaveAttribute(
+    // Roleplay group has four multi-line fields with blank-time reminders.
+    const roleplayFields = Array.from(body.querySelectorAll('textarea')).map((field) => field.id);
+    expect(roleplayFields).toEqual(['char-personality', 'char-voice', 'char-romance', 'char-sexuality']);
+    expect(screen.getByLabelText('Personality')).toHaveAttribute(
       'placeholder',
-      'Upbringing, hometown/socioeconomic vibe, family dynamics',
+      'Temperament, flaws, tastes/hobbies, secrets, and inner contradictions',
     );
-    expect(screen.getByLabelText('Life & Work')).toHaveAttribute(
+    expect(screen.getByLabelText('Voice & Mannerisms')).toHaveAttribute(
       'placeholder',
-      'Typical vocation, practical skills, education if relevant, major turning points',
+      'Baseline speaking/texting style, humor, physical tells, and habits',
     );
-    for (const key of ['rootsFamily', 'lifeWork']) {
-      const field = document.getElementById(`char-background-${key}`);
+    for (const key of ['personality', 'voice', 'romance', 'sexuality']) {
+      const field = document.getElementById(`char-${key}`);
       expect(field?.tagName).toBe('TEXTAREA');
       expect(field).toBeVisible();
     }
-    fireEvent.click(background);
-    expect(background).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(roleplay);
+    expect(roleplay).toHaveAttribute('aria-expanded', 'false');
     expect(body).toHaveAttribute('hidden');
 
     expect(screen.getByRole('button', { name: 'Open folder' })).toBeDisabled();
@@ -345,7 +343,7 @@ describe('CharactersScreen', () => {
       'aria-expanded',
       'true',
     );
-    expect(screen.getByRole('button', { name: 'Background' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Personality, Voice & Intimacy' })).toHaveAttribute(
       'aria-expanded',
       'false',
     );
@@ -371,20 +369,16 @@ describe('CharactersScreen', () => {
       target: { value: 'Runs the evening shift and remembers every order.' },
     });
 
-    openGroup('Background');
-    fireEvent.change(screen.getByLabelText('Roots & Family'), {
-      target: { value: 'Lantern City' },
+    openGroup('Personality, Voice & Intimacy');
+    fireEvent.change(screen.getByLabelText('Personality'), {
+      target: { value: 'Is saving to leave Lantern City.' },
     });
-    openGroup('Personality');
-    fireEvent.change(screen.getByLabelText('Secrets'), {
-      target: { value: 'Is saving to leave.' },
-    });
-    openGroup('Demeanor by company');
-    fireEvent.change(screen.getByLabelText('Crushing & Early Dating'), {
+    fireEvent.change(screen.getByLabelText('Romance'), { target: { value: 'Slow, honest.' } });
+    fireEvent.change(screen.getByLabelText('Sexuality'), { target: { value: 'Bisexual.' } });
+    openGroup('Voice by relationship');
+    fireEvent.change(screen.getByLabelText('Crushing'), {
       target: { value: 'Talks too fast.' },
     });
-    openGroup('Romance & boundaries');
-    fireEvent.change(screen.getByLabelText('Boundaries'), { target: { value: 'Slow, honest.' } });
 
     openGroup('Attraction & stat preference');
     const charm = screen.getByRole('button', { name: 'Charm' });
@@ -413,7 +407,7 @@ describe('CharactersScreen', () => {
     expect(await fs.listImages('maya_chen')).toEqual([]);
     const json = await folderJson('maya_chen');
     expect(json).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: 2,
       id: 'maya_chen',
       name: 'Maya Chen',
       age: 28,
@@ -422,13 +416,13 @@ describe('CharactersScreen', () => {
       accentColor: '#e0a066',
       appearance: 'Tall, dark bob, paint-stained sleeves.',
       bio: 'Runs the evening shift and remembers every order.',
+      personality: 'Is saving to leave {{city}}.',
+      romance: 'Slow, honest.',
+      sexuality: 'Bisexual.',
       statPreference: 'smarts',
       images: [],
     });
-    expect(json.background).toMatchObject({ rootsFamily: '{{city}}' });
-    expect(json.personality).toMatchObject({ secrets: 'Is saving to leave.' });
-    expect(json.demeanorByCompany).toMatchObject({ earlyDating: 'Talks too fast.' });
-    expect(json.romance).toMatchObject({ boundaries: 'Slow, honest.' });
+    expect(json.voiceByRelationship).toMatchObject({ crushing: 'Talks too fast.' });
     // Library character files never contain a pre-defined Schedule.
     expect(json).not.toHaveProperty('schedule');
     const parsed = parseCharacterJson('maya_chen', (await fs.readJson('maya_chen'))!);
@@ -749,7 +743,7 @@ describe('CharactersScreen', () => {
     await openScreen();
 
     const importedMaya = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       id: 'maya_chen',
       ...bible('Maya Imported'),
       images: [
@@ -766,7 +760,7 @@ describe('CharactersScreen', () => {
       ],
     };
     const rin = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       id: 'rin_sato',
       ...bible('Rin Sato'),
       images: [],
@@ -850,9 +844,9 @@ describe('CharactersScreen', () => {
 
   it('imports characters from several .zip archives at once without collisions between them', async () => {
     await openScreen();
-    const alexOne = { schemaVersion: 1, id: 'alex', ...bible('Alex One'), images: [] };
-    const alexTwo = { schemaVersion: 1, id: 'alex', ...bible('Alex Two'), images: [] };
-    const rin = { schemaVersion: 1, id: 'rin_sato', ...bible('Rin Sato'), images: [] };
+    const alexOne = { schemaVersion: 2, id: 'alex', ...bible('Alex One'), images: [] };
+    const alexTwo = { schemaVersion: 2, id: 'alex', ...bible('Alex Two'), images: [] };
+    const rin = { schemaVersion: 2, id: 'rin_sato', ...bible('Rin Sato'), images: [] };
     const first = zipSync({ 'alex/character.json': u8(JSON.stringify(alexOne)) });
     const second = zipSync({
       'alex/character.json': u8(JSON.stringify(alexTwo)),
@@ -890,7 +884,7 @@ describe('CharactersScreen', () => {
 
   it('keeps importing valid archives and reports failed ones when several are picked', async () => {
     await openScreen();
-    const rin = { schemaVersion: 1, id: 'rin_sato', ...bible('Rin Sato'), images: [] };
+    const rin = { schemaVersion: 2, id: 'rin_sato', ...bible('Rin Sato'), images: [] };
     const good = zipSync({ 'rin_sato/character.json': u8(JSON.stringify(rin)) });
     vi.spyOn(platform.files, 'pickFiles').mockResolvedValueOnce([
       { name: 'good.zip', mime: 'application/zip', bytes: bytesOf(good) },
@@ -1105,16 +1099,11 @@ describe('CharactersScreen', () => {
         accentColor: '#38bdf8',
         appearance: 'Choppy dark hair, a faded green work jacket, ink under her nails.',
         bio: 'Runs the night desk at a Lantern City print shop and keeps the press running until dawn.',
-        background: {
-          rootsFamily: 'Lantern City; practical, self-reliant upbringing.',
-          lifeWork: 'Night print-shop desk. Took the night shift to be left alone.',
-        },
-        personality: {
-          voiceHumor: 'Dry and watchful, funny once she trusts you.',
-          dreamsFears: 'Save for her own press.',
-        },
-        demeanorByCompany: { strangers: 'Clipped and wary.', friends: 'Teasing, looser.' },
-        romance: { boundaries: 'Honesty first, no games.' },
+        personality: 'Save for her own press; practical and self-reliant.',
+        voice: 'Dry and watchful, funny once she trusts you.',
+        voiceByRelationship: { unknown: 'Clipped and wary.', friend: 'Teasing, looser.' },
+        romance: 'Honesty first, no games.',
+        sexuality: 'Bisexual.',
         statPreference: 'smarts',
       },
     };
@@ -1170,17 +1159,12 @@ describe('CharactersScreen', () => {
       'Runs the night desk at a {{city}} print shop and keeps the press running until dawn.',
     );
     expect(screen.getByLabelText('Age')).toHaveValue(29);
-    openGroup('Background');
-    expect(screen.getByLabelText('Roots & Family')).toHaveValue(
-      '{{city}}; practical, self-reliant upbringing.',
-    );
-    expect(screen.getByLabelText('Life & Work')).toHaveValue(
-      'Night print-shop desk. Took the night shift to be left alone.',
-    );
-    openGroup('Personality');
-    expect(screen.getByLabelText('Voice & Humor')).toHaveValue(
+    openGroup('Personality, Voice & Intimacy');
+    expect(screen.getByLabelText('Voice & Mannerisms')).toHaveValue(
       'Dry and watchful, funny once she trusts you.',
     );
+    openGroup('Voice by relationship');
+    expect(screen.getByLabelText('Unknown / Strangers')).toHaveValue('Clipped and wary.');
     openGroup('Attraction & stat preference');
     expect(screen.getByRole('button', { name: 'Smarts' })).toHaveAttribute('aria-pressed', 'true');
     // The card image becomes the pending neutral mood sprite.
@@ -1295,11 +1279,12 @@ describe('CharactersScreen', () => {
       pronouns: 'she/her',
       accentColor: '#e0a066',
       appearance: 'Cropped curls, paint-flecked overalls.',
-      bio: 'Runs a tiny framing shop above the laundromat.',
-      background: { rootsFamily: '{{city}} roots.', lifeWork: 'Frame shop owner' },
-      personality: { voiceHumor: 'Low and unhurried', dreamsFears: 'Keep the shop open' },
-      demeanorByCompany: { strangers: 'Polite and brief.', earlyDating: 'Flustered.' },
-      romance: { boundaries: 'Honesty first' },
+      bio: 'Runs a tiny framing shop above the laundromat in {{city}}.',
+      personality: 'Keep the shop open; quiet and steady.',
+      voice: 'Low and unhurried',
+      voiceByRelationship: { unknown: 'Polite and brief.', crushing: 'Flustered.' },
+      romance: 'Honesty first',
+      sexuality: 'Bisexual.',
       statPreference: 'Smarts',
     };
     const requestSpy = vi

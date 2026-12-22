@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AGE_RANGE,
-  BACKGROUND_FIELDS,
   BIBLE_LIMITS,
+  CORE_ROLEPLAY_FIELDS,
   DEFAULT_ACCENT_COLOR,
-  DEMEANOR_FIELDS,
-  PERSONALITY_FIELDS,
-  ROMANCE_FIELDS,
   STAT_IDS,
   STAT_LABELS,
+  VOICE_RELATIONSHIP_FIELDS,
   cloneBible,
   createEmptyBible,
   type CharacterBible,
@@ -2338,16 +2336,12 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
           }));
         };
 
-        const patchBibleGroup = (
-          group: 'background' | 'personality' | 'demeanorByCompany' | 'romance',
-          key: string,
-          value: string,
-        ): void => {
+        const patchVoiceByRelationship = (key: string, value: string): void => {
           if (!selectedCast || !runBible) return;
           const id = selectedCast.id;
           mutate((previous) => {
             const current = cloneBible(previous.characters[id] ?? runBible);
-            (current[group] as unknown as Record<string, string>)[key] = value;
+            (current.voiceByRelationship as unknown as Record<string, string>)[key] = value;
             return { ...previous, characters: { ...previous.characters, [id]: current } };
           });
         };
@@ -2574,107 +2568,48 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
                         </div>
                       </div>
 
-                      <CollapsibleCastGroup title="Background">
+                      <CollapsibleCastGroup title="Personality, Voice &amp; Intimacy">
                         <div className={styles.formGrid}>
-                          {BACKGROUND_FIELDS.map(({ key, label, reminder }) => (
-                            <div key={key} className={styles.field}>
-                              <label
-                                htmlFor={`run-char-background-${key}`}
-                                className={styles.fieldLabel}
-                              >
+                          {CORE_ROLEPLAY_FIELDS.map(({ key, label, reminder }) => (
+                            <div key={key} className={`${styles.field} ${styles.spanFull}`}>
+                              <label htmlFor={`run-char-${key}`} className={styles.fieldLabel}>
                                 {label}
                               </label>
                               <textarea
-                                id={`run-char-background-${key}`}
+                                id={`run-char-${key}`}
                                 className={styles.textarea}
-                                rows={2}
+                                rows={3}
                                 placeholder={reminder}
-                                value={runBible.background[key]}
-                                maxLength={BIBLE_LIMITS.long}
+                                value={runBible[key]}
+                                maxLength={BIBLE_LIMITS[key]}
                                 spellCheck={false}
-                                onChange={(event) =>
-                                  patchBibleGroup('background', key, event.target.value)
-                                }
+                                onChange={(event) => patchBible({ [key]: event.target.value })}
                               />
                             </div>
                           ))}
                         </div>
                       </CollapsibleCastGroup>
 
-                      <CollapsibleCastGroup title="Personality">
+                      <CollapsibleCastGroup title="Voice by relationship">
                         <div className={styles.formGrid}>
-                          {PERSONALITY_FIELDS.map(({ key, label, reminder }) => (
+                          {VOICE_RELATIONSHIP_FIELDS.map(({ key, label, reminder }) => (
                             <div key={key} className={styles.field}>
                               <label
-                                htmlFor={`run-char-personality-${key}`}
+                                htmlFor={`run-char-voice-rel-${key}`}
                                 className={styles.fieldLabel}
                               >
                                 {label}
                               </label>
                               <textarea
-                                id={`run-char-personality-${key}`}
+                                id={`run-char-voice-rel-${key}`}
                                 className={styles.textarea}
                                 rows={2}
                                 placeholder={reminder}
-                                value={runBible.personality[key]}
-                                maxLength={BIBLE_LIMITS.long}
+                                value={runBible.voiceByRelationship[key]}
+                                maxLength={BIBLE_LIMITS.voiceRelationship}
                                 spellCheck={false}
                                 onChange={(event) =>
-                                  patchBibleGroup('personality', key, event.target.value)
-                                }
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </CollapsibleCastGroup>
-
-                      <CollapsibleCastGroup title="Demeanor by company">
-                        <div className={styles.formGrid}>
-                          {DEMEANOR_FIELDS.map(({ key, label, reminder }) => (
-                            <div key={key} className={styles.field}>
-                              <label
-                                htmlFor={`run-char-demeanor-${key}`}
-                                className={styles.fieldLabel}
-                              >
-                                {label}
-                              </label>
-                              <textarea
-                                id={`run-char-demeanor-${key}`}
-                                className={styles.textarea}
-                                rows={2}
-                                placeholder={reminder}
-                                value={runBible.demeanorByCompany[key]}
-                                maxLength={BIBLE_LIMITS.demeanor}
-                                spellCheck={false}
-                                onChange={(event) =>
-                                  patchBibleGroup('demeanorByCompany', key, event.target.value)
-                                }
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </CollapsibleCastGroup>
-
-                      <CollapsibleCastGroup title="Romance &amp; boundaries">
-                        <div className={styles.formGrid}>
-                          {ROMANCE_FIELDS.map(({ key, label, reminder }) => (
-                            <div key={key} className={styles.field}>
-                              <label
-                                htmlFor={`run-char-romance-${key}`}
-                                className={styles.fieldLabel}
-                              >
-                                {label}
-                              </label>
-                              <textarea
-                                id={`run-char-romance-${key}`}
-                                className={styles.textarea}
-                                rows={2}
-                                placeholder={reminder}
-                                value={runBible.romance[key]}
-                                maxLength={BIBLE_LIMITS.long}
-                                spellCheck={false}
-                                onChange={(event) =>
-                                  patchBibleGroup('romance', key, event.target.value)
+                                  patchVoiceByRelationship(key, event.target.value)
                                 }
                               />
                             </div>

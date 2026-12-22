@@ -2358,10 +2358,11 @@ describe('HomeScreen home hub', () => {
     maya.bio = 'Runs the counter at a café in {{city}}.';
     maya.summary = 'Keeps the counter running in {{city}} and knows the regulars.';
     maya.appearance = 'Flour on her apron in {{city}}.';
-    maya.background.rootsFamily = 'Grew up outside {{city}}.';
-    maya.personality.voiceHumor = 'Dry and warm.';
-    maya.demeanorByCompany.friends = 'Teases the regulars.';
-    maya.romance.boundaries = 'Never rushed.';
+    maya.personality = 'Grounded and observant.';
+    maya.voice = 'Dry and warm.';
+    maya.voiceByRelationship.friend = 'Teases the regulars.';
+    maya.romance = 'Never rushed.';
+    maya.sexuality = 'Keeps things private.';
     maya.statPreference = 'charm';
     await saveGameSave(save);
 

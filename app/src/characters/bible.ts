@@ -25,46 +25,30 @@ export const BIBLE_LIMITS = {
   pronouns: 40,
   birthday: 40,
   appearance: 800,
-  bio: 2400,
-  long: 800,
-  demeanor: 240,
+  bio: 1600,
+  personality: 1200,
+  voice: 1000,
+  voiceRelationship: 240,
+  romance: 800,
+  sexuality: 800,
 } as const;
 
 export const AGE_RANGE = { min: 0, max: 999 } as const;
 export const DEFAULT_ACCENT_COLOR = '#e0a066';
 
-export interface CharacterBackground {
-  rootsFamily: string;
-  lifeWork: string;
-}
+export const VOICE_RELATIONSHIP_KEYS = [
+  'unknown',
+  'acquaintance',
+  'friend',
+  'enemy',
+  'rival',
+  'crushing',
+  'lover',
+  'family',
+] as const;
+export type VoiceRelationshipKey = (typeof VOICE_RELATIONSHIP_KEYS)[number];
 
-export interface CharacterPersonality {
-  voiceHumor: string;
-  temperamentFlaws: string;
-  personalStyle: string;
-  mannerisms: string;
-  secrets: string;
-  likesDislikes: string;
-  dreamsFears: string;
-}
-
-export interface CharacterDemeanor {
-  strangers: string;
-  friends: string;
-  earlyDating: string;
-  romanticPartner: string;
-  family: string;
-  dislikedRivals: string;
-}
-
-export interface CharacterRomance {
-  sexuality: string;
-  datingPreferences: string;
-  relationshipStyle: string;
-  history: string;
-  sexualPreferences: string;
-  boundaries: string;
-}
+export type CharacterVoiceByRelationship = Record<VoiceRelationshipKey, string>;
 
 /** A named bible field plus the reminder shown as its placeholder while blank. */
 export interface CharacterFieldSpec<Key extends string = string> {
@@ -73,82 +57,58 @@ export interface CharacterFieldSpec<Key extends string = string> {
   reminder?: string;
 }
 
-export const BACKGROUND_FIELDS: readonly CharacterFieldSpec<keyof CharacterBackground>[] = [
+export const CORE_ROLEPLAY_FIELDS: readonly CharacterFieldSpec<
+  'personality' | 'voice' | 'romance' | 'sexuality'
+>[] = [
   {
-    key: 'rootsFamily',
-    label: 'Roots & Family',
-    reminder: 'Upbringing, hometown/socioeconomic vibe, family dynamics',
+    key: 'personality',
+    label: 'Personality',
+    reminder: 'Temperament, flaws, tastes/hobbies, secrets, and inner contradictions',
   },
   {
-    key: 'lifeWork',
-    label: 'Life & Work',
-    reminder: 'Typical vocation, practical skills, education if relevant, major turning points',
-  },
-];
-
-export const PERSONALITY_FIELDS: readonly CharacterFieldSpec<keyof CharacterPersonality>[] = [
-  { key: 'voiceHumor', label: 'Voice & Humor', reminder: 'Speech/texting style, humor' },
-  {
-    key: 'temperamentFlaws',
-    label: 'Temperament & Flaws',
-    reminder: 'Emotional baseline, values, blind spots, conflict style',
+    key: 'voice',
+    label: 'Voice & Mannerisms',
+    reminder: 'Baseline speaking/texting style, humor, physical tells, and habits',
   },
   {
-    key: 'personalStyle',
-    label: 'Personal style',
-    reminder: 'Wardrobe, aesthetic, grooming vibe',
+    key: 'romance',
+    label: 'Romance',
+    reminder: 'Romantic orientation, dating type, attachment/relationship style, emotional boundaries',
   },
-  { key: 'mannerisms', label: 'Mannerisms', reminder: 'Physical tells, gestures, habits' },
-  { key: 'secrets', label: 'Secrets', reminder: 'Things actively hidden from others' },
-  {
-    key: 'likesDislikes',
-    label: 'Likes & Dislikes',
-    reminder: 'Hobbies, tastes, social pet peeves',
-  },
-  { key: 'dreamsFears', label: 'Dreams & Fears', reminder: 'Deep aspirations and anxieties' },
-];
-
-export const DEMEANOR_FIELDS: readonly CharacterFieldSpec<keyof CharacterDemeanor>[] = [
-  { key: 'strangers', label: 'Strangers & Acquaintances' },
-  { key: 'friends', label: 'Friends' },
-  { key: 'earlyDating', label: 'Crushing & Early Dating' },
-  { key: 'romanticPartner', label: 'Romantic Partner' },
-  { key: 'family', label: 'Family' },
-  { key: 'dislikedRivals', label: 'Disliked / Rivals' },
-];
-
-export const ROMANCE_FIELDS: readonly CharacterFieldSpec<keyof CharacterRomance>[] = [
   {
     key: 'sexuality',
     label: 'Sexuality',
-    reminder: 'Detailed orientation, attraction spectrum',
-  },
-  {
-    key: 'datingPreferences',
-    label: 'Dating preferences',
-    reminder: 'Who/what they look for romantically, their "type"',
-  },
-  {
-    key: 'relationshipStyle',
-    label: 'Relationship style',
-    reminder: 'The core: attachment style, emotional pacing, how they show love, structure',
-  },
-  {
-    key: 'history',
-    label: 'Romantic & Sexual History',
-    reminder: 'Past patterns, heartbreaks, experience level',
-  },
-  {
-    key: 'sexualPreferences',
-    label: 'Sexual preferences',
-    reminder: 'Only injected when scenes turn intimate',
-  },
-  {
-    key: 'boundaries',
-    label: 'Boundaries',
-    reminder: 'In-universe dealbreakers, romantic/intimate limits',
+    reminder: 'Sexual orientation, intimate preferences, and physical/intimate boundaries',
   },
 ];
+
+export const VOICE_RELATIONSHIP_FIELDS: readonly CharacterFieldSpec<VoiceRelationshipKey>[] = [
+  {
+    key: 'unknown',
+    label: 'Unknown / Strangers',
+    reminder: 'First impressions and how they talk to people they have not met',
+  },
+  { key: 'acquaintance', label: 'Acquaintances', reminder: 'Casual small talk and polite distance' },
+  { key: 'friend', label: 'Friends', reminder: 'Relaxed banter, warmth, and loyalty' },
+  { key: 'enemy', label: 'Enemies', reminder: 'Hostility, coldness, or sharp-tongued pushback' },
+  { key: 'rival', label: 'Rivals', reminder: 'Competitive edge, teasing, or guarded respect' },
+  {
+    key: 'crushing',
+    label: 'Crushing',
+    reminder: 'Nerves, heightened awareness, subtle flirting, or trying to impress',
+  },
+  { key: 'lover', label: 'Lovers', reminder: 'Affection, flirtation, and intimate tone' },
+  { key: 'family', label: 'Family', reminder: 'Domestic habits, deference, or unspoken friction' },
+];
+
+/** Map a save-level RelationshipStatus (e.g. "Friend") to its voiceByRelationship key. */
+export function voiceKeyForRelationshipStatus(status: string): VoiceRelationshipKey {
+  const key = status.trim().toLowerCase();
+  if ((VOICE_RELATIONSHIP_KEYS as readonly string[]).includes(key)) {
+    return key as VoiceRelationshipKey;
+  }
+  return 'unknown';
+}
 
 export interface CharacterBible {
   name: string;
@@ -159,34 +119,22 @@ export interface CharacterBible {
   accentColor: string;
   appearance: string;
   bio: string;
-  background: CharacterBackground;
-  personality: CharacterPersonality;
-  demeanorByCompany: CharacterDemeanor;
-  romance: CharacterRomance;
+  personality: string;
+  voice: string;
+  voiceByRelationship: CharacterVoiceByRelationship;
+  romance: string;
+  sexuality: string;
   /**
    * Exactly one of Fitness, Appearance, Smarts or Charm (mandatory); null on a
-   * fresh draft or legacy data with no usable preference.
+   * fresh draft or data with no usable preference.
    */
   statPreference: StatId | null;
 }
 
-export const BACKGROUND_KEYS: readonly (keyof CharacterBackground)[] = BACKGROUND_FIELDS.map(
-  (field) => field.key,
-);
-export const PERSONALITY_KEYS: readonly (keyof CharacterPersonality)[] = PERSONALITY_FIELDS.map(
-  (field) => field.key,
-);
-export const DEMEANOR_KEYS: readonly (keyof CharacterDemeanor)[] = DEMEANOR_FIELDS.map(
-  (field) => field.key,
-);
-export const ROMANCE_KEYS: readonly (keyof CharacterRomance)[] = ROMANCE_FIELDS.map(
-  (field) => field.key,
-);
-
 /** Validation errors keyed by field path (top-level name or `group.field`). */
 export type CharacterErrors = Record<string, string>;
 
-export const CHARACTER_SCHEMA_VERSION = 1;
+export const CHARACTER_SCHEMA_VERSION = 2;
 export const CHARACTER_ID_MAX = 48;
 export const CHARACTER_ID_PATTERN = /^[a-z][a-z0-9_]{0,47}$/;
 
@@ -201,17 +149,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function text(value: unknown, max: number): string {
   // Authored character fields keep the city name as the {{city}} tag.
   return typeof value === 'string' ? tagCityName(value.trim()).slice(0, max) : '';
-}
-
-/** Join legacy labeled fields into one prose value (used only when migrating old data). */
-function labeledParts(parts: Array<[string, unknown]>): string {
-  return parts
-    .map(([label, value]) => {
-      const content = typeof value === 'string' ? value.trim() : '';
-      return content ? `${label}: ${content}` : '';
-    })
-    .filter(Boolean)
-    .join('\n\n');
 }
 
 /**
@@ -240,39 +177,14 @@ function normalizeAge(raw: unknown): number | null {
   return n;
 }
 
-/**
- * Trim, clamp lengths and drop unknown data; never throws.
- *
- * Older character files used six Background fields, a different Personality
- * set, a `crush` demeanor and `sexualHistory`; when a new field is blank those
- * legacy fields are folded into the matching new fields so existing characters
- * keep their content on load.
- */
+/** Trim, clamp lengths and drop unknown data; never throws. */
 export function normalizeBible(raw: unknown): CharacterBible {
   const src = isRecord(raw) ? raw : {};
-  const bg = isRecord(src.background) ? src.background : {};
-  const pers = isRecord(src.personality) ? src.personality : {};
-  const dem = isRecord(src.demeanorByCompany) ? src.demeanorByCompany : {};
-  const rom = isRecord(src.romance) ? src.romance : {};
-  const legacyRoots = labeledParts([
-    ['Hometown', bg.hometown],
-    ['Family', bg.family],
-  ]);
-  const legacyLife = labeledParts([
-    ['Work', bg.work],
-    ['Education', bg.education],
-    ['History', bg.history],
-  ]);
-  const legacyLikes = labeledParts([
-    ['Likes', pers.likes],
-    ['Dislikes', pers.dislikes],
-  ]);
-  const legacyDreams = labeledParts([
-    ['Goals', pers.goals],
-    ['Fears', pers.fears],
-  ]);
-  const long = BIBLE_LIMITS.long;
-  const demeanor = BIBLE_LIMITS.demeanor;
+  const vbr = isRecord(src.voiceByRelationship) ? src.voiceByRelationship : {};
+  const voiceByRelationship = {} as CharacterVoiceByRelationship;
+  for (const key of VOICE_RELATIONSHIP_KEYS) {
+    voiceByRelationship[key] = text(vbr[key], BIBLE_LIMITS.voiceRelationship);
+  }
   return {
     name: text(src.name, BIBLE_LIMITS.name),
     age: normalizeAge(src.age),
@@ -283,35 +195,11 @@ export function normalizeBible(raw: unknown): CharacterBible {
       DEFAULT_ACCENT_COLOR,
     appearance: text(src.appearance, BIBLE_LIMITS.appearance),
     bio: text(src.bio, BIBLE_LIMITS.bio),
-    background: {
-      rootsFamily: text(bg.rootsFamily, long) || text(legacyRoots, long),
-      lifeWork: text(bg.lifeWork, long) || text(legacyLife, long),
-    },
-    personality: {
-      voiceHumor: text(pers.voiceHumor, long) || text(pers.voice, long),
-      temperamentFlaws: text(pers.temperamentFlaws, long),
-      personalStyle: text(pers.personalStyle, long) || text(bg.style, long),
-      mannerisms: text(pers.mannerisms, long),
-      secrets: text(pers.secrets, long),
-      likesDislikes: text(pers.likesDislikes, long) || text(legacyLikes, long),
-      dreamsFears: text(pers.dreamsFears, long) || text(legacyDreams, long),
-    },
-    demeanorByCompany: {
-      strangers: text(dem.strangers, demeanor),
-      friends: text(dem.friends, demeanor),
-      earlyDating: text(dem.earlyDating, demeanor) || text(dem.crush, demeanor),
-      romanticPartner: text(dem.romanticPartner, demeanor),
-      family: text(dem.family, demeanor),
-      dislikedRivals: text(dem.dislikedRivals, demeanor),
-    },
-    romance: {
-      sexuality: text(rom.sexuality, long),
-      datingPreferences: text(rom.datingPreferences, long),
-      relationshipStyle: text(rom.relationshipStyle, long),
-      history: text(rom.history, long) || text(rom.sexualHistory, long),
-      sexualPreferences: text(rom.sexualPreferences, long),
-      boundaries: text(rom.boundaries, long),
-    },
+    personality: text(src.personality, BIBLE_LIMITS.personality),
+    voice: text(src.voice, BIBLE_LIMITS.voice),
+    voiceByRelationship,
+    romance: text(src.romance, BIBLE_LIMITS.romance),
+    sexuality: text(src.sexuality, BIBLE_LIMITS.sexuality),
     statPreference: normalizeStatPreference(src.statPreference),
   };
 }
@@ -325,32 +213,20 @@ export function createEmptyBible(): CharacterBible {
     accentColor: DEFAULT_ACCENT_COLOR,
     appearance: '',
     bio: '',
-    background: { rootsFamily: '', lifeWork: '' },
-    personality: {
-      voiceHumor: '',
-      temperamentFlaws: '',
-      personalStyle: '',
-      mannerisms: '',
-      secrets: '',
-      likesDislikes: '',
-      dreamsFears: '',
-    },
-    demeanorByCompany: {
-      strangers: '',
-      friends: '',
-      earlyDating: '',
-      romanticPartner: '',
+    personality: '',
+    voice: '',
+    voiceByRelationship: {
+      unknown: '',
+      acquaintance: '',
+      friend: '',
+      enemy: '',
+      rival: '',
+      crushing: '',
+      lover: '',
       family: '',
-      dislikedRivals: '',
     },
-    romance: {
-      sexuality: '',
-      datingPreferences: '',
-      relationshipStyle: '',
-      history: '',
-      sexualPreferences: '',
-      boundaries: '',
-    },
+    romance: '',
+    sexuality: '',
     statPreference: null,
   };
 }
@@ -358,10 +234,7 @@ export function createEmptyBible(): CharacterBible {
 export function cloneBible(bible: CharacterBible): CharacterBible {
   return {
     ...bible,
-    background: { ...bible.background },
-    personality: { ...bible.personality },
-    demeanorByCompany: { ...bible.demeanorByCompany },
-    romance: { ...bible.romance },
+    voiceByRelationship: { ...bible.voiceByRelationship },
     statPreference: bible.statPreference,
   };
 }
@@ -415,25 +288,14 @@ export function validateBible(bible: CharacterBible): CharacterErrors {
   }
 
   const fields: [string, string, number][] = [
-    ...BACKGROUND_KEYS.map((key): [string, string, number] => [
-      `background.${key}`,
-      bible.background[key],
-      BIBLE_LIMITS.long,
-    ]),
-    ...PERSONALITY_KEYS.map((key): [string, string, number] => [
-      `personality.${key}`,
-      bible.personality[key],
-      BIBLE_LIMITS.long,
-    ]),
-    ...DEMEANOR_KEYS.map((key): [string, string, number] => [
-      `demeanorByCompany.${key}`,
-      bible.demeanorByCompany[key],
-      BIBLE_LIMITS.demeanor,
-    ]),
-    ...ROMANCE_KEYS.map((key): [string, string, number] => [
-      `romance.${key}`,
-      bible.romance[key],
-      BIBLE_LIMITS.long,
+    ['personality', bible.personality, BIBLE_LIMITS.personality],
+    ['voice', bible.voice, BIBLE_LIMITS.voice],
+    ['romance', bible.romance, BIBLE_LIMITS.romance],
+    ['sexuality', bible.sexuality, BIBLE_LIMITS.sexuality],
+    ...VOICE_RELATIONSHIP_KEYS.map((key): [string, string, number] => [
+      `voiceByRelationship.${key}`,
+      bible.voiceByRelationship[key],
+      BIBLE_LIMITS.voiceRelationship,
     ]),
   ];
   for (const [path, value, max] of fields) {
@@ -666,10 +528,11 @@ export function serializeCharacter(record: CharacterRecord): string {
     accentColor: bible.accentColor,
     appearance: bible.appearance,
     bio: bible.bio,
-    background: bible.background,
     personality: bible.personality,
-    demeanorByCompany: bible.demeanorByCompany,
+    voice: bible.voice,
+    voiceByRelationship: bible.voiceByRelationship,
     romance: bible.romance,
+    sexuality: bible.sexuality,
     statPreference: bible.statPreference,
     images: record.images,
     ...(renderHeightIsDefault(renderHeight) ? {} : { renderHeight }),

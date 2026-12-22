@@ -43,25 +43,17 @@ function makeSave(): GameSave {
         age: 27,
         pronouns: 'she/her',
         birthday: '14 March',
-        bio: 'New in {{city}} and keeps late hours.',
+        bio: 'New in {{city}} and runs the counter.',
         appearance: 'Ink on her hands and a dark apron.',
-        background: {
-          ...mayaSource.background,
-          rootsFamily: 'Grew up outside {{city}}.',
-          lifeWork: 'Runs the counter in {{city}}.',
+        personality: 'Grounded and observant.',
+        voice: 'Dry, low humor about {{city}} traffic.',
+        voiceByRelationship: {
+          ...mayaSource.voiceByRelationship,
+          unknown: 'Polite but brisk.',
+          friend: 'Warm, teasing, and easygoing.',
         },
-        personality: {
-          ...mayaSource.personality,
-          voiceHumor: 'Dry, low humor about {{city}} traffic.',
-        },
-        demeanorByCompany: {
-          ...mayaSource.demeanorByCompany,
-          strangers: 'Polite but brisk.',
-        },
-        romance: {
-          ...mayaSource.romance,
-          boundaries: 'Slow to trust.',
-        },
+        romance: 'Slow to trust.',
+        sexuality: 'Keeps intimacy private.',
         statPreference: 'charm',
       },
       theo_park: { ...base.characters.theo_park!, name: 'Theo Park' },
@@ -237,21 +229,16 @@ describe('buildSceneStartPromptPayload', () => {
       id: 'cast:maya_chen',
       name: 'Maya Chen',
       age: 27,
-      bio: 'New in Lantern City and keeps late hours.',
+      bio: 'New in Lantern City and runs the counter.',
       appearance: 'Ink on her hands and a dark apron.',
-      background: {
-        rootsFamily: 'Grew up outside Lantern City.',
-        lifeWork: 'Runs the counter in Lantern City.',
+      personality: 'Grounded and observant.',
+      voice: 'Dry, low humor about Lantern City traffic.',
+      voiceByRelationship: {
+        unknown: 'Polite but brisk.',
+        friend: 'Warm, teasing, and easygoing.',
       },
-      personality: {
-        voiceHumor: 'Dry, low humor about Lantern City traffic.',
-      },
-      demeanorByCompany: {
-        strangers: 'Polite but brisk.',
-      },
-      romance: {
-        boundaries: 'Slow to trust.',
-      },
+      romance: 'Slow to trust.',
+      sexuality: 'Keeps intimacy private.',
       statPreference: 'charm',
       summary: 'Keeps the café running in Lantern City.',
       metProtagonist: true,
@@ -538,14 +525,13 @@ describe('buildSceneStartPrompt', () => {
     expect(prompt.locationMarkup).not.toContain('Ambient scenery');
     expect(prompt.presentCastMarkup).toContain('<!-- id: cast:maya_chen -->');
     expect(prompt.presentCastMarkup).toContain('## Character: Maya Chen (27, she/her');
-    expect(prompt.presentCastMarkup).toContain('### Appearance & Style');
-    expect(prompt.presentCastMarkup).toContain(
-      '* **Physical:** Ink on her hands and a dark apron.',
-    );
+    expect(prompt.presentCastMarkup).toContain('### Appearance');
+    expect(prompt.presentCastMarkup).toContain('Ink on her hands and a dark apron.');
     expect(prompt.presentCastMarkup).toContain('* **Most attracted to:** Charm');
     expect(prompt.presentCastMarkup).toContain(
-      '* **Toward Strangers & Acquaintances:** Polite but brisk.',
+      '* **Toward Friends:** Warm, teasing, and easygoing.',
     );
+    expect(prompt.presentCastMarkup).not.toContain('Polite but brisk.');
     expect(prompt.presentCastMarkup).toContain(
       '* **Theo Park (Friend):** They trade shifts in Lantern City.',
     );

@@ -83,7 +83,7 @@ describe('relationship prefill helpers', () => {
     expect(messages[1]!.content).toContain('<!-- id: maya_chen -->');
     expect(messages[1]!.content).toContain('<!-- id: theo_park -->');
     expect(messages[1]!.content).toContain('## Character: Maya Chen (27, she/her');
-    expect(messages[1]!.content).toContain('### Appearance & Style');
+    expect(messages[1]!.content).toContain('### Appearance');
     expect(messages[1]!.content).toContain('* **Most attracted to:** Charm');
     expect(messages[1]!.content).toContain('Runs the evening shift at the café.');
     expect(messages[1]!.content).not.toContain('"bible"');

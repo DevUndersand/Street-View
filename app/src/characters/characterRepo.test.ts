@@ -103,7 +103,7 @@ describe('character folders via the memory store', () => {
 
     const json = JSON.parse((await fs.readJson('maya_chen'))!);
     expect(json).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: 2,
       id: 'maya_chen',
       name: 'Maya Chen',
       appearance: 'Distinct look.',

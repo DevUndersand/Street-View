@@ -12,13 +12,12 @@ function makeBible() {
   bible.name = 'Maya Chen';
   bible.age = 27;
   bible.pronouns = 'she/her';
-  bible.appearance = 'Tall, dark bob, paint-stained sleeves.';
-  bible.bio = 'A private backstory that should not be sent.';
-  bible.background.lifeWork = 'Runs the evening shift at a cafe in {{city}}.';
-  bible.personality.personalStyle = 'Relaxed workwear with rolled sleeves.';
-  bible.personality.likesDislikes = 'Loves pottery and strong black tea.';
-  bible.personality.secrets = 'A secret that should not be sent.';
-  bible.romance.boundaries = 'A boundary that should not be sent.';
+  bible.appearance = 'Tall, dark bob, paint-stained sleeves, relaxed workwear.';
+  bible.bio = 'Runs the evening shift at a cafe in {{city}}.';
+  bible.personality = 'Loves pottery and strong black tea.';
+  bible.voice = 'Warm and understated.';
+  bible.romance = 'Slow to open up.';
+  bible.sexuality = 'Private boundary that should not be sent.';
   return bible;
 }
 
@@ -41,16 +40,15 @@ describe('imageGenWorkshop', () => {
     expect(messages[1]!.role).toBe('user');
     const profile = messages[1]!.content;
     expect(profile).toContain('## Character: Maya Chen (27, she/her)');
-    expect(profile).toContain('Tall, dark bob, paint-stained sleeves.');
-    expect(profile).toContain('Relaxed workwear with rolled sleeves.');
-    expect(profile).toContain('### Life & Work');
+    expect(profile).toContain('Tall, dark bob, paint-stained sleeves, relaxed workwear.');
+    expect(profile).toContain('### Bio');
     expect(profile).toContain('Runs the evening shift at a cafe in the city.');
-    expect(profile).toContain('### Likes & Dislikes');
+    expect(profile).toContain('### Personality');
     expect(profile).toContain('Loves pottery and strong black tea.');
     expect(profile).not.toContain('{{city}}');
-    expect(profile).not.toContain('private backstory');
-    expect(profile).not.toContain('secret that should not be sent');
-    expect(profile).not.toContain('boundary that should not be sent');
+    expect(profile).not.toContain('Warm and understated');
+    expect(profile).not.toContain('Slow to open up');
+    expect(profile).not.toContain('Private boundary that should not be sent');
   });
 
   it('parses the five prompts and rejects missing or empty fields', () => {

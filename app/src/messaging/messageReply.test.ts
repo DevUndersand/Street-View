@@ -216,7 +216,7 @@ describe('message reply prompt and parser', () => {
     expect(prompt.userPrompt).toContain(`**Tone:**`);
     expect(prompt.userPrompt).toContain('<!-- id: maya_chen -->');
     expect(prompt.userPrompt).toContain('## Character: Maya Chen (27, she/her');
-    expect(prompt.userPrompt).toContain('* **Physical:** Flour on an apron.');
+    expect(prompt.userPrompt).toContain('Flour on an apron.');
     expect(prompt.userPrompt).toContain('## Contact State');
     expect(prompt.userPrompt).toContain('How Maya Chen sees Wren');
     expect(prompt.userPrompt).toContain('Friend — Trusts Wren with the café keys.');

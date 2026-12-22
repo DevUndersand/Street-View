@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   AGE_RANGE,
-  BACKGROUND_FIELDS,
   BIBLE_LIMITS,
+  CORE_ROLEPLAY_FIELDS,
   DEFAULT_ACCENT_COLOR,
-  DEMEANOR_FIELDS,
-  PERSONALITY_FIELDS,
-  ROMANCE_FIELDS,
+  VOICE_RELATIONSHIP_FIELDS,
   cloneBible,
   createEmptyBible,
   enforceImageSlots,
-  hasErrors,
   imageSlotKey,
   isValidCharacterId,
   normalizeBible,
@@ -21,6 +18,7 @@ import {
   serializeCharacter,
   slugifyCharacterId,
   validateBible,
+  hasErrors,
   MOOD_IDS,
   MOOD_LABELS,
   type CharacterBible,
@@ -51,64 +49,32 @@ describe('character bible normalisation', () => {
       accentColor: DEFAULT_ACCENT_COLOR,
       appearance: '',
       bio: '',
+      personality: '',
+      voice: '',
+      romance: '',
+      sexuality: '',
       statPreference: null,
     });
     expect(empty).not.toHaveProperty('schedule');
-    expect(Object.values(empty.background).every((value) => value === '')).toBe(true);
-    expect(Object.values(empty.personality).every((value) => value === '')).toBe(true);
-    expect(Object.values(empty.demeanorByCompany).every((value) => value === '')).toBe(true);
-    expect(Object.values(empty.romance).every((value) => value === '')).toBe(true);
+    expect(Object.values(empty.voiceByRelationship).every((value) => value === '')).toBe(true);
   });
 
-  it('defines the Background, Personality, Demeanor and Romance field lists with labels and blank reminders', () => {
-    expect(BACKGROUND_FIELDS.map((field) => [field.label, field.reminder])).toEqual([
-      ['Roots & Family', 'Upbringing, hometown/socioeconomic vibe, family dynamics'],
-      [
-        'Life & Work',
-        'Typical vocation, practical skills, education if relevant, major turning points',
-      ],
-    ]);
-    expect(PERSONALITY_FIELDS.map((field) => field.label)).toEqual([
-      'Voice & Humor',
-      'Temperament & Flaws',
-      'Personal style',
-      'Mannerisms',
-      'Secrets',
-      'Likes & Dislikes',
-      'Dreams & Fears',
-    ]);
-    expect(PERSONALITY_FIELDS.map((field) => field.reminder)).toEqual([
-      'Speech/texting style, humor',
-      'Emotional baseline, values, blind spots, conflict style',
-      'Wardrobe, aesthetic, grooming vibe',
-      'Physical tells, gestures, habits',
-      'Things actively hidden from others',
-      'Hobbies, tastes, social pet peeves',
-      'Deep aspirations and anxieties',
-    ]);
-    expect(DEMEANOR_FIELDS.map((field) => field.label)).toEqual([
-      'Strangers & Acquaintances',
-      'Friends',
-      'Crushing & Early Dating',
-      'Romantic Partner',
-      'Family',
-      'Disliked / Rivals',
-    ]);
-    expect(ROMANCE_FIELDS.map((field) => field.label)).toEqual([
+  it('defines the Core Roleplay and Voice-by-Relationship field lists with labels and reminders', () => {
+    expect(CORE_ROLEPLAY_FIELDS.map((field) => field.label)).toEqual([
+      'Personality',
+      'Voice & Mannerisms',
+      'Romance',
       'Sexuality',
-      'Dating preferences',
-      'Relationship style',
-      'Romantic & Sexual History',
-      'Sexual preferences',
-      'Boundaries',
     ]);
-    expect(ROMANCE_FIELDS.map((field) => field.reminder)).toEqual([
-      'Detailed orientation, attraction spectrum',
-      'Who/what they look for romantically, their "type"',
-      'The core: attachment style, emotional pacing, how they show love, structure',
-      'Past patterns, heartbreaks, experience level',
-      'Only injected when scenes turn intimate',
-      'In-universe dealbreakers, romantic/intimate limits',
+    expect(VOICE_RELATIONSHIP_FIELDS.map((field) => field.label)).toEqual([
+      'Unknown / Strangers',
+      'Acquaintances',
+      'Friends',
+      'Enemies',
+      'Rivals',
+      'Crushing',
+      'Lovers',
+      'Family',
     ]);
   });
 
@@ -121,11 +87,15 @@ describe('character bible normalisation', () => {
       accentColor: '#ABC',
       appearance: '  Tall  ',
       bio: '  Bio text  ',
-      background: {
-        rootsFamily: '  Lantern City ',
-        lifeWork: 'x'.repeat(900),
-        unknown: 'nope',
+      personality: 'x'.repeat(1500),
+      voice: '  Dry and calm  ',
+      voiceByRelationship: {
+        unknown: '  Lantern City  ',
+        friend: 'y'.repeat(400),
+        extra: 'nope',
       },
+      romance: '  Slow burn  ',
+      sexuality: '  Bisexual  ',
       statPreference: ['Charm', 'charm', 'nope', 'Fitness', 7],
       extraField: 'ignored',
     });
@@ -137,9 +107,13 @@ describe('character bible normalisation', () => {
     expect(normalized.accentColor).toBe('#aabbcc');
     expect(normalized.appearance).toBe('Tall');
     expect(normalized.bio).toBe('Bio text');
-    expect(normalized.background.rootsFamily).toBe('{{city}}');
-    expect(normalized.background.lifeWork).toHaveLength(BIBLE_LIMITS.long);
-    expect('unknown' in normalized.background).toBe(false);
+    expect(normalized.personality).toHaveLength(BIBLE_LIMITS.personality);
+    expect(normalized.voice).toBe('Dry and calm');
+    expect(normalized.voiceByRelationship.unknown).toBe('{{city}}');
+    expect(normalized.voiceByRelationship.friend).toHaveLength(BIBLE_LIMITS.voiceRelationship);
+    expect('extra' in normalized.voiceByRelationship).toBe(false);
+    expect(normalized.romance).toBe('Slow burn');
+    expect(normalized.sexuality).toBe('Bisexual');
     expect('extraField' in normalized).toBe(false);
     // Legacy arrays collapse to their first valid stat; strings normalise directly.
     expect(normalized.statPreference).toBe('charm');
@@ -152,101 +126,20 @@ describe('character bible normalisation', () => {
       name: 'Maya Chen',
       appearance: 'A Lantern City Arts Academy jacket.',
       bio: 'Moved to Lantern City in spring and works at a Lantern City café.',
-      background: {
-        rootsFamily: '  Lantern City ',
-        lifeWork: 'Left {{ city }} for a year.',
-      },
-      personality: { likesDislikes: 'Late trains through lantern city.' },
-      demeanorByCompany: { friends: 'Talks about Lantern City’s markets.' },
-      romance: { boundaries: 'Never rush a Sunday morning.' },
+      personality: 'Late trains through lantern city.',
+      voice: 'Talks about {{ city }} markets.',
+      voiceByRelationship: { friend: 'Talks about Lantern City’s markets.' },
+      romance: 'Never rush a Sunday morning.',
+      sexuality: 'Private.',
       birthday: 'Born in Lantern City',
     });
     expect(normalized.birthday).toBe('Born in {{city}}');
     expect(normalized.appearance).toBe('A {{city}} Arts Academy jacket.');
     expect(normalized.bio).toBe('Moved to {{city}} in spring and works at a {{city}} café.');
-    expect(normalized.background.rootsFamily).toBe('{{city}}');
-    expect(normalized.background.lifeWork).toBe('Left {{city}} for a year.');
-    expect(normalized.personality.likesDislikes).toBe('Late trains through {{city}}.');
-    expect(normalized.demeanorByCompany.friends).toBe('Talks about {{city}}’s markets.');
-    expect(normalized.romance.boundaries).toBe('Never rush a Sunday morning.');
-  });
-
-  it('migrates legacy character fields into the new field structure when the new fields are blank', () => {
-    const normalized = normalizeBible({
-      background: {
-        hometown: 'Lantern City',
-        family: 'Close-knit.',
-        education: 'Art school.',
-        work: 'Barista.',
-        history: 'Moved often.',
-        style: 'Loose linen.',
-      },
-      personality: {
-        voice: 'Dry.',
-        goals: 'Open a shop.',
-        likes: 'Rain.',
-        dislikes: 'Rush hour.',
-        fears: 'Failure.',
-        secrets: 'Writes poetry.',
-        mannerisms: 'Taps foot.',
-      },
-      demeanorByCompany: {
-        strangers: 'Reserved.',
-        friends: 'Warm.',
-        crush: 'Flustered.',
-        romanticPartner: 'Devoted.',
-        family: 'Dutiful.',
-      },
-      romance: {
-        sexuality: 'Bisexual',
-        datingPreferences: 'Kind people',
-        sexualPreferences: 'Slow',
-        sexualHistory: 'One long relationship',
-        relationshipStyle: 'Secure',
-        boundaries: 'Honesty',
-      },
-    });
-    expect(normalized.background).toEqual({
-      rootsFamily: 'Hometown: {{city}}\n\nFamily: Close-knit.',
-      lifeWork: 'Work: Barista.\n\nEducation: Art school.\n\nHistory: Moved often.',
-    });
-    expect(normalized.personality).toEqual({
-      voiceHumor: 'Dry.',
-      temperamentFlaws: '',
-      personalStyle: 'Loose linen.',
-      mannerisms: 'Taps foot.',
-      secrets: 'Writes poetry.',
-      likesDislikes: 'Likes: Rain.\n\nDislikes: Rush hour.',
-      dreamsFears: 'Goals: Open a shop.\n\nFears: Failure.',
-    });
-    expect(normalized.demeanorByCompany).toEqual({
-      strangers: 'Reserved.',
-      friends: 'Warm.',
-      earlyDating: 'Flustered.',
-      romanticPartner: 'Devoted.',
-      family: 'Dutiful.',
-      dislikedRivals: '',
-    });
-    expect(normalized.romance).toEqual({
-      sexuality: 'Bisexual',
-      datingPreferences: 'Kind people',
-      relationshipStyle: 'Secure',
-      history: 'One long relationship',
-      sexualPreferences: 'Slow',
-      boundaries: 'Honesty',
-    });
-
-    // New fields win when both new and legacy data are present.
-    const mixed = normalizeBible({
-      background: { rootsFamily: 'New roots.', hometown: 'Old hometown.' },
-      personality: { voiceHumor: 'New voice.', voice: 'Old voice.' },
-      demeanorByCompany: { earlyDating: 'New dating.', crush: 'Old crush.' },
-      romance: { history: 'New history.', sexualHistory: 'Old history.' },
-    });
-    expect(mixed.background.rootsFamily).toBe('New roots.');
-    expect(mixed.personality.voiceHumor).toBe('New voice.');
-    expect(mixed.demeanorByCompany.earlyDating).toBe('New dating.');
-    expect(mixed.romance.history).toBe('New history.');
+    expect(normalized.personality).toBe('Late trains through {{city}}.');
+    expect(normalized.voice).toBe('Talks about {{city}} markets.');
+    expect(normalized.voiceByRelationship.friend).toBe('Talks about {{city}}’s markets.');
+    expect(normalized.romance).toBe('Never rush a Sunday morning.');
   });
 
   it('rejects out-of-range, fractional or non-numeric ages and bad colors', () => {
@@ -278,10 +171,10 @@ describe('character bible normalisation', () => {
     const original = validBible({ statPreference: 'charm' });
     const copy = cloneBible(original);
     copy.name = 'Changed';
-    copy.background.rootsFamily = 'Elsewhere';
+    copy.voiceByRelationship.friend = 'Elsewhere';
     copy.statPreference = 'smarts';
     expect(original.name).toBe('Maya Chen');
-    expect(original.background.rootsFamily).toBe('');
+    expect(original.voiceByRelationship.friend).toBe('');
     expect(original.statPreference).toBe('charm');
   });
 });
@@ -328,30 +221,26 @@ describe('character validation', () => {
         name: 'n'.repeat(BIBLE_LIMITS.name + 1),
         appearance: 'a'.repeat(BIBLE_LIMITS.appearance + 1),
         bio: 'b'.repeat(BIBLE_LIMITS.bio + 1),
-        background: {
-          ...createEmptyBible().background,
-          lifeWork: 'h'.repeat(BIBLE_LIMITS.long + 1),
+        personality: 'p'.repeat(BIBLE_LIMITS.personality + 1),
+        voice: 'v'.repeat(BIBLE_LIMITS.voice + 1),
+        voiceByRelationship: {
+          ...createEmptyBible().voiceByRelationship,
+          friend: 'f'.repeat(BIBLE_LIMITS.voiceRelationship + 1),
         },
-        personality: {
-          ...createEmptyBible().personality,
-          secrets: 's'.repeat(BIBLE_LIMITS.long + 1),
-        },
-        demeanorByCompany: {
-          ...createEmptyBible().demeanorByCompany,
-          earlyDating: 'c'.repeat(BIBLE_LIMITS.demeanor + 1),
-        },
-        romance: { ...createEmptyBible().romance, boundaries: 'r'.repeat(BIBLE_LIMITS.long + 1) },
+        romance: 'r'.repeat(BIBLE_LIMITS.romance + 1),
+        sexuality: 's'.repeat(BIBLE_LIMITS.sexuality + 1),
       }),
     );
     expect(Object.keys(tooLong).sort()).toEqual(
       [
         'appearance',
-        'background.lifeWork',
         'bio',
-        'demeanorByCompany.earlyDating',
         'name',
-        'personality.secrets',
-        'romance.boundaries',
+        'personality',
+        'romance',
+        'sexuality',
+        'voice',
+        'voiceByRelationship.friend',
       ].sort(),
     );
   });
@@ -372,10 +261,11 @@ describe('character validation', () => {
       age: null,
       birthday: '',
       pronouns: '',
-      background: { ...createEmptyBible().background },
-      personality: { ...createEmptyBible().personality },
-      demeanorByCompany: { ...createEmptyBible().demeanorByCompany },
-      romance: { ...createEmptyBible().romance },
+      personality: '',
+      voice: '',
+      voiceByRelationship: { ...createEmptyBible().voiceByRelationship },
+      romance: '',
+      sexuality: '',
     });
     expect(validateBible(minimal)).toEqual({});
   });
@@ -455,7 +345,7 @@ describe('character.json shape', () => {
     expect(text.endsWith('\n')).toBe(true);
     const parsed = JSON.parse(text);
     expect(parsed).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: 2,
       id: 'maya_chen',
       updatedAt: 1234,
       name: 'Maya Chen',
@@ -477,10 +367,11 @@ describe('character.json shape', () => {
         { id: 'img_2', kind: 'home', file: 'maya-home.jpg', name: 'maya-home.jpg' },
       ],
     });
-    expect(parsed.background).toEqual(record.bible.background);
     expect(parsed.personality).toEqual(record.bible.personality);
-    expect(parsed.demeanorByCompany).toEqual(record.bible.demeanorByCompany);
+    expect(parsed.voice).toEqual(record.bible.voice);
+    expect(parsed.voiceByRelationship).toEqual(record.bible.voiceByRelationship);
     expect(parsed.romance).toEqual(record.bible.romance);
+    expect(parsed.sexuality).toEqual(record.bible.sexuality);
     // Calendars live on the run's cast, never on library characters.
     expect(parsed).not.toHaveProperty('schedule');
     expect(parsed).not.toHaveProperty('calendar');
@@ -560,17 +451,17 @@ describe('character.json shape', () => {
     );
     expect(legacyMultiple?.bible.statPreference).toBe('smarts');
 
-    // Legacy stored character fields also adopt the {{city}} tag on read.
-    const legacyCity = parseCharacterJson(
+    // Stored character fields also adopt the {{city}} tag on read.
+    const storedCity = parseCharacterJson(
       'maya',
       JSON.stringify({
         name: 'Maya',
         bio: 'Runs the evening shift at the Lantern City café.',
-        background: { hometown: 'Lantern City' },
+        voiceByRelationship: { friend: 'Knows everyone in Lantern City.' },
       }),
     );
-    expect(legacyCity?.bible.bio).toBe('Runs the evening shift at the {{city}} café.');
-    expect(legacyCity?.bible.background.rootsFamily).toBe('Hometown: {{city}}');
+    expect(storedCity?.bible.bio).toBe('Runs the evening shift at the {{city}} café.');
+    expect(storedCity?.bible.voiceByRelationship.friend).toBe('Knows everyone in {{city}}.');
   });
 
   it('drops malformed/duplicate image entries, maps legacy portraits and keeps one image per slot', () => {

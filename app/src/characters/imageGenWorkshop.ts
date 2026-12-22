@@ -48,7 +48,7 @@ function markdownField(label: string, value: string): string {
 
 /**
  * Render only the current bible fields relevant to appearance and outfits as
- * Markdown (physical appearance, personal style, life/work and likes).
+ * Markdown (appearance, bio, and personality).
  */
 export function buildImageGenWorkshopProfileMarkup(bible: CharacterBible): string {
   const name = bible.name.trim() || 'Unnamed character';
@@ -57,19 +57,16 @@ export function buildImageGenWorkshopProfileMarkup(bible: CharacterBible): strin
     .join(', ');
   const lines = [`## Character: ${name}${meta ? ` (${meta})` : ''}`];
 
-  const appearanceLines = [
-    markdownField('Physical', bible.appearance),
-    markdownField('Personal style', bible.personality.personalStyle),
-  ].filter(Boolean);
-  if (appearanceLines.length > 0) {
-    lines.push('', '### Appearance & Style', ...appearanceLines);
+  const appearance = markdownField('Appearance & Style', bible.appearance);
+  if (appearance) {
+    lines.push('', '### Appearance & Style', appearance);
   }
 
-  const lifeWork = bible.background.lifeWork.trim();
-  if (lifeWork) lines.push('', '### Life & Work', lifeWork);
+  const bio = bible.bio.trim();
+  if (bio) lines.push('', '### Bio', bio);
 
-  const likes = bible.personality.likesDislikes.trim();
-  if (likes) lines.push('', '### Likes & Dislikes', likes);
+  const personality = bible.personality.trim();
+  if (personality) lines.push('', '### Personality', personality);
 
   return lines.join('\n').replace(/\{\{city\}\}/g, 'the city');
 }

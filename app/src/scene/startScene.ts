@@ -11,10 +11,7 @@
 import { PROMPTS, renderPrompt } from '@/ai/prompts';
 import type { ChatMessage } from '@/ai/provider';
 import type {
-  CharacterBackground,
-  CharacterDemeanor,
-  CharacterPersonality,
-  CharacterRomance,
+  CharacterVoiceByRelationship,
   StatId,
 } from '@/characters/bible';
 import type { CharacterHome } from '@/characters/home';
@@ -108,10 +105,11 @@ export interface SceneStartCastContext {
   accentColor: string;
   appearance: string;
   bio: string;
-  background: CharacterBackground;
-  personality: CharacterPersonality;
-  demeanorByCompany: CharacterDemeanor;
-  romance: CharacterRomance;
+  personality: string;
+  voice: string;
+  voiceByRelationship: CharacterVoiceByRelationship;
+  romance: string;
+  sexuality: string;
   statPreference: StatId | null;
   summary: string;
   metProtagonist: boolean;
@@ -308,35 +306,20 @@ function buildCastContext(
     accentColor: member.accentColor,
     appearance: cityText(member.appearance, cityName),
     bio: cityText(member.bio, cityName),
-    background: {
-      rootsFamily: cityText(member.background.rootsFamily, cityName),
-      lifeWork: cityText(member.background.lifeWork, cityName),
+    personality: cityText(member.personality, cityName),
+    voice: cityText(member.voice, cityName),
+    voiceByRelationship: {
+      unknown: cityText(member.voiceByRelationship.unknown, cityName),
+      acquaintance: cityText(member.voiceByRelationship.acquaintance, cityName),
+      friend: cityText(member.voiceByRelationship.friend, cityName),
+      enemy: cityText(member.voiceByRelationship.enemy, cityName),
+      rival: cityText(member.voiceByRelationship.rival, cityName),
+      crushing: cityText(member.voiceByRelationship.crushing, cityName),
+      lover: cityText(member.voiceByRelationship.lover, cityName),
+      family: cityText(member.voiceByRelationship.family, cityName),
     },
-    personality: {
-      voiceHumor: cityText(member.personality.voiceHumor, cityName),
-      temperamentFlaws: cityText(member.personality.temperamentFlaws, cityName),
-      personalStyle: cityText(member.personality.personalStyle, cityName),
-      mannerisms: cityText(member.personality.mannerisms, cityName),
-      secrets: cityText(member.personality.secrets, cityName),
-      likesDislikes: cityText(member.personality.likesDislikes, cityName),
-      dreamsFears: cityText(member.personality.dreamsFears, cityName),
-    },
-    demeanorByCompany: {
-      strangers: cityText(member.demeanorByCompany.strangers, cityName),
-      friends: cityText(member.demeanorByCompany.friends, cityName),
-      earlyDating: cityText(member.demeanorByCompany.earlyDating, cityName),
-      romanticPartner: cityText(member.demeanorByCompany.romanticPartner, cityName),
-      family: cityText(member.demeanorByCompany.family, cityName),
-      dislikedRivals: cityText(member.demeanorByCompany.dislikedRivals, cityName),
-    },
-    romance: {
-      sexuality: cityText(member.romance.sexuality, cityName),
-      datingPreferences: cityText(member.romance.datingPreferences, cityName),
-      relationshipStyle: cityText(member.romance.relationshipStyle, cityName),
-      history: cityText(member.romance.history, cityName),
-      sexualPreferences: cityText(member.romance.sexualPreferences, cityName),
-      boundaries: cityText(member.romance.boundaries, cityName),
-    },
+    romance: cityText(member.romance, cityName),
+    sexuality: cityText(member.sexuality, cityName),
     statPreference: member.statPreference,
     summary: cityText(member.summary, cityName),
     metProtagonist: member.metProtagonist,

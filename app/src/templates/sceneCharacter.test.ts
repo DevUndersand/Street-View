@@ -12,35 +12,20 @@ function makeCast(): SceneStartCastContext {
     accentColor: '#aabbcc',
     appearance: 'Ink on her hands and a dark apron.',
     bio: 'New in Lantern City and keeps late hours.',
-    background: {
-      rootsFamily: 'Grew up outside Lantern City.',
-      lifeWork: 'Runs the counter in Lantern City.',
-    },
-    personality: {
-      voiceHumor: 'Dry, low humor.',
-      temperamentFlaws: 'Stubborn to a fault.',
-      personalStyle: 'Dark apron and rolled sleeves.',
-      mannerisms: 'Taps the counter twice.',
-      secrets: 'Hides a second job.',
-      likesDislikes: 'Likes tea; hates loud radios.',
-      dreamsFears: 'Dreams of a quiet shop.',
-    },
-    demeanorByCompany: {
-      strangers: 'Polite but brisk.',
-      friends: 'Teasing and warm.',
-      earlyDating: 'Shy but curious.',
-      romanticPartner: 'Open and steady.',
+    personality: 'Stubborn to a fault; likes tea and hides a second job.',
+    voice: 'Dry, low humor. Taps the counter twice.',
+    voiceByRelationship: {
+      unknown: 'Polite but brisk.',
+      acquaintance: 'Casual and brief.',
+      friend: 'Teasing and warm.',
+      enemy: 'Cold and silent.',
+      rival: 'Sharp and competitive.',
+      crushing: 'Flustered and over-precise.',
+      lover: 'Open and steady.',
       family: 'Guarded but loyal.',
-      dislikedRivals: 'Cold and clipped.',
     },
-    romance: {
-      sexuality: 'Bisexual.',
-      datingPreferences: 'Quiet people.',
-      relationshipStyle: 'Slow to open up.',
-      history: 'One long relationship.',
-      sexualPreferences: '',
-      boundaries: 'Slow to trust.',
-    },
+    romance: 'Slow to open up; slow to trust.',
+    sexuality: 'Bisexual.',
     statPreference: 'charm',
     summary: 'Keeps the café running in Lantern City.',
     metProtagonist: true,
@@ -112,22 +97,19 @@ describe('renderSceneCharacterMarkup', () => {
       [
         '## Character: Maya Chen (27, she/her, Birthday: 14 March)',
         '',
-        '### Appearance & Style',
-        '* **Physical:** Ink on her hands and a dark apron.',
-        '* **Style:** Dark apron and rolled sleeves.',
+        '### Appearance',
+        'Ink on her hands and a dark apron.',
         '',
-        '### Backstory',
+        '### Bio',
         'New in Lantern City and keeps late hours.',
-        '* **Family & Roots:** Grew up outside Lantern City.',
-        '* **Life & Work:** Runs the counter in Lantern City.',
         '',
         '### Personality',
-        '* **Voice & Humor:** Dry, low humor.',
-        '* **Temperament & Flaws:** Stubborn to a fault.',
-        '* **Mannerisms:** Taps the counter twice.',
-        '* **Likes & Dislikes:** Likes tea; hates loud radios.',
-        '* **Dreams & Fears:** Dreams of a quiet shop.',
-        '* **Secrets:** Hides a second job.',
+        'Stubborn to a fault; likes tea and hides a second job.',
+        '',
+        '### Voice & Mannerisms',
+        'Dry, low humor. Taps the counter twice.',
+        '* **Toward Friends:** Teasing and warm.',
+        '* **Toward Rivals:** Sharp and competitive.',
         '',
         '### Relationship with Player',
         '* **Status:** Friend — Trusts Wren in Lantern City.',
@@ -135,24 +117,13 @@ describe('renderSceneCharacterMarkup', () => {
         '* **Affinity:** 12 (-100 to 100) | **Attraction:** 5 (-100 to 100)',
         '* **Most attracted to:** Charm',
         '',
-        '### Demeanor',
-        '* **Toward Strangers & Acquaintances:** Polite but brisk.',
-        '* **Toward Friends:** Teasing and warm.',
-        '* **Toward Crushing & Early Dating:** Shy but curious.',
-        '* **Toward Romantic Partner:** Open and steady.',
-        '* **Toward Family:** Guarded but loyal.',
-        '* **Toward Disliked / Rivals:** Cold and clipped.',
-        '',
         '### Other Relationships',
         '* **Theo Park (Friend):** They trade shifts in Lantern City.',
         '* **Rin Sato (Rival):** They argue about the café playlist every week. It has become a running joke.',
         '',
-        '### Romance & Boundaries',
+        '### Romance & Sexuality',
+        '* **Romance:** Slow to open up; slow to trust.',
         '* **Sexuality:** Bisexual.',
-        '* **Dating Preferences:** Quiet people.',
-        '* **Relationship Style:** Slow to open up.',
-        '* **History:** One long relationship.',
-        '* **Boundaries:** Slow to trust.',
         '',
         "### Home & Today's Schedule",
         "* **Home:** Maya's Loft — A small flat over a print shop.",
@@ -173,7 +144,10 @@ describe('renderSceneCharacterMarkup', () => {
       ].join('\n'),
     );
     expect(output).not.toContain('Ghost');
-    expect(output).not.toContain('Sexual Preferences');
+    // Unrelated relationship voices are omitted from scene context.
+    expect(output).not.toContain('Polite but brisk.');
+    expect(output).not.toContain('Open and steady.');
+    expect(output).not.toContain('Guarded but loyal.');
     expect(output).not.toContain('add home.description');
     expect(output).not.toContain('omit if calendar');
     expect(output).not.toContain('{{');
@@ -196,29 +170,19 @@ describe('renderSceneCharacterMarkup', () => {
     const cast = makeCast();
     cast.age = null;
     cast.birthday = '';
-    cast.personality.personalStyle = '';
-    cast.background.lifeWork = '';
-    cast.personality.temperamentFlaws = '';
-    cast.personality.mannerisms = '';
-    cast.personality.likesDislikes = '';
-    cast.personality.dreamsFears = '';
-    cast.personality.secrets = '';
-    cast.demeanorByCompany = {
-      strangers: '',
-      friends: '',
-      earlyDating: '',
-      romanticPartner: '',
+    cast.personality = '';
+    cast.voiceByRelationship = {
+      unknown: '',
+      acquaintance: '',
+      friend: '',
+      enemy: '',
+      rival: '',
+      crushing: '',
+      lover: '',
       family: '',
-      dislikedRivals: '',
     };
-    cast.romance = {
-      sexuality: '',
-      datingPreferences: '',
-      relationshipStyle: '',
-      history: '',
-      sexualPreferences: '',
-      boundaries: '',
-    };
+    cast.romance = '';
+    cast.sexuality = '';
     cast.statPreference = null;
     cast.relationships = {};
     cast.home = null;
@@ -232,15 +196,14 @@ describe('renderSceneCharacterMarkup', () => {
       [
         '## Character: Maya Chen (she/her)',
         '',
-        '### Appearance & Style',
-        '* **Physical:** Ink on her hands and a dark apron.',
+        '### Appearance',
+        'Ink on her hands and a dark apron.',
         '',
-        '### Backstory',
+        '### Bio',
         'New in Lantern City and keeps late hours.',
-        '* **Family & Roots:** Grew up outside Lantern City.',
         '',
-        '### Personality',
-        '* **Voice & Humor:** Dry, low humor.',
+        '### Voice & Mannerisms',
+        'Dry, low humor. Taps the counter twice.',
         '',
         '### Relationship with Player',
         '* **Status:** Friend — Trusts Wren in Lantern City.',
@@ -248,9 +211,9 @@ describe('renderSceneCharacterMarkup', () => {
         '* **Affinity:** 12 (-100 to 100) | **Attraction:** 5 (-100 to 100)',
       ].join('\n'),
     );
-    expect(output).not.toContain('### Demeanor');
+    expect(output).not.toContain('### Personality');
     expect(output).not.toContain('### Other Relationships');
-    expect(output).not.toContain('### Romance & Boundaries');
+    expect(output).not.toContain('### Romance & Sexuality');
     expect(output).not.toContain("### Home & Today's Schedule");
     expect(output).not.toContain('### Memories');
     expect(output).not.toContain('### Message History');

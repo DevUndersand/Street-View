@@ -6,7 +6,12 @@
  * stat preference labels, and appends a character's home description only when
  * the scene takes place at that character's home.
  */
-import { DEMEANOR_FIELDS, STAT_LABELS } from '@/characters/bible';
+import {
+  STAT_LABELS,
+  VOICE_RELATIONSHIP_FIELDS,
+  voiceKeyForRelationshipStatus,
+  type VoiceRelationshipKey,
+} from '@/characters/bible';
 import type { SceneStartCastContext } from '@/scene/startScene';
 import { MARKUP_TEMPLATES, renderMarkupTemplate, type MarkupContext } from './markupTemplates';
 
@@ -49,7 +54,18 @@ export function renderSceneCharacterMarkup(
       .join('\n'),
   };
 
-  const demeanorTypes: MarkupContext[] = DEMEANOR_FIELDS.map((field) => ({
+  // Only feed the relationship-specific voice entries relevant to characters present in this scene.
+  const activeVoiceKeys = new Set<VoiceRelationshipKey>([
+    voiceKeyForRelationshipStatus(cast.relationshipWithPlayer.status),
+  ]);
+  for (const relationship of Object.values(cast.relationships)) {
+    if (relationship.isInScene) {
+      activeVoiceKeys.add(voiceKeyForRelationshipStatus(relationship.status));
+    }
+  }
+  const voiceRelationships: MarkupContext[] = VOICE_RELATIONSHIP_FIELDS.filter((field) =>
+    activeVoiceKeys.has(field.key),
+  ).map((field) => ({
     tier: field.key,
     tierLabel: field.label,
   }));
@@ -70,7 +86,7 @@ export function renderSceneCharacterMarkup(
 
   return renderMarkupTemplate(MARKUP_TEMPLATES.sceneCharacter, context, {
     directiveLoops: [
-      { directiveIncludes: 'for each demeanor type', items: demeanorTypes },
+      { directiveIncludes: 'for each voice relationship', items: voiceRelationships },
       { directiveIncludes: 'resolve ids', items: relationships },
     ],
     lineLoops: [{ placeholders: ['time', 'locationName', 'title', 'detail'], items: calendar }],

@@ -88,7 +88,7 @@ describe('config folder: prompts and settings', () => {
     }
     // Variables really come from config.
     expect(generationSystemPrompt(false)).toContain('set in {{city}}');
-    expect(generationSystemPrompt(false)).toContain('Keep appearance strictly physical');
+    expect(generationSystemPrompt(false)).toContain('Describe physical appearance');
     expect(generationSystemPrompt(false)).toContain(PROMPTS.character.contentRules.pg13);
     expect(generationSystemPrompt(false)).not.toContain(PROMPTS.character.contentRules.mature);
     expect(generationSystemPrompt(true)).toContain(PROMPTS.character.contentRules.mature);
