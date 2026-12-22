@@ -60,3 +60,7 @@ Provider API keys are entered in the app's Settings UI and stay in browser stora
 - Markup templates: `app/config/templates.json`
 - Starting apartment: `app/config/apartment.json`
 - Tone/pace: `app/config/tonePace.json`
+
+## License
+
+MIT — see [LICENSE](LICENSE).
