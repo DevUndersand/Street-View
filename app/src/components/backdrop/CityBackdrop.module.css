@@ -1,0 +1,23 @@
+.scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lanternPulse 7s ease-in-out infinite;
+}
+
+@keyframes lanternPulse {
+  0%,
+  100% {
+    opacity: 0.82;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+}

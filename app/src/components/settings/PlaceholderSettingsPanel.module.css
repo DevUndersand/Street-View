@@ -1,0 +1,266 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.intro {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.intro code {
+  font-family: var(--font-mono);
+  font-size: 0.94em;
+  color: var(--ink-dim);
+  background: rgba(var(--ink-rgb), 0.07);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+.error {
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(226, 155, 136, 0.4);
+  border-radius: var(--radius-sm);
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.note {
+  margin: 0;
+  color: var(--green);
+  font-size: 12px;
+}
+
+.loading {
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 12px;
+}
+
+.typeList {
+  display: flex;
+  flex-direction: column;
+}
+
+.typeList + .typeList {
+  border-top: 1px solid var(--line);
+}
+
+.typeGroup {
+  padding: 8px 0 12px;
+}
+
+.typeGroup + .typeGroup {
+  border-top: 1px solid var(--line);
+}
+
+.typeGroup:first-child {
+  padding-top: 2px;
+}
+
+.typeHeading {
+  margin: 0;
+  font: inherit;
+}
+
+.typeToggle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.typeToggle:hover .typeName {
+  color: var(--amber-strong);
+}
+
+.typeToggle:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.typeName {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: color 0.15s ease;
+}
+
+.typePath {
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+
+.typeCount {
+  margin-left: auto;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.typeChevron {
+  flex: none;
+  color: var(--ink-faint);
+  font-size: 11px;
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+
+.typeChevronOpen {
+  transform: rotate(180deg);
+}
+
+.timeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+  gap: 10px 8px;
+  padding-top: 8px;
+}
+
+.timeGrid[hidden] {
+  display: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.timeName {
+  flex: none;
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.fileName {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(var(--bg-rgb), 0.55);
+}
+
+.preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.empty {
+  color: var(--ink-faint);
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.uploadBtn,
+.removeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 27px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(var(--ink-rgb), 0.03);
+  color: var(--ink-dim);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.uploadBtn {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--amber-line);
+  background: var(--amber-soft);
+  color: var(--amber-strong);
+}
+
+.uploadBtn:hover:not(.disabled),
+.removeBtn:hover:not(:disabled) {
+  border-color: var(--amber-line);
+  background: rgba(var(--accent-rgb), 0.1);
+  color: var(--ink);
+}
+
+.uploadBtn:focus-within {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+}
+
+.disabled {
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.removeBtn {
+  color: var(--red);
+}
+
+.removeBtn:hover:not(:disabled) {
+  border-color: rgba(226, 155, 136, 0.5);
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.removeBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

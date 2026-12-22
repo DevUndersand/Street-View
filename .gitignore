@@ -1,0 +1,28 @@
+# Dependencies, build output & test artifacts
+app/node_modules/
+app/dist/
+app/coverage/
+app/playwright-report/
+app/test-results/
+
+# Runtime, personal & user data
+app/debug.json
+app/Saves/
+app/Data/
+
+# Local environment & secrets
+.env
+.env.*
+*.local
+
+# Large archives, internal notes & legacy design artifacts
+app.zip
+/AGENTS.md
+/HANDOFF.md
+/*.html
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,66 @@
+.stage {
+  position: absolute;
+  /* Shifted down by half the chat box height (keeping the same stage height). */
+  top: calc(var(--scene-dock-height, 0px) / 2);
+  right: 0;
+  bottom: calc(var(--scene-dock-height, 0px) / 2);
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(10px, 4vw, 56px);
+  padding: 0 24px;
+  pointer-events: none;
+}
+
+.stageBorder {
+  outline: 2px dashed var(--teal, #5ad1c8);
+  outline-offset: -2px;
+}
+
+.actor {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 94%;
+  min-width: 0;
+  opacity: 0.82;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.actorSpeaking {
+  opacity: 1;
+  transform: translateY(-4px);
+}
+
+.portrait {
+  display: block;
+  max-height: 100%;
+  max-width: min(46vw, 680px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  object-position: bottom;
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.55));
+  user-select: none;
+}
+
+.stageMulti .portrait {
+  max-width: min(30vw, 480px);
+}
+
+.portraitFallback {
+  display: grid;
+  place-items: center;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  font-size: 64px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.45);
+  transform-origin: bottom center;
+}

@@ -1,0 +1,18 @@
+{
+  "engine": {
+    "temperature": 0.9,
+    "maxTokens": 8000,
+    "timeoutSeconds": 300,
+    "retryDelayMs": 500,
+    "maxRetryAttempts": 5
+  },
+  "rolePlay": {
+    "nsfw": false,
+    "suggestedReplies": true,
+    "previewSummaries": false
+  },
+  "ui": {
+    "useLocationAccent": false,
+    "showSceneStageBorder": false
+  }
+}

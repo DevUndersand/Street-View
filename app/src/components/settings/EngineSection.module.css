@@ -1,0 +1,457 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(var(--panel-rgb), 0.5);
+}
+
+/* ---------------------------------------------------- connection picker */
+
+.connectionBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: rgba(var(--bg-rgb), 0.28);
+}
+
+.profileRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+
+.selectWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 200px;
+  min-width: 190px;
+  max-width: 260px;
+}
+
+.smallLabel {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.select {
+  height: 34px;
+  padding: 0 30px 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background-color: rgba(var(--bg-rgb), 0.55);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink-dim) 50%),
+    linear-gradient(135deg, var(--ink-dim) 50%, transparent 50%);
+  background-position:
+    calc(100% - 16px) 14px,
+    calc(100% - 11px) 14px;
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
+}
+
+.select:hover {
+  border-color: var(--amber-line);
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 300px;
+}
+
+.btnSmall {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(var(--ink-rgb), 0.03);
+  color: var(--ink-dim);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.btnSmall:hover:not(:disabled) {
+  border-color: var(--amber-line);
+  background: rgba(var(--accent-rgb), 0.08);
+  color: var(--ink);
+}
+
+.btnSmall:disabled {
+  opacity: 0.38;
+}
+
+.btnDanger:hover:not(:disabled) {
+  border-color: rgba(226, 155, 136, 0.5);
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.btnSmallPrimary {
+  border-color: var(--amber-line);
+  background: var(--amber-soft);
+  color: var(--amber-strong);
+  font-weight: 600;
+}
+
+.btnSmallPrimary:hover:not(:disabled) {
+  background: rgba(var(--accent-rgb), 0.2);
+  color: var(--amber-strong);
+}
+
+.nameForm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 12px;
+  border: 1px solid var(--amber-line);
+  border-radius: var(--radius-sm);
+  background: rgba(var(--accent-rgb), 0.05);
+}
+
+.nameRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.textInput {
+  flex: 1 1 200px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: rgba(var(--bg-rgb), 0.6);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.textInput::placeholder {
+  color: var(--ink-faint);
+}
+
+.textInput:focus {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+  border-color: var(--amber);
+}
+
+.fieldError {
+  margin: 0;
+  color: var(--red);
+  font-size: 12px;
+}
+
+/* ---------------------------------------------------------------- fields */
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 14px;
+  align-items: start;
+}
+
+.span2 {
+  grid-column: 1 / -1;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.fieldLabel {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.optional {
+  margin-left: 2px;
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+
+.input {
+  width: 100%;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: rgba(var(--bg-rgb), 0.55);
+  color: var(--ink);
+  font-size: 13px;
+  transition: border-color 0.15s ease;
+}
+
+.input::placeholder {
+  color: var(--ink-faint);
+  opacity: 0.8;
+}
+
+.input:hover {
+  border-color: var(--amber-line);
+}
+
+.input:focus {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+  border-color: var(--amber);
+}
+
+.modelWrap {
+  position: relative;
+}
+
+.modelSelect {
+  width: 100%;
+  height: 38px;
+  padding: 0 32px 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: rgba(var(--bg-rgb), 0.55);
+  color: var(--ink);
+  font-size: 13px;
+  appearance: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.modelSelect:hover:not(:disabled) {
+  border-color: var(--amber-line);
+}
+
+.modelSelect:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+  border-color: var(--amber);
+}
+
+.modelSelect:disabled {
+  opacity: 0.62;
+  cursor: progress;
+}
+
+.modelChevron {
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  transform: translateY(-50%);
+  color: var(--ink-faint);
+  font-size: 11px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.modelError {
+  margin: 0;
+  color: var(--red);
+  font-size: 11.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.retryLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--amber-strong);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.retryLink:hover {
+  color: var(--amber);
+}
+
+.retryLink:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.keyWrap {
+  position: relative;
+}
+
+.keyInput {
+  padding-right: 58px;
+}
+
+.keyToggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  color: var(--ink-dim);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.keyToggle:hover {
+  background: rgba(var(--ink-rgb), 0.08);
+  color: var(--ink);
+}
+
+.fieldHint {
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.sliderHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sliderValue {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--amber-strong);
+}
+
+.range {
+  width: 100%;
+  height: 38px;
+  margin: 0;
+  accent-color: var(--amber);
+  cursor: pointer;
+}
+
+.range:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ----------------------------------------------------------------- test */
+
+.formError {
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(226, 155, 136, 0.4);
+  border-radius: var(--radius-sm);
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.testRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding-top: 2px;
+}
+
+.testButton {
+  flex: none;
+  height: 38px;
+  padding: 0 18px;
+  border: 1px solid var(--amber-line);
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb), 0.06);
+  color: var(--amber-strong);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.testButton:hover:not(:disabled) {
+  background: var(--amber-soft);
+  border-color: var(--amber);
+}
+
+.testButton:disabled {
+  opacity: 0.45;
+  border-color: var(--line);
+  color: var(--ink-dim);
+  background: transparent;
+}
+
+.testResult {
+  flex: 1 1 240px;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.testPending {
+  color: var(--ink-dim);
+}
+
+.testOk {
+  color: var(--green);
+  overflow-wrap: anywhere;
+}
+
+.testError {
+  color: var(--red);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .grid2,
+  .grid3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .selectWrap {
+    max-width: none;
+  }
+}

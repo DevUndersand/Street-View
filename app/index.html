@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="Street View — a text-first, character-driven visual novel about moving to Lantern City and building a life there one scene at a time."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>Street View</title>
+    <script>
+      // Theme bootstrap: apply the saved UI color profile before first paint (no flash).
+      // Mirrors src/ui/theme.ts — keep the two in sync. Any error falls back to tokens.css.
+      (function () {
+        try {
+          var raw = localStorage.getItem('lantern.ui.v1');
+          if (!raw) return;
+          var data = JSON.parse(raw);
+          var profiles = Array.isArray(data.profiles) ? data.profiles : [];
+          var active = null;
+          for (var i = 0; i < profiles.length; i++) {
+            if (profiles[i] && profiles[i].id === data.activeProfileId) active = profiles[i];
+          }
+          if (!active || !active.colors) return;
+          function hex(v) {
+            if (typeof v !== 'string') return null;
+            var m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v.trim());
+            if (!m) return null;
+            var h = m[1].toLowerCase();
+            if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+            return h;
+          }
+          var p = hex(active.colors.primary);
+          var a = hex(active.colors.accent);
+          var t = hex(active.colors.text);
+          if (!p || !a || !t) return;
+          function rgb(h) {
+            if (h.charAt(0) === '#') h = h.slice(1);
+            return [
+              parseInt(h.slice(0, 2), 16),
+              parseInt(h.slice(2, 4), 16),
+              parseInt(h.slice(4, 6), 16),
+            ];
+          }
+          function toHex(c) {
+            return (
+              '#' +
+              c
+                .map(function (x) {
+                  return Math.max(0, Math.min(255, Math.round(x)))
+                    .toString(16)
+                    .padStart(2, '0');
+                })
+                .join('')
+            );
+          }
+          function mix(x, y, k) {
+            var A = rgb(x);
+            var B = rgb(y);
+            return toHex([
+              A[0] + (B[0] - A[0]) * k,
+              A[1] + (B[1] - A[1]) * k,
+              A[2] + (B[2] - A[2]) * k,
+            ]);
+          }
+          function triplet(h) {
+            return rgb(h).join(', ');
+          }
+          function alpha(h, o) {
+            return 'rgba(' + triplet(h) + ', ' + o + ')';
+          }
+          function lum(h) {
+            var c = rgb(h).map(function (v) {
+              v /= 255;
+              return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+            });
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+          }
+          function contrast(x, y) {
+            var l1 = lum(x);
+            var l2 = lum(y);
+            return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+          }
+          var panel = mix(p, t, 0.05);
+          var vars = {
+            '--color-primary': '#' + p,
+            '--color-accent': '#' + a,
+            '--color-text': '#' + t,
+            '--bg': '#' + p,
+            '--bg-rgb': triplet(p),
+            '--bg-elevated': mix(p, t, 0.03),
+            '--panel': panel,
+            '--panel-2': mix(p, t, 0.08),
+            '--panel-rgb': triplet(panel),
+            '--ink': '#' + t,
+            '--ink-rgb': triplet(t),
+            '--ink-dim': mix(t, p, 0.26),
+            '--ink-faint': mix(t, p, 0.44),
+            '--amber': '#' + a,
+            '--accent-rgb': triplet(a),
+            '--amber-strong': mix(a, t, 0.35),
+            '--amber-soft': alpha(a, 0.12),
+            '--amber-line': alpha(a, 0.32),
+            '--on-accent': contrast(a, '140c05') >= contrast(a, 'ffffff') ? '#140c05' : '#ffffff',
+            '--line': alpha(t, 0.14),
+            '--line-strong': alpha(t, 0.25),
+            '--shadow': '0 24px 60px ' + alpha(mix(p, '000000', 0.6), 0.45),
+            '--bd-sky-0': mix(p, '000000', 0.35),
+            '--bd-sky-1': mix(p, a, 0.05),
+            '--bd-sky-2': mix(p, a, 0.15),
+            '--bd-sky-3': mix(p, a, 0.3),
+            '--bd-sky-4': mix(p, a, 0.13),
+            '--bd-glow-0': mix(a, 'ffffff', 0.55),
+            '--bd-glow-1': mix(a, 'ffffff', 0.15),
+            '--bd-glow-2': '#' + a,
+            '--bd-sun': mix(a, 'ffffff', 0.7),
+            '--bd-bld-far': mix(p, a, 0.14),
+            '--bd-bld-mid': mix(p, a, 0.07),
+            '--bd-bld-near': mix(p, '000000', 0.45),
+            '--bd-tower': mix(p, '000000', 0.28),
+            '--bd-window': mix(a, 'ffffff', 0.22),
+            '--bd-window-2': mix(a, 'ffffff', 0.42),
+            '--bd-lantern': mix(a, 'ffffff', 0.78),
+            '--bd-ground-0': mix(p, '000000', 0.4),
+            '--bd-ground-1': mix(p, '000000', 0.62),
+            '--bd-ground-2': mix(p, '000000', 0.8),
+            '--bd-star': '#' + t,
+          };
+          var root = document.documentElement.style;
+          for (var k in vars) root.setProperty(k, vars[k]);
+        } catch (e) {
+          /* fall back to the Lantern defaults in tokens.css */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

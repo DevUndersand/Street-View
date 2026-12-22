@@ -1,0 +1,200 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(var(--accent-rgb), 0.14), transparent 44%), var(--bg);
+  color: var(--ink);
+}
+
+.opening {
+  animation: overlayIn 320ms ease both;
+}
+
+.closing {
+  animation: overlayOut 280ms ease both;
+  pointer-events: none;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 26px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(var(--panel-rgb), 0.72);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--ink-dim);
+}
+
+.opening .card {
+  animation: cardIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.closing .card {
+  animation: cardOut 240ms ease both;
+}
+
+.errorOverlay {
+  z-index: 90;
+}
+
+.errorCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: min(480px, calc(100vw - 32px));
+  padding: 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: rgba(var(--panel-rgb), 0.96);
+  box-shadow: var(--shadow);
+  font-family: var(--font-sans);
+}
+
+.errorKicker {
+  color: var(--ink-faint);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.errorTitle {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 23px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.errorText {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.errorActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.errorGhost,
+.errorPrimary {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.errorGhost {
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-dim);
+}
+
+.errorGhost:hover {
+  border-color: var(--amber-line);
+  color: var(--ink);
+}
+
+.errorPrimary {
+  border: 1px solid var(--amber-line);
+  background: linear-gradient(180deg, var(--amber-strong), var(--amber));
+  color: var(--on-accent);
+}
+
+.errorPrimary:hover {
+  filter: brightness(1.06);
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--amber);
+  animation: spin 0.85s linear infinite;
+}
+
+@keyframes overlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes overlayOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cardOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening,
+  .closing {
+    animation-duration: 1ms;
+  }
+
+  .opening .card,
+  .closing .card {
+    animation-duration: 1ms;
+  }
+
+  .spinner {
+    animation: none;
+  }
+}

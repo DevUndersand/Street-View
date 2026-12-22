@@ -1,0 +1,82 @@
+/* ============================================================ design tokens
+   Default "Lantern" palette (from the Street View GDD, TDD §13 and mockups).
+   Every profile-dependent value below is re-derived from the three color roles
+   (Primary, Accent, Text) by src/ui/theme.ts and written as inline custom
+   properties on :root — these rules are the Lantern defaults for first paint
+   and the fallback if no profile is stored. Keep in sync with theme.ts. */
+:root {
+  color-scheme: dark;
+
+  /* Raw color roles */
+  --color-primary: #0b1014;
+  --color-accent: #e0a066;
+  --color-text: #f1e9dd;
+
+  /* Surfaces */
+  --bg: #0b1014;
+  --bg-rgb: 11, 16, 20;
+  --bg-elevated: #12171a;
+  --panel: #171b1e;
+  --panel-2: #1d2124;
+  --panel-rgb: 23, 27, 30;
+
+  /* Text */
+  --ink: #f1e9dd;
+  --ink-rgb: 241, 233, 221;
+  --ink-dim: #b5b1a9;
+  --ink-faint: #8c8a85;
+
+  /* Accent family */
+  --amber: #e0a066;
+  --accent-rgb: 224, 160, 102;
+  --amber-strong: #e6ba90;
+  --amber-soft: rgba(224, 160, 102, 0.12);
+  --amber-line: rgba(224, 160, 102, 0.32);
+  --on-accent: #140c05;
+
+  /* Lines and elevation */
+  --line: rgba(241, 233, 221, 0.14);
+  --line-strong: rgba(241, 233, 221, 0.25);
+  --shadow: 0 24px 60px rgba(4, 6, 8, 0.45);
+
+  /* Fixed semantic colors (not user-configurable; always paired with text labels) */
+  --teal: #8fc4dd;
+  --teal-soft: rgba(143, 196, 221, 0.08);
+  --teal-line: rgba(143, 196, 221, 0.32);
+  --green: #8fe0b4;
+  --green-soft: rgba(143, 224, 180, 0.1);
+  --red: #e29b88;
+  --red-soft: rgba(226, 155, 136, 0.1);
+  --purple: #b99bd9;
+
+  /* Decorative city backdrop (CityBackdrop SVG) */
+  --bd-sky-0: #070a0d;
+  --bd-sky-1: #161718;
+  --bd-sky-2: #2b2620;
+  --bd-sky-3: #4b3b2d;
+  --bd-sky-4: #27231f;
+  --bd-glow-0: #f1d4ba;
+  --bd-glow-1: #e5ae7d;
+  --bd-glow-2: #e0a066;
+  --bd-sun: #f6e3d1;
+  --bd-bld-far: #29241f;
+  --bd-bld-mid: #1a1a1a;
+  --bd-bld-near: #06090b;
+  --bd-tower: #080c0e;
+  --bd-window: #e7b588;
+  --bd-window-2: #edc8a6;
+  --bd-lantern: #f8eadd;
+  --bd-ground-0: #070a0c;
+  --bd-ground-1: #040608;
+  --bd-ground-2: #020304;
+  --bd-star: #f1e9dd;
+
+  /* Type, radii */
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 22px;
+}

@@ -1,0 +1,48 @@
+{
+  "defaultTone": "grounded",
+  "defaultPace": "steady",
+  "tones": [
+    {
+      "id": "light",
+      "label": "Light & Cozy",
+      "description": "Warm, gentle, and low-friction; small kindnesses, easy smiles, unhurried hangouts, and soft romantic chemistry where conflict stays mild and resolvable."
+    },
+    {
+      "id": "grounded",
+      "label": "Grounded",
+      "description": "Real, lived-in everyday drama; awkward pauses, messy feelings, and honest friction where trust, friendship, and romance are earned gradually."
+    },
+    {
+      "id": "sharp",
+      "label": "Sharp & Moody",
+      "description": "Guarded, tense, and charged; secrets, dry restraint, moral grey, and slow-burning or risky chemistry where what's left unsaid carries weight."
+    },
+    {
+      "id": "playful",
+      "label": "Playful & Comedic",
+      "description": "Quick, teasing, and slightly offbeat; lively banter, minor mishaps, big personalities, and easy laughs with real affection underneath."
+    }
+  ],
+  "paces": [
+    {
+      "id": "linger",
+      "label": "Linger",
+      "description": "Unhurried and sensory; lingers on small glances, silences, and a single moment per beat, moving only minutes at a time."
+    },
+    {
+      "id": "steady",
+      "label": "Steady",
+      "description": "Balanced visual-novel rhythm; one clear exchange and subtle shift per beat, flowing naturally within the current scene."
+    },
+    {
+      "id": "brisk",
+      "label": "Brisk",
+      "description": "Balanced visual-novel rhythm; one clear exchange and subtle shift per beat, flowing naturally within the current scene."
+    },
+    {
+      "id": "sweeping",
+      "label": "Sweeping",
+      "description": "Montage-friendly; compresses routine stretches and jumps between key highlights so an entire outing or stretch of hours plays out smoothly."
+    }
+  ]
+}

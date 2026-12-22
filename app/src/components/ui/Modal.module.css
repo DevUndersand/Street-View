@@ -1,0 +1,110 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(var(--bg-rgb), 0.72);
+  backdrop-filter: blur(6px);
+  animation: overlayIn 0.16s ease;
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, rgba(var(--panel-rgb), 0.98), var(--bg) 72%);
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+  outline: none;
+  animation: dialogIn 0.18s ease;
+}
+
+.wide {
+  width: min(800px, 100%);
+}
+
+/* Fixed-height dialogs keep one size across tabs/screens: the body grows to
+   fill the remaining space (blank space when content is short) and scrolls on
+   overflow. */
+.fixed {
+  height: min(780px, calc(100dvh - 48px));
+}
+
+.body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 22px;
+  min-height: 0;
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--amber-line) transparent;
+}
+
+.body::-webkit-scrollbar {
+  width: 8px;
+}
+
+.body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.body::-webkit-scrollbar-thumb {
+  background: var(--amber-line);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+.body::-webkit-scrollbar-thumb:hover {
+  background: var(--amber);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+@keyframes overlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 600px) {
+  .overlay {
+    padding: 10px;
+  }
+
+  .dialog {
+    max-height: calc(100dvh - 20px);
+  }
+
+  .fixed {
+    height: calc(100dvh - 20px);
+  }
+
+  .body {
+    padding: 16px;
+  }
+}
