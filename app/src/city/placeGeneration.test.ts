@@ -42,7 +42,7 @@ describe('place generation prompt', () => {
     // The city is a replaceable {{city}} tag, never hard-coded "Lantern City" in fields.
     expect(prompt).toContain('set in {{city}}');
     expect(prompt).toContain('one destination in {{city}}');
-    expect(prompt).toMatch(/never write "Lantern City" or any other literal city name/i);
+    expect(prompt).toMatch(/never write "Lantern City",.*or any other literal city name/i);
     expect(prompt).toContain('hometown "{{city}}"');
   });
 

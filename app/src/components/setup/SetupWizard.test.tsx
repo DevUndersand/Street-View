@@ -1497,10 +1497,8 @@ describe('SetupWizard', () => {
     // Each detail section is collapsible; Schedule is not edited here - it belongs
     // only to the Generate step.
     for (const title of [
-      'Background',
-      'Personality',
-      'Demeanor by company',
-      'Romance & boundaries',
+      'Personality, Voice & Intimacy',
+      'Voice by relationship',
       'Attraction & stat preference',
     ]) {
       expect(within(details()).getByRole('button', { name: title })).toHaveAttribute(
@@ -1515,56 +1513,49 @@ describe('SetupWizard', () => {
     ).not.toBeInTheDocument();
     // The run editor exposes the new field set (same labels as the library editor).
     const expectedFieldLabels = [
-      'Roots & Family',
-      'Life & Work',
-      'Voice & Humor',
-      'Temperament & Flaws',
-      'Personal style',
-      'Mannerisms',
-      'Secrets',
-      'Likes & Dislikes',
-      'Dreams & Fears',
-      'Strangers & Acquaintances',
-      'Friends',
-      'Crushing & Early Dating',
-      'Romantic Partner',
-      'Family',
-      'Disliked / Rivals',
+      'Personality',
+      'Voice & Mannerisms',
+      'Romance',
       'Sexuality',
-      'Dating preferences',
-      'Relationship style',
-      'Romantic & Sexual History',
-      'Sexual preferences',
-      'Boundaries',
+      'Unknown / Strangers',
+      'Acquaintances',
+      'Friends',
+      'Enemies',
+      'Rivals',
+      'Crushing',
+      'Lovers',
+      'Family',
     ];
     for (const label of expectedFieldLabels) {
       expect(within(details()).getByLabelText(label)).toBeInTheDocument();
     }
-    expect(within(details()).getByLabelText('Roots & Family')).toHaveAttribute(
+    expect(within(details()).getByLabelText('Personality')).toHaveAttribute(
       'placeholder',
-      'Upbringing, hometown/socioeconomic vibe, family dynamics',
+      'Temperament, flaws, tastes/hobbies, secrets, and inner contradictions',
     );
-    expect(within(details()).getByLabelText('Life & Work')).toHaveAttribute(
+    expect(within(details()).getByLabelText('Voice & Mannerisms')).toHaveAttribute(
       'placeholder',
-      'Typical vocation, practical skills, education if relevant, major turning points',
+      'Baseline speaking/texting style, humor, physical tells, and habits',
     );
-    expect(within(details()).getByLabelText('Voice & Humor')).toHaveAttribute(
+    expect(within(details()).getByLabelText('Romance')).toHaveAttribute(
       'placeholder',
-      'Speech/texting style, humor',
+      'Romantic orientation, dating type, attachment/relationship style, emotional boundaries',
     );
-    expect(within(details()).getByLabelText('Romantic & Sexual History')).toHaveAttribute(
+    expect(within(details()).getByLabelText('Sexuality')).toHaveAttribute(
       'placeholder',
-      'Past patterns, heartbreaks, experience level',
+      'Sexual orientation, intimate preferences, and physical/intimate boundaries',
     );
 
-    const backgroundToggle = within(details()).getByRole('button', { name: 'Background' });
-    expect(backgroundToggle).toHaveAttribute('aria-expanded', 'true');
-    expect(within(details()).getByLabelText('Roots & Family')).toBeInTheDocument();
-    fireEvent.click(backgroundToggle);
-    expect(backgroundToggle).toHaveAttribute('aria-expanded', 'false');
-    expect(within(details()).queryByLabelText('Roots & Family')).not.toBeInTheDocument();
-    fireEvent.click(backgroundToggle);
-    expect(within(details()).getByLabelText('Roots & Family')).toBeInTheDocument();
+    const coreToggle = within(details()).getByRole('button', {
+      name: 'Personality, Voice & Intimacy',
+    });
+    expect(coreToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(details()).getByLabelText('Personality')).toBeInTheDocument();
+    fireEvent.click(coreToggle);
+    expect(coreToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(details()).queryByLabelText('Personality')).not.toBeInTheDocument();
+    fireEvent.click(coreToggle);
+    expect(within(details()).getByLabelText('Personality')).toBeInTheDocument();
 
     // Run-only edits flow into the Relationships step labels.
     const header = screen.getByLabelText('Setup steps');

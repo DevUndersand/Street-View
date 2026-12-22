@@ -134,24 +134,11 @@ interface LegacyGameSaveV1 extends LegacyGameSaveBase {
   schemaVersion: 1;
 }
 
-interface LegacyGameSaveV2 extends LegacyGameSaveBase {
-  schemaVersion: 2;
+interface LegacyGameSaveV2ToV5 extends LegacyGameSaveBase {
+  schemaVersion: 2 | 3 | 4 | 5;
 }
 
-interface LegacyGameSaveV3 extends LegacyGameSaveBase {
-  schemaVersion: 3;
-}
-
-interface LegacyGameSaveV4 extends LegacyGameSaveBase {
-  schemaVersion: 4;
-}
-
-interface LegacyGameSaveV5 extends LegacyGameSaveBase {
-  schemaVersion: 5;
-}
-
-type LegacyGameSave =
-  LegacyGameSaveV1 | LegacyGameSaveV2 | LegacyGameSaveV3 | LegacyGameSaveV4 | LegacyGameSaveV5;
+type LegacyGameSave = LegacyGameSaveV1 | LegacyGameSaveV2ToV5;
 
 function hasCurrentCastFields(snapshot: Record<string, unknown>): boolean {
   if (!isRecord(snapshot.cast)) return false;
@@ -207,20 +194,26 @@ function hasCommonSaveFields(raw: Record<string, unknown>): boolean {
   return true;
 }
 
-function isGameSave(raw: unknown): raw is GameSave {
-  if (!isRecord(raw)) return false;
-  if (raw.schemaVersion !== SAVE_SCHEMA_VERSION) return false;
-  if (!hasCommonSaveFields(raw)) return false;
-  if (!isRecord(raw.snapshot)) return false;
-  const snapshot = raw.snapshot;
+function hasBaseSnapshotFields(snapshot: Record<string, unknown>): boolean {
   return (
     isRecord(snapshot.city) &&
     Array.isArray(snapshot.castIds) &&
     isRecord(snapshot.cast) &&
     isRecord(snapshot.protagonist) &&
-    Array.isArray(snapshot.protagonist.calendar) &&
     isRecord(snapshot.apartment) &&
-    typeof snapshot.saveTitle === 'string' &&
+    typeof snapshot.saveTitle === 'string'
+  );
+}
+
+function isGameSave(raw: unknown): raw is GameSave {
+  if (!isRecord(raw) || raw.schemaVersion !== SAVE_SCHEMA_VERSION || !hasCommonSaveFields(raw)) {
+    return false;
+  }
+  if (!isRecord(raw.snapshot)) return false;
+  const snapshot = raw.snapshot;
+  return (
+    hasBaseSnapshotFields(snapshot) &&
+    Array.isArray((snapshot.protagonist as Record<string, unknown>).calendar) &&
     (typeof snapshot.openingNarration === 'string' || Array.isArray(snapshot.openingMessages)) &&
     hasCurrentCastFields(snapshot) &&
     hasCurrentPlaceFlags(snapshot) &&
@@ -229,94 +222,28 @@ function isGameSave(raw: unknown): raw is GameSave {
 }
 
 function isLegacyGameSaveV1(raw: unknown): raw is LegacyGameSaveV1 {
-  if (!isRecord(raw)) return false;
-  if (raw.schemaVersion !== 1) return false;
-  if (!hasCommonSaveFields(raw)) return false;
+  if (!isRecord(raw) || raw.schemaVersion !== 1 || !hasCommonSaveFields(raw)) return false;
   if (!isRecord(raw.snapshot)) return false;
-  const snapshot = raw.snapshot;
-  return (
-    isRecord(snapshot.city) &&
-    Array.isArray(snapshot.castIds) &&
-    isRecord(snapshot.cast) &&
-    isRecord(snapshot.bibles) &&
-    isRecord(snapshot.protagonist) &&
-    isRecord(snapshot.apartment) &&
-    typeof snapshot.saveTitle === 'string'
-  );
+  return hasBaseSnapshotFields(raw.snapshot) && isRecord(raw.snapshot.bibles);
 }
 
-function isLegacyGameSaveV2(raw: unknown): raw is LegacyGameSaveV2 {
-  if (!isRecord(raw)) return false;
-  if (raw.schemaVersion !== 2) return false;
-  if (!hasCommonSaveFields(raw)) return false;
+function isLegacyGameSaveV2ToV5(raw: unknown): raw is LegacyGameSaveV2ToV5 {
+  if (
+    !isRecord(raw) ||
+    (raw.schemaVersion !== 2 &&
+      raw.schemaVersion !== 3 &&
+      raw.schemaVersion !== 4 &&
+      raw.schemaVersion !== 5) ||
+    !hasCommonSaveFields(raw)
+  ) {
+    return false;
+  }
   if (!isRecord(raw.snapshot)) return false;
   const snapshot = raw.snapshot;
   return (
-    isRecord(snapshot.city) &&
-    Array.isArray(snapshot.city.places) &&
-    Array.isArray(snapshot.castIds) &&
-    isRecord(snapshot.cast) &&
-    isRecord(snapshot.protagonist) &&
-    Array.isArray(snapshot.protagonist.calendar) &&
-    isRecord(snapshot.apartment) &&
-    typeof snapshot.saveTitle === 'string' &&
-    (typeof snapshot.openingNarration === 'string' || Array.isArray(snapshot.openingMessages))
-  );
-}
-
-function isLegacyGameSaveV3(raw: unknown): raw is LegacyGameSaveV3 {
-  if (!isRecord(raw)) return false;
-  if (raw.schemaVersion !== 3) return false;
-  if (!hasCommonSaveFields(raw)) return false;
-  if (!isRecord(raw.snapshot)) return false;
-  const snapshot = raw.snapshot;
-  return (
-    isRecord(snapshot.city) &&
-    Array.isArray(snapshot.city.places) &&
-    Array.isArray(snapshot.castIds) &&
-    isRecord(snapshot.cast) &&
-    isRecord(snapshot.protagonist) &&
-    Array.isArray(snapshot.protagonist.calendar) &&
-    isRecord(snapshot.apartment) &&
-    typeof snapshot.saveTitle === 'string' &&
-    (typeof snapshot.openingNarration === 'string' || Array.isArray(snapshot.openingMessages))
-  );
-}
-
-function isLegacyGameSaveV4(raw: unknown): raw is LegacyGameSaveV4 {
-  if (!isRecord(raw)) return false;
-  if (raw.schemaVersion !== 4) return false;
-  if (!hasCommonSaveFields(raw)) return false;
-  if (!isRecord(raw.snapshot)) return false;
-  const snapshot = raw.snapshot;
-  return (
-    isRecord(snapshot.city) &&
-    Array.isArray(snapshot.city.places) &&
-    Array.isArray(snapshot.castIds) &&
-    isRecord(snapshot.cast) &&
-    isRecord(snapshot.protagonist) &&
-    Array.isArray(snapshot.protagonist.calendar) &&
-    isRecord(snapshot.apartment) &&
-    typeof snapshot.saveTitle === 'string' &&
-    (typeof snapshot.openingNarration === 'string' || Array.isArray(snapshot.openingMessages))
-  );
-}
-
-function isLegacyGameSaveV5(raw: unknown): raw is LegacyGameSaveV5 {
-  if (!isRecord(raw)) return false;
-  if (raw.schemaVersion !== 5) return false;
-  if (!hasCommonSaveFields(raw)) return false;
-  if (!isRecord(raw.snapshot)) return false;
-  const snapshot = raw.snapshot;
-  return (
-    isRecord(snapshot.city) &&
-    Array.isArray(snapshot.city.places) &&
-    Array.isArray(snapshot.castIds) &&
-    isRecord(snapshot.cast) &&
-    isRecord(snapshot.protagonist) &&
-    Array.isArray(snapshot.protagonist.calendar) &&
-    isRecord(snapshot.apartment) &&
-    typeof snapshot.saveTitle === 'string' &&
+    hasBaseSnapshotFields(snapshot) &&
+    Array.isArray((snapshot.city as Record<string, unknown>).places) &&
+    Array.isArray((snapshot.protagonist as Record<string, unknown>).calendar) &&
     (typeof snapshot.openingNarration === 'string' || Array.isArray(snapshot.openingMessages))
   );
 }
@@ -830,14 +757,7 @@ export async function loadGameSave(id: string): Promise<GameSave | null> {
   if (!id) return null;
   const raw = await platform.saves.readRecord(id);
   if (isGameSave(raw) && raw.id === id) return withNormalizedSave(raw);
-  if (
-    (isLegacyGameSaveV5(raw) ||
-      isLegacyGameSaveV4(raw) ||
-      isLegacyGameSaveV3(raw) ||
-      isLegacyGameSaveV2(raw) ||
-      isLegacyGameSaveV1(raw)) &&
-    raw.id === id
-  ) {
+  if ((isLegacyGameSaveV2ToV5(raw) || isLegacyGameSaveV1(raw)) && raw.id === id) {
     const migrated = migrateLegacyGameSave(raw);
     if (migrated) {
       const normalized = withNormalizedSave(migrated);
