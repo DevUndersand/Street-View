@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { DEFAULT_ACCENT_COLOR, type CharacterRecord } from '@/characters/bible';
 import { formatAffinity } from '@/lib/format';
 import { normalizeHex, withAlpha } from '@/ui/theme';
@@ -179,7 +179,11 @@ export function RelationshipsStep({
           Select at least one character in the Characters step first.
         </p>
       ) : (
-        <div className={styles.castStep}>
+        <div className={`${styles.castStep} ${styles.bentoCard}`}>
+          <div className={styles.bentoKickerRow} aria-hidden="true">
+            <span className={styles.bentoKicker}>01 // BONDS &amp; STARTING METERS</span>
+            <span className={styles.bentoLine} />
+          </div>
           <div className={styles.castLayout}>
             <aside className={styles.castListPane} aria-label="Relationships cast list">
               <CastListSidebar
@@ -194,111 +198,147 @@ export function RelationshipsStep({
 
             <section className={styles.castDetail} aria-label="Relationship settings">
               {selectedCast && meter ? (
-                <>
-                  <div className={styles.castDetailHead}>
+                <div
+                  key={selectedCast.id}
+                  className={styles.detailAnimate}
+                  style={{ '--item-accent': castAccent } as CSSProperties}
+                >
+                  <div className={`${styles.castDetailHead} ${styles.spotlightHead}`}>
                     <div className={styles.castDetailIdentity}>
                       <span
                         className={styles.avatar}
                         style={{
                           color: castAccent,
-                          borderColor: withAlpha(castAccent, 0.45),
-                          background: withAlpha(castAccent, 0.14),
+                          borderColor: withAlpha(castAccent, 0.65),
+                          background: withAlpha(castAccent, 0.16),
                         }}
                         aria-hidden="true"
                       >
                         {castInitial}
                       </span>
-                      <h3 className={styles.castDetailName}>{castName}</h3>
+                      <div className={styles.spotlightTitleWrap}>
+                        <h3 className={styles.castDetailName}>{castName}</h3>
+                        <div className={styles.spotlightChipRow} aria-hidden="true">
+                          <span
+                            className={`${styles.spotlightChip} ${
+                              meter.affinity > 0
+                                ? styles.chipPos
+                                : meter.affinity < 0
+                                  ? styles.chipNeg
+                                  : ''
+                            }`}
+                          >
+                            AFFINITY {formatAffinity(meter.affinity)}
+                          </span>
+                          <span
+                            className={`${styles.spotlightChip} ${
+                              meter.attraction > 0
+                                ? styles.chipPos
+                                : meter.attraction < 0
+                                  ? styles.chipNeg
+                                  : ''
+                            }`}
+                          >
+                            ATTRACTION {formatAffinity(meter.attraction)}
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                   <div className={styles.castForm}>
-                    <div className={styles.castGroup}>
-                      <div className={styles.castGroupHeading}>
-                        <span
-                          className={styles.avatarSmall}
-                          style={{
-                            color: protagonistAccent,
-                            borderColor: withAlpha(protagonistAccent, 0.45),
-                            background: withAlpha(protagonistAccent, 0.14),
-                          }}
-                          aria-hidden="true"
+                    <div className={styles.bentoSubCard}>
+                      <div className={styles.castGroup}>
+                        <div className={styles.castGroupHeading}>
+                          <span
+                            className={styles.avatarSmall}
+                            style={{
+                              color: protagonistAccent,
+                              borderColor: withAlpha(protagonistAccent, 0.45),
+                              background: withAlpha(protagonistAccent, 0.14),
+                            }}
+                            aria-hidden="true"
+                          >
+                            {protagonistInitial}
+                          </span>
+                          <h4 className={styles.castGroupTitle}>{protagonistName}</h4>
+                        </div>
+                        <div
+                          className={`${styles.castGroupBody} ${styles.directionStack}`}
+                          role="group"
+                          aria-label={`${castName} and ${protagonistName}`}
                         >
-                          {protagonistInitial}
-                        </span>
-                        <h4 className={styles.castGroupTitle}>{protagonistName}</h4>
+                          {renderDirection(
+                            selectedCast.id,
+                            PROTAGONIST_RELATIONSHIP_ID,
+                            castName,
+                            protagonistName,
+                          )}
+                        </div>
                       </div>
-                      <div
-                        className={`${styles.castGroupBody} ${styles.directionStack}`}
-                        role="group"
-                        aria-label={`${castName} and ${protagonistName}`}
-                      >
-                        {renderDirection(
-                          selectedCast.id,
-                          PROTAGONIST_RELATIONSHIP_ID,
-                          castName,
-                          protagonistName,
+                      <div className={`${styles.castGroup} ${styles.startingMeters}`}>
+                        {(['affinity', 'attraction'] as const).map((field) => {
+                          const label = field === 'affinity' ? 'Affinity' : 'Attraction';
+                          const value = meter[field];
+                          const toneClass =
+                            value > 0 ? styles.meterPos : value < 0 ? styles.meterNeg : '';
+                          return (
+                            <div key={field} className={styles.meterRow}>
+                              <label
+                                htmlFor={`meter-${selectedCast.id}-${field}`}
+                                className={styles.meterLabel}
+                              >
+                                {label}
+                              </label>
+                              <input
+                                id={`meter-${selectedCast.id}-${field}`}
+                                className={styles.range}
+                                type="range"
+                                min={-100}
+                                max={100}
+                                step={1}
+                                value={value}
+                                aria-label={`${label} for ${castName}`}
+                                onChange={(event) =>
+                                  setMeter(selectedCast.id, {
+                                    [field]: Math.round(Number(event.target.value)),
+                                  })
+                                }
+                              />
+                              <span className={`${styles.meterValue} ${toneClass}`}>
+                                {formatAffinity(value)}
+                              </span>
+                              <div
+                                className={styles.meterPresets}
+                                role="group"
+                                aria-label={`${label} quick adjustments for ${castName}`}
+                              >
+                                {([-10, 10] as const).map((delta) => (
+                                  <button
+                                    key={delta}
+                                    type="button"
+                                    className={styles.tinyBtn}
+                                    aria-label={`${
+                                      delta > 0 ? 'Add 10 to' : 'Subtract 10 from'
+                                    } ${label} for ${castName}`}
+                                    disabled={delta < 0 ? value <= METER_MIN : value >= METER_MAX}
+                                    onClick={() => stepMeter(selectedCast.id, field, delta)}
+                                  >
+                                    {delta > 0 ? `+${delta}` : `${delta}`}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })}
+                        {meterError && (
+                          <p className={styles.fieldError} role="alert">
+                            {meterError}
+                          </p>
                         )}
                       </div>
                     </div>
-                    <div className={`${styles.castGroup} ${styles.startingMeters}`}>
-                      {(['affinity', 'attraction'] as const).map((field) => {
-                        const label = field === 'affinity' ? 'Affinity' : 'Attraction';
-                        const value = meter[field];
-                        return (
-                          <div key={field} className={styles.meterRow}>
-                            <label
-                              htmlFor={`meter-${selectedCast.id}-${field}`}
-                              className={styles.meterLabel}
-                            >
-                              {label}
-                            </label>
-                            <input
-                              id={`meter-${selectedCast.id}-${field}`}
-                              className={styles.range}
-                              type="range"
-                              min={-100}
-                              max={100}
-                              step={1}
-                              value={value}
-                              aria-label={`${label} for ${castName}`}
-                              onChange={(event) =>
-                                setMeter(selectedCast.id, {
-                                  [field]: Math.round(Number(event.target.value)),
-                                })
-                              }
-                            />
-                            <span className={styles.meterValue}>{formatAffinity(value)}</span>
-                            <div
-                              className={styles.meterPresets}
-                              role="group"
-                              aria-label={`${label} quick adjustments for ${castName}`}
-                            >
-                              {([-10, 10] as const).map((delta) => (
-                                <button
-                                  key={delta}
-                                  type="button"
-                                  className={styles.tinyBtn}
-                                  aria-label={`${
-                                    delta > 0 ? 'Add 10 to' : 'Subtract 10 from'
-                                  } ${label} for ${castName}`}
-                                  disabled={delta < 0 ? value <= METER_MIN : value >= METER_MAX}
-                                  onClick={() => stepMeter(selectedCast.id, field, delta)}
-                                >
-                                  {delta > 0 ? `+${delta}` : `${delta}`}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })}
-                      {meterError && (
-                        <p className={styles.fieldError} role="alert">
-                          {meterError}
-                        </p>
-                      )}
-                    </div>
 
-                    <div className={styles.castGroup}>
+                    <div className={`${styles.castGroup} ${styles.bentoSubCard}`}>
                       <h4 className={styles.castGroupTitle}>Relationships</h4>
                       {otherCastTargets.length === 0 ? (
                         <p className={styles.hint}>
@@ -333,10 +373,7 @@ export function RelationshipsStep({
                                 label: `${castName} sees ${otherName}`,
                               });
                             }
-                            if (
-                              reverseStatus !== 'Unknown' &&
-                              reverseStatus !== forwardStatus
-                            ) {
+                            if (reverseStatus !== 'Unknown' && reverseStatus !== forwardStatus) {
                               statusNotes.push({
                                 key: 'reverse',
                                 status: reverseStatus,
@@ -384,7 +421,7 @@ export function RelationshipsStep({
                       )}
                     </div>
                   </div>
-                </>
+                </div>
               ) : (
                 <p className={styles.emptyNote}>
                   Select a character to view their relationship settings.

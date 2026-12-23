@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { platform } from '@/platform';
 import { requestErrorMessage } from '@/ai/modelRequest';
 import type { ChatMessage } from '@/ai/provider';
@@ -832,26 +832,55 @@ export function CityScreen() {
 
   const removeTarget =
     dialog?.type === 'remove' ? (entries.find((entry) => entry.key === dialog.key) ?? null) : null;
+  const selectedAccent = selected ? (normalizeHex(selected.color) ?? undefined) : undefined;
 
   return (
-    <main className={styles.screen} aria-label="City & Places">
+    <main
+      className={styles.screen}
+      aria-label="City & Places"
+      style={selectedAccent ? ({ '--place-accent': selectedAccent } as CSSProperties) : undefined}
+    >
+      <div className={styles.stageGlow} aria-hidden="true" />
+      <div className={styles.speedlines} aria-hidden="true" />
+
       <header className={styles.topBar}>
         <div className={styles.topLeft}>
           <button type="button" className={styles.backBtn} onClick={goBack}>
-            <span aria-hidden="true">←</span> Main Menu
+            <span className={styles.unskew}>
+              <span aria-hidden="true">←</span> Main Menu
+            </span>
           </button>
-          <div className={styles.headings}>
-            <h1 className={styles.pageTitle}>City &amp; Places</h1>
+          <div className={styles.atlasEmblem}>
+            <span className={styles.emblemCode} aria-hidden="true">
+              ATLAS // {String(entries.length).padStart(2, '0')}
+            </span>
+            <div className={styles.emblemWing}>
+              <h1 className={styles.pageTitle}>City &amp; Places</h1>
+            </div>
           </div>
+          {dirty && (
+            <span className={styles.dirtyPulse} aria-hidden="true">
+              <span className={styles.dirtyPip} />
+              <span>UNSAVED</span>
+            </span>
+          )}
         </div>
         <div className={styles.topActions}>
           <button
             type="button"
-            className={styles.btnGhost}
+            className={styles.btnOutline}
             onClick={openSettings}
             title="Open Settings"
           >
-            Settings
+            <span className={styles.unskew}>Settings</span>
+          </button>
+          <button
+            type="button"
+            className={styles.btnOutline}
+            onClick={openAddDialog}
+            disabled={saving || !city}
+          >
+            <span className={styles.unskew}>+ Add place</span>
           </button>
           <button
             type="button"
@@ -859,7 +888,7 @@ export function CityScreen() {
             onClick={revertAll}
             disabled={!dirty || saving || !city}
           >
-            Revert all
+            <span className={styles.unskew}>Revert all</span>
           </button>
           <button
             type="button"
@@ -867,7 +896,7 @@ export function CityScreen() {
             onClick={() => void saveAll()}
             disabled={!dirty || saving || !city}
           >
-            {savingTarget === 'all' ? 'Saving…' : 'Save all'}
+            <span className={styles.unskew}>{savingTarget === 'all' ? 'Saving…' : 'Save all'}</span>
           </button>
         </div>
       </header>
@@ -930,9 +959,14 @@ export function CityScreen() {
               <div className={styles.cityBandHead}>
                 <div className={styles.cityTitleGroup}>
                   <span className={styles.cityIcon} aria-hidden="true">
-                    <IconPin size={17} />
+                    <IconPin size={15} />
                   </span>
                   <h2 className={styles.cityName}>Default Setup</h2>
+                  {setupDraft.cityName.trim() && (
+                    <span className={styles.cityNameBadge} aria-hidden="true">
+                      <span>{setupDraft.cityName.trim()}</span>
+                    </span>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -941,12 +975,14 @@ export function CityScreen() {
                   aria-controls="city-default-details"
                   onClick={() => setCityOpen((open) => !open)}
                 >
-                  {cityOpen ? 'Hide details' : 'Show details'}
-                  <span
-                    className={`${styles.chevron} ${cityOpen ? styles.chevronOpen : ''}`}
-                    aria-hidden="true"
-                  >
-                    ▾
+                  <span className={styles.unskew}>
+                    {cityOpen ? 'Hide details' : 'Show details'}
+                    <span
+                      className={`${styles.chevron} ${cityOpen ? styles.chevronOpen : ''}`}
+                      aria-hidden="true"
+                    >
+                      ▾
+                    </span>
                   </span>
                 </button>
               </div>
@@ -1044,81 +1080,7 @@ export function CityScreen() {
             </section>
           </div>
 
-          <div className={styles.layout}>
-            <aside className={styles.listPane} aria-label="Place library">
-              <div className={styles.listHead}>
-                <span className={styles.listTitle}>Places</span>
-                <span className={styles.listCount}>{entries.length}</span>
-              </div>
-              <button
-                type="button"
-                className={styles.addBtn}
-                onClick={openAddDialog}
-                disabled={saving}
-              >
-                + Add place
-              </button>
-              {entries.length === 0 ? (
-                <p className={styles.listEmpty}>No places yet.</p>
-              ) : (
-                <div className={styles.list} role="listbox" aria-label="Places">
-                  {entries.map((entry) => {
-                    const active = selected?.key === entry.key;
-                    const placeErrors = errors.places[entry.key] ?? {};
-                    const hasError =
-                      showErrors &&
-                      (hasPlaceErrors(placeErrors) ||
-                        duplicateNameConflict(entry, entries) ||
-                        duplicateIdConflict(entry, entries));
-                    const saved = entry.savedId ? savedById.get(entry.savedId) : undefined;
-                    const unsaved =
-                      entry.savedId === null
-                        ? 'New'
-                        : isDraftPlaceUnsaved(saved, entry)
-                          ? 'Unsaved'
-                          : null;
-                    const hint = entry.summary.trim() || 'No summary yet';
-                    const iconColor = normalizeHex(entry.color) ?? '#e0a066';
-                    return (
-                      <button
-                        key={entry.key}
-                        type="button"
-                        role="option"
-                        aria-selected={active}
-                        className={`${styles.item} ${active ? styles.itemActive : ''}`}
-                        onClick={() => selectPlace(entry.key)}
-                      >
-                        <span
-                          className={styles.placeIcon}
-                          data-icon={entry.icon}
-                          style={{
-                            color: iconColor,
-                            borderColor: withAlpha(iconColor, 0.45),
-                            background: withAlpha(iconColor, 0.13),
-                          }}
-                          aria-hidden="true"
-                        >
-                          <PlaceIcon icon={entry.icon} size={16} />
-                        </span>
-                        <span className={styles.itemText}>
-                          <span className={styles.itemName}>
-                            {entry.name.trim() || 'Untitled place'}
-                          </span>
-                          <span className={styles.itemSub} title={hint}>
-                            {hint}
-                          </span>
-                        </span>
-                        {hasError && (
-                          <span className={styles.errorDot} role="img" aria-label="Has errors" />
-                        )}
-                        {unsaved && <span className={styles.itemFlag}>{unsaved}</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </aside>
-
+          <div className={styles.stageViewport}>
             <section className={styles.editorPane} aria-label="Place editor">
               {selected ? (
                 <PlaceEditor
@@ -1143,6 +1105,9 @@ export function CityScreen() {
                 />
               ) : (
                 <div className={styles.placeholder}>
+                  <div className={styles.placeholderWatermark} aria-hidden="true">
+                    00 // ATLAS
+                  </div>
                   <p className={styles.placeholderTitle}>No places yet</p>
                   <p className={styles.placeholderText}>
                     Add a place to the city library. The apartment is defined per run in the New
@@ -1151,6 +1116,87 @@ export function CityScreen() {
                 </div>
               )}
             </section>
+
+            <aside className={styles.placesDock} aria-label="Place library">
+              <div className={styles.placesRailHead}>
+                <span className={styles.listKicker} aria-hidden="true">
+                  ATLAS
+                </span>
+                <span className={styles.listTitle}>Places</span>
+                <span className={styles.listCount}>{String(entries.length).padStart(2, '0')}</span>
+              </div>
+              {entries.length === 0 ? (
+                <p className={styles.listEmpty}>No places yet.</p>
+              ) : (
+                <div className={styles.placesTrack} role="listbox" aria-label="Places">
+                  {entries.map((entry, index) => {
+                    const active = selected?.key === entry.key;
+                    const placeErrors = errors.places[entry.key] ?? {};
+                    const hasError =
+                      showErrors &&
+                      (hasPlaceErrors(placeErrors) ||
+                        duplicateNameConflict(entry, entries) ||
+                        duplicateIdConflict(entry, entries));
+                    const saved = entry.savedId ? savedById.get(entry.savedId) : undefined;
+                    const unsaved =
+                      entry.savedId === null
+                        ? 'New'
+                        : isDraftPlaceUnsaved(saved, entry)
+                          ? 'Unsaved'
+                          : null;
+                    const hint = entry.summary.trim() || 'No summary yet';
+                    const iconColor = normalizeHex(entry.color) ?? '#38bdf8';
+                    return (
+                      <button
+                        key={entry.key}
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        className={`${styles.placeCard} ${active ? styles.placeCardActive : ''}`}
+                        style={{ '--place-accent': iconColor } as CSSProperties}
+                        onClick={() => selectPlace(entry.key)}
+                      >
+                        <span className={styles.placeCardInner}>
+                          <span
+                            className={styles.placeIcon}
+                            data-icon={entry.icon}
+                            style={{
+                              color: iconColor,
+                              borderColor: withAlpha(iconColor, 0.5),
+                              background: withAlpha(iconColor, 0.16),
+                            }}
+                            aria-hidden="true"
+                          >
+                            <PlaceIcon icon={entry.icon} size={17} />
+                          </span>
+                          <span className={styles.itemText}>
+                            <span className={styles.placeTopLine}>
+                              <span className={styles.itemIndex} aria-hidden="true">
+                                {String(index + 1).padStart(2, '0')}
+                              </span>
+                              <span className={styles.itemName}>
+                                {entry.name.trim() || 'Untitled place'}
+                              </span>
+                            </span>
+                            <span className={styles.itemSub} title={hint}>
+                              {hint}
+                            </span>
+                          </span>
+                          {hasError && (
+                            <span className={styles.errorDot} role="img" aria-label="Has errors" />
+                          )}
+                          {unsaved && (
+                            <span className={styles.itemFlag}>
+                              <span>{unsaved}</span>
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </aside>
           </div>
         </>
       )}
@@ -1181,10 +1227,10 @@ export function CityScreen() {
           footer={
             <div className={styles.dialogFooter}>
               <button type="button" className={styles.btnGhost} onClick={() => setDialog(null)}>
-                Cancel
+                <span className={styles.unskew}>Cancel</span>
               </button>
               <button type="button" className={styles.btnDangerSolid} onClick={confirmDialog}>
-                Remove place
+                <span className={styles.unskew}>Remove place</span>
               </button>
             </div>
           }
@@ -1211,10 +1257,12 @@ export function CityScreen() {
           footer={
             <div className={styles.dialogFooter}>
               <button type="button" className={styles.btnGhost} onClick={() => setDialog(null)}>
-                Stay
+                <span className={styles.unskew}>Stay</span>
               </button>
               <button type="button" className={styles.btnDangerSolid} onClick={confirmDialog}>
-                {dirty ? 'Discard & leave' : 'Cancel request & leave'}
+                <span className={styles.unskew}>
+                  {dirty ? 'Discard & leave' : 'Cancel request & leave'}
+                </span>
               </button>
             </div>
           }

@@ -300,7 +300,12 @@ describe('CharactersScreen', () => {
     expect(body).not.toHaveAttribute('hidden');
     // Roleplay group has four multi-line fields with blank-time reminders.
     const roleplayFields = Array.from(body.querySelectorAll('textarea')).map((field) => field.id);
-    expect(roleplayFields).toEqual(['char-personality', 'char-voice', 'char-romance', 'char-sexuality']);
+    expect(roleplayFields).toEqual([
+      'char-personality',
+      'char-voice',
+      'char-romance',
+      'char-sexuality',
+    ]);
     expect(screen.getByLabelText('Personality')).toHaveAttribute(
       'placeholder',
       'Temperament, flaws, tastes/hobbies, secrets, and inner contradictions',
@@ -314,7 +319,10 @@ describe('CharactersScreen', () => {
       expect(field?.tagName).toBe('TEXTAREA');
       expect(field).toBeVisible();
     }
-    fireEvent.click(roleplay);
+    // Switching back to Core & identity hides the Roleplay deck panel cleanly.
+    const coreTab = screen.getByRole('button', { name: 'Core & identity' });
+    fireEvent.click(coreTab);
+    expect(coreTab).toHaveAttribute('aria-expanded', 'true');
     expect(roleplay).toHaveAttribute('aria-expanded', 'false');
     expect(body).toHaveAttribute('hidden');
 

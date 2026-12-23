@@ -26,14 +26,17 @@ describe('bootApp', () => {
     expect(settings.connections).toHaveLength(5);
     expect(settings.activeConnectionId).toBeNull();
     expect(useUI.getState().engineConnected).toBe(false);
-    expect(useUI.getState().uiSettings.activeProfileId).toBe('lantern');
+    expect(useUI.getState().uiSettings.activeProfileId).toBe('kinetic');
     expect(useUI.getState().uiSettings.profiles.map((p) => p.name)).toEqual([
+      'Kinetic',
       'Lantern',
       'Daylight',
       'Ocean',
       'Dusk',
     ]);
-    expect(document.documentElement.style.getPropertyValue('--amber')).toBe('#e0a066');
+    expect(document.documentElement.style.getPropertyValue('--amber')).toBe('#38bdf8');
+    expect(document.documentElement.style.getPropertyValue('--secondary')).toBe('#f43f5e');
+    expect(document.documentElement.style.getPropertyValue('--action')).toBe('#a3e635');
   });
 
   it('loads stored settings, migrates legacy provider fields, and applies the stored active color profile', () => {
@@ -73,6 +76,7 @@ describe('bootApp', () => {
     expect(useUI.getState().engineConnected).toBe(true);
     expect(useUI.getState().uiSettings.activeProfileId).toBe('p_harbor');
     expect(useUI.getState().uiSettings.profiles.map((p) => p.name)).toEqual([
+      'Kinetic',
       'Lantern',
       'Daylight',
       'Ocean',
@@ -140,6 +144,6 @@ describe('bootApp', () => {
     window.localStorage.setItem('lantern.ui.v1', '{also not json');
     expect(() => bootApp()).not.toThrow();
     expect(useSettings.getState().settings.activeConnectionId).toBeNull();
-    expect(useUI.getState().uiSettings.activeProfileId).toBe('lantern');
+    expect(useUI.getState().uiSettings.activeProfileId).toBe('kinetic');
   });
 });

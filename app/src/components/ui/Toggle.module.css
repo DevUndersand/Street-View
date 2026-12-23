@@ -2,42 +2,43 @@
   position: relative;
   flex: none;
   width: 44px;
-  height: 26px;
-  border-radius: 999px;
+  height: 24px;
+  border-radius: 2px;
   border: 1px solid var(--line-strong);
-  background: rgba(var(--ink-rgb), 0.08);
+  background: rgba(var(--bg-rgb), 0.65);
+  transform: skewX(-10deg);
   transition:
-    background 0.16s ease,
-    border-color 0.16s ease,
-    box-shadow 0.16s ease;
+    background 0.14s ease,
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
 }
 
 .switch:hover:not(:disabled) {
-  border-color: var(--amber-line);
+  border-color: var(--amber);
 }
 
 .knob {
   position: absolute;
-  top: 3px;
-  left: 3px;
+  top: 2px;
+  left: 2px;
   width: 18px;
   height: 18px;
-  border-radius: 50%;
+  border-radius: 1px;
   background: var(--ink-dim);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
   transition:
-    transform 0.16s ease,
-    background 0.16s ease;
+    transform 0.14s ease,
+    background 0.14s ease;
 }
 
 .on {
   background: var(--amber);
   border-color: var(--amber);
-  box-shadow: 0 0 16px rgba(var(--accent-rgb), 0.35);
+  box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.32);
 }
 
 .on .knob {
-  transform: translateX(18px);
+  transform: translateX(20px);
   background: var(--on-accent);
 }
 

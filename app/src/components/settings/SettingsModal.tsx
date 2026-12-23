@@ -47,15 +47,15 @@ function prefsOf(settings: EnginePrefs): EnginePrefs {
 }
 
 /**
- * Settings modal — reachable from the Main Menu (and later the phone's Settings app).
- * Four tabs share one footer: Engine (saved connections like Appearance profiles,
- * sampling, Test connection) · Role-play · Appearance (built-in + custom color
- * profiles with live preview) · Utilities (Reset window layout).
+ * Settings modal — reachable from the Main Menu and the phone's Settings app.
+ * Five tabs share one footer: Engine (saved connections, sampling, Test
+ * connection) · Role-play · Appearance (built-in + custom color profiles with
+ * live preview) · Placeholders · Utilities (Reset window layout, stage border).
  *
- * Connection selection/creation/rename/delete and UI profile operations persist
- * immediately. Field, sampling, role-play and color edits stay draft until
- * "Save connection" / the modal's Save; Cancel/Esc/backdrop discards drafts and
- * restores the active color profile. A refused Save switches to the relevant tab.
+ * Connection selection/creation/rename/delete, UI profile, placeholder, and
+ * utility operations persist immediately. Field, sampling, role-play and color
+ * preview edits stay draft until "Save connection" / the modal's Save;
+ * Cancel/Esc/backdrop discards drafts and restores the active color profile.
  */
 export function SettingsModal() {
   const closeSettings = useUI((s) => s.closeSettings);
@@ -252,7 +252,14 @@ export function SettingsModal() {
       header={
         <div className={styles.top}>
           <header className={styles.header}>
+            <div className={styles.headerBeam} aria-hidden="true" />
+            <div className={styles.headerWatermark} aria-hidden="true">
+              CONFIG
+            </div>
             <div className={styles.heading}>
+              <span className={styles.kicker} aria-hidden="true">
+                SYSTEM // CONFIG
+              </span>
               <h2 id="settings-title" className={styles.title}>
                 Settings
               </h2>
@@ -263,18 +270,20 @@ export function SettingsModal() {
               aria-label="Close settings"
               onClick={cancel}
             >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
-              </svg>
+              <span className={styles.unskew}>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="square"
+                  aria-hidden="true"
+                >
+                  <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+                </svg>
+              </span>
             </button>
           </header>
 
@@ -290,11 +299,12 @@ export function SettingsModal() {
                   aria-selected={selected}
                   aria-controls={`settings-panel-${item.id}`}
                   tabIndex={selected ? 0 : -1}
+                  data-index={String(index + 1).padStart(2, '0')}
                   className={`${styles.tab} ${selected ? styles.tabActive : ''}`}
                   onClick={() => setTab(item.id)}
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
                 >
-                  {item.label}
+                  <span className={styles.tabText}>{item.label}</span>
                 </button>
               );
             })}
@@ -303,12 +313,15 @@ export function SettingsModal() {
       }
       footer={
         <footer className={styles.footer}>
+          <span className={styles.footerHint}>
+            Profile, placeholder &amp; utility actions apply immediately.
+          </span>
           <div className={styles.footerActions}>
             <button type="button" className={styles.btnGhost} onClick={cancel}>
-              Cancel
+              <span className={styles.unskew}>Cancel</span>
             </button>
             <button type="button" className={styles.btnPrimary} onClick={submit}>
-              Save
+              <span className={styles.unskew}>Save</span>
             </button>
           </div>
         </footer>
@@ -385,7 +398,7 @@ export function SettingsModal() {
             )}
           </div>
           <button type="button" className={styles.btnOutline} onClick={handleResetLayout}>
-            Reset window layout
+            <span className={styles.unskew}>Reset window layout</span>
           </button>
         </div>
         <div className={styles.layoutCard}>

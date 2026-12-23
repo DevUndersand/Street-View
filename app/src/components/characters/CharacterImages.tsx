@@ -90,7 +90,9 @@ export function CharacterAvatar({
 }: {
   entry: Pick<EditorEntry, 'id' | 'draft' | 'images'>;
 }) {
-  const portrait = entry.images.find((image) => image.kind === 'mood' && image.mood === 'neutral');
+  const portrait =
+    entry.images.find((image) => image.kind === 'mood' && image.mood === 'neutral') ??
+    entry.images.find((image) => image.kind === 'mood');
   if (portrait?.pending) {
     return (
       <span className={styles.avatar}>
@@ -106,14 +108,14 @@ export function CharacterAvatar({
     );
   }
   const initial = (entry.draft.name.trim()[0] ?? '?').toUpperCase();
-  const background = entry.draft.accentColor || '#e0a066';
+  const background = entry.draft.accentColor || '#38bdf8';
   const foreground =
-    contrastRatio(background, '#140c05') >= contrastRatio(background, '#ffffff')
-      ? '#140c05'
+    contrastRatio(background, '#07111e') >= contrastRatio(background, '#ffffff')
+      ? '#07111e'
       : '#ffffff';
   return (
     <span className={styles.avatar} style={{ background, color: foreground }} aria-hidden="true">
-      {initial}
+      <span className={styles.avatarInitial}>{initial}</span>
     </span>
   );
 }

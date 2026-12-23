@@ -1,5 +1,6 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useModalFocusTrap } from '@/components/ui/useModalFocusTrap';
 import {
   PROTAGONIST_CALENDAR_OWNER,
   WEEKDAY_IDS,
@@ -359,6 +360,9 @@ export function SceneEndReview({ summary, scene, save, onApply, onBack }: SceneE
     }));
   };
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalFocusTrap(dialogRef, true, onBack);
+
   const handleApply = (): void => {
     const normalized = normalizeSceneEndReview(draft, { scene, save });
     if ('error' in normalized) {
@@ -374,6 +378,9 @@ export function SceneEndReview({ summary, scene, save, onApply, onBack }: SceneE
 
   return createPortal(
     <div
+      ref={dialogRef}
+      data-modal-dialog="true"
+      tabIndex={-1}
       className={styles.overlay}
       role="dialog"
       aria-modal="true"

@@ -68,6 +68,15 @@ export function formatShortDate(date: Date): string {
   return formatDate(date, { day: '2-digit', month: 'short' });
 }
 
+/** Parts for the Kinetic HUD top-left date emblem (e.g. { day: "17", month: "DEC", weekday: "THU" }). */
+export function formatEmblemDate(date: Date): { day: string; month: string; weekday: string } {
+  return {
+    day: pad2(date.getUTCDate()),
+    month: formatDate(date, { month: 'short' }).toUpperCase(),
+    weekday: formatDate(date, { weekday: 'short' }).toUpperCase(),
+  };
+}
+
 /** "17 Dec" (used for due dates and notifications). */
 export function formatDayDate(date: Date): string {
   return formatDate(date, { day: 'numeric', month: 'short' });

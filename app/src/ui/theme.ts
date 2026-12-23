@@ -1,15 +1,18 @@
 /**
  * UI theming engine (TDD §13 "UI theming & color profiles").
  *
- * Three color roles — Primary, Accent, Text — define a profile. Every other
- * surface shade is derived deterministically here and applied as CSS custom
- * properties on :root. Colors are a browser-level preference and never touch
- * saves, timers or AI calls.
+ * Five color roles — Primary, Accent, Secondary, Action, Text — define a
+ * profile. Every surface, line, glow and backdrop shade is derived
+ * deterministically here and applied as CSS custom properties on :root.
+ * Colors are a browser-level preference and never touch saves, timers or AI
+ * calls.
  */
 
 export interface UiColors {
   primary: string;
   accent: string;
+  secondaryAccent: string;
+  actionAccent: string;
   text: string;
 }
 
@@ -31,17 +34,50 @@ export interface UiSettings {
   showSceneStageBorder: boolean;
 }
 
-export const BUILT_IN_PROFILE_ID = 'lantern';
+export const BUILT_IN_PROFILE_ID = 'kinetic';
 export const MIN_CONTRAST_RATIO = 4.5;
+export const MIN_ACCENT_CONTRAST_RATIO = 3.0;
+
+export function isLightPrimary(primaryHex: string): boolean {
+  return relativeLuminance(primaryHex) > 0.35;
+}
+
+/** Fallback Secondary accent when migrating legacy 3-color profiles. */
+export function defaultSecondaryAccent(primaryHex: string): string {
+  return isLightPrimary(primaryHex) ? '#be185d' : '#f43f5e';
+}
+
+/** Fallback Action accent when migrating legacy 3-color profiles. */
+export function defaultActionAccent(primaryHex: string): string {
+  return isLightPrimary(primaryHex) ? '#15803d' : '#a3e635';
+}
+
+export const KINETIC_COLORS: UiColors = Object.freeze({
+  primary: '#081024',
+  accent: '#38bdf8',
+  secondaryAccent: '#f43f5e',
+  actionAccent: '#a3e635',
+  text: '#f3f7ff',
+});
+
+export const KINETIC_PROFILE: UiProfile = Object.freeze({
+  id: 'kinetic',
+  name: 'Kinetic',
+  colors: KINETIC_COLORS,
+  builtIn: true,
+  updatedAt: 0,
+});
 
 export const LANTERN_COLORS: UiColors = Object.freeze({
   primary: '#0b1014',
   accent: '#e0a066',
+  secondaryAccent: '#d97762',
+  actionAccent: '#8fe0b4',
   text: '#f1e9dd',
 });
 
 export const LANTERN_PROFILE: UiProfile = Object.freeze({
-  id: BUILT_IN_PROFILE_ID,
+  id: 'lantern',
   name: 'Lantern',
   colors: LANTERN_COLORS,
   builtIn: true,
@@ -51,7 +87,13 @@ export const LANTERN_PROFILE: UiProfile = Object.freeze({
 export const DAYLIGHT_PROFILE: UiProfile = Object.freeze({
   id: 'daylight',
   name: 'Daylight',
-  colors: Object.freeze({ primary: '#f4efe6', accent: '#b4531f', text: '#1c1712' }),
+  colors: Object.freeze({
+    primary: '#f4efe6',
+    accent: '#b4531f',
+    secondaryAccent: '#be185d',
+    actionAccent: '#15803d',
+    text: '#1c1712',
+  }),
   builtIn: true,
   updatedAt: 0,
 });
@@ -59,7 +101,13 @@ export const DAYLIGHT_PROFILE: UiProfile = Object.freeze({
 export const OCEAN_PROFILE: UiProfile = Object.freeze({
   id: 'ocean',
   name: 'Ocean',
-  colors: Object.freeze({ primary: '#06202b', accent: '#38bdf8', text: '#e6f4fb' }),
+  colors: Object.freeze({
+    primary: '#06202b',
+    accent: '#38bdf8',
+    secondaryAccent: '#f472b6',
+    actionAccent: '#34d399',
+    text: '#e6f4fb',
+  }),
   builtIn: true,
   updatedAt: 0,
 });
@@ -67,13 +115,20 @@ export const OCEAN_PROFILE: UiProfile = Object.freeze({
 export const DUSK_PROFILE: UiProfile = Object.freeze({
   id: 'dusk',
   name: 'Dusk',
-  colors: Object.freeze({ primary: '#130f1f', accent: '#c4a1ff', text: '#efe9fb' }),
+  colors: Object.freeze({
+    primary: '#130f1f',
+    accent: '#c4a1ff',
+    secondaryAccent: '#f472b6',
+    actionAccent: '#86efac',
+    text: '#efe9fb',
+  }),
   builtIn: true,
   updatedAt: 0,
 });
 
-/** Built-in, read-only color profiles, in selector order. Lantern is the default. */
+/** Built-in, read-only color profiles, in selector order. Kinetic is the default. */
 export const BUILT_IN_PROFILES: readonly UiProfile[] = Object.freeze([
+  KINETIC_PROFILE,
   LANTERN_PROFILE,
   DAYLIGHT_PROFILE,
   OCEAN_PROFILE,
@@ -168,22 +223,29 @@ export function contrastRatio(a: string, b: string): number {
 }
 
 function pickOnAccent(accent: string): string {
-  const dark = '#140c05';
+  const dark = '#07111e';
   const light = '#ffffff';
   return contrastRatio(accent, dark) >= contrastRatio(accent, light) ? dark : light;
 }
 
 /**
  * Pure derivation of every CSS custom property that depends on a color profile.
- * Defaults (the Lantern profile) also live in `styles/tokens.css` for first paint.
+ * Defaults (the Kinetic profile) also live in `styles/tokens.css` for first paint.
  */
 export function deriveThemeTokens(colors: UiColors): Record<string, string> {
-  const { primary: p, accent: a, text: t } = colors;
+  const { primary: p, accent: a, secondaryAccent: s, actionAccent: act, text: t } = colors;
+  const light = isLightPrimary(p);
   const panel = mix(p, t, 0.05);
+  const red = light ? '#b5382a' : '#e29b88';
+  const teal = light ? '#0e6b8a' : '#8fc4dd';
+  const green = light ? '#18794e' : '#8fe0b4';
+  const purple = light ? '#6b42a3' : '#b99bd9';
   return {
     // Raw roles
     '--color-primary': p,
     '--color-accent': a,
+    '--color-secondary': s,
+    '--color-action': act,
     '--color-text': t,
 
     // Surfaces
@@ -193,25 +255,60 @@ export function deriveThemeTokens(colors: UiColors): Record<string, string> {
     '--panel': panel,
     '--panel-2': mix(p, t, 0.08),
     '--panel-rgb': rgbTriplet(panel),
+    '--surface-sunken': light ? mix(p, '#000000', 0.05) : mix(p, '#000000', 0.28),
 
     // Text
     '--ink': t,
     '--ink-rgb': rgbTriplet(t),
-    '--ink-dim': mix(t, p, 0.26),
-    '--ink-faint': mix(t, p, 0.44),
+    '--ink-dim': mix(t, p, light ? 0.2 : 0.26),
+    '--ink-faint': mix(t, p, light ? 0.3 : 0.44),
 
-    // Accent family
+    // Primary accent family (cyan in Kinetic, amber in Lantern)
     '--amber': a,
     '--accent-rgb': rgbTriplet(a),
     '--amber-strong': mix(a, t, 0.35),
-    '--amber-soft': withAlpha(a, 0.12),
-    '--amber-line': withAlpha(a, 0.32),
+    '--amber-soft': withAlpha(a, light ? 0.14 : 0.15),
+    '--amber-line': withAlpha(a, light ? 0.38 : 0.4),
     '--on-accent': pickOnAccent(a),
 
+    // Secondary accent family (magenta in Kinetic — alerts, badges, sleep/end)
+    '--secondary': s,
+    '--secondary-rgb': rgbTriplet(s),
+    '--secondary-strong': mix(s, t, 0.3),
+    '--secondary-soft': withAlpha(s, light ? 0.14 : 0.16),
+    '--secondary-line': withAlpha(s, light ? 0.4 : 0.42),
+    '--on-secondary': pickOnAccent(s),
+
+    // Action accent family (lime in Kinetic — primary CTA, cash, go/send)
+    '--action': act,
+    '--action-rgb': rgbTriplet(act),
+    '--action-strong': mix(act, t, 0.28),
+    '--action-soft': withAlpha(act, light ? 0.14 : 0.15),
+    '--action-line': withAlpha(act, light ? 0.4 : 0.44),
+    '--on-action': pickOnAccent(act),
+
     // Lines and elevation
-    '--line': withAlpha(t, 0.14),
-    '--line-strong': withAlpha(t, 0.25),
-    '--shadow': `0 24px 60px ${withAlpha(mix(p, '#000000', 0.6), 0.45)}`,
+    '--line': withAlpha(t, light ? 0.16 : 0.18),
+    '--line-strong': withAlpha(t, light ? 0.28 : 0.3),
+    '--shadow': light
+      ? `0 18px 44px ${withAlpha(t, 0.14)}`
+      : `0 24px 60px ${withAlpha(mix(p, '#000000', 0.6), 0.52)}`,
+    '--shadow-sm': light
+      ? `0 8px 20px ${withAlpha(t, 0.1)}`
+      : `0 10px 28px ${withAlpha(mix(p, '#000000', 0.6), 0.4)}`,
+    '--overlay': light ? withAlpha(t, 0.42) : 'rgba(4, 8, 22, 0.76)',
+
+    // Semantic colors (adapted for light vs. dark primaries)
+    '--teal': teal,
+    '--teal-soft': withAlpha(teal, light ? 0.1 : 0.08),
+    '--teal-line': withAlpha(teal, 0.32),
+    '--green': green,
+    '--green-soft': withAlpha(green, 0.1),
+    '--red': red,
+    '--red-rgb': rgbTriplet(red),
+    '--red-soft': withAlpha(red, 0.1),
+    '--red-line': withAlpha(red, 0.35),
+    '--purple': purple,
 
     // Decorative city backdrop (CityBackdrop SVG)
     '--bd-sky-0': mix(p, '#000000', 0.35),
@@ -240,7 +337,7 @@ export function deriveThemeTokens(colors: UiColors): Record<string, string> {
 /**
  * Effective colors for the UI: normally the profile colors, but when
  * `useLocationAccent` is on and a valid location accent is available, the
- * location color replaces the profile's Accent role (Primary/Text stay put).
+ * location color replaces the profile's Accent role (other roles stay put).
  */
 export function resolveUiColors(
   colors: UiColors,
@@ -258,6 +355,7 @@ export function applyThemeToDocument(
   root: HTMLElement = document.documentElement,
 ): void {
   const tokens = deriveThemeTokens(colors);
+  root.style.colorScheme = isLightPrimary(colors.primary) ? 'light' : 'dark';
   for (const [name, value] of Object.entries(tokens)) {
     root.style.setProperty(name, value);
   }

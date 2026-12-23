@@ -3,14 +3,16 @@
  * UiSettings and returns a new one (or throws UiProfileError with a player-facing
  * message). No React, no storage, no DOM — unit-tested directly.
  *
- * Built-in profiles (Lantern, Daylight, Ocean, Dusk) are always present, in that
- * order, with canonical colors, and are read-only: they cannot be overwritten,
- * renamed or deleted. Custom profiles live alongside them.
+ * Built-in profiles (Kinetic, Lantern, Daylight, Ocean, Dusk) are always
+ * present, in that order, with canonical colors, and are read-only: they cannot
+ * be overwritten, renamed or deleted. Custom profiles live alongside them.
  */
 import {
   BUILT_IN_PROFILE_IDS,
   BUILT_IN_PROFILES,
-  LANTERN_PROFILE,
+  KINETIC_PROFILE,
+  defaultActionAccent,
+  defaultSecondaryAccent,
   normalizeHex,
   type UiColors,
   type UiProfile,
@@ -43,7 +45,7 @@ function builtInProfiles(): UiProfile[] {
 export function createDefaultUiSettings(): UiSettings {
   return {
     schemaVersion: 1,
-    activeProfileId: LANTERN_PROFILE.id,
+    activeProfileId: KINETIC_PROFILE.id,
     profiles: builtInProfiles(),
     useLocationAccent: appSettings.ui.useLocationAccent,
     showSceneStageBorder: appSettings.ui.showSceneStageBorder,
@@ -57,16 +59,17 @@ export function isBuiltInProfile(profile: Pick<UiProfile, 'id' | 'builtIn'>): bo
 export function getActiveProfile(settings: UiSettings): UiProfile {
   return (
     settings.profiles.find((p) => p.id === settings.activeProfileId) ??
-    settings.profiles.find((p) => p.id === LANTERN_PROFILE.id) ??
-    cloneProfile(LANTERN_PROFILE)
+    settings.profiles.find((p) => p.id === KINETIC_PROFILE.id) ??
+    cloneProfile(KINETIC_PROFILE)
   );
 }
 
 /**
  * Robust parse of stored `lantern.ui.v1` data: missing or invalid data falls
- * back to Lantern; the built-in profiles are always present and canonical;
+ * back to Kinetic; the built-in profiles are always present and canonical;
+ * legacy 3-color custom profiles receive derived secondary/action accents;
  * malformed, duplicate, duplicate-named or built-in-id entries are dropped; an
- * unknown active id selects Lantern.
+ * unknown active id selects Kinetic.
  */
 export function normalizeUiSettings(raw: unknown): UiSettings {
   const result = createDefaultUiSettings();
@@ -87,6 +90,23 @@ export function normalizeUiSettings(raw: unknown): UiSettings {
     if (!id || BUILT_IN_PROFILE_IDS.has(id) || !primary || !accent || !text) continue;
     if (name.length < 1 || name.length > PROFILE_NAME_MAX) continue;
 
+    // Optional roles for legacy 3-color stored profiles; reject only if explicitly malformed.
+    const rawSecondary = item.colors.secondaryAccent;
+    const rawAction = item.colors.actionAccent;
+    const secondaryAccent =
+      rawSecondary === undefined
+        ? defaultSecondaryAccent(primary)
+        : typeof rawSecondary === 'string'
+          ? normalizeHex(rawSecondary)
+          : null;
+    const actionAccent =
+      rawAction === undefined
+        ? defaultActionAccent(primary)
+        : typeof rawAction === 'string'
+          ? normalizeHex(rawAction)
+          : null;
+    if (!secondaryAccent || !actionAccent) continue;
+
     const nameKey = name.toLowerCase();
     if (seenIds.has(id) || seenNames.has(nameKey)) continue;
     seenIds.add(id);
@@ -95,7 +115,7 @@ export function normalizeUiSettings(raw: unknown): UiSettings {
     result.profiles.push({
       id,
       name,
-      colors: { primary, accent, text },
+      colors: { primary, accent, secondaryAccent, actionAccent, text },
       updatedAt:
         typeof item.updatedAt === 'number' && Number.isFinite(item.updatedAt) ? item.updatedAt : 0,
     });
@@ -134,9 +154,13 @@ export function validateProfileName(
 export function normalizeColors(colors: UiColors): UiColors {
   const primary = normalizeHex(colors.primary);
   const accent = normalizeHex(colors.accent);
+  const secondaryAccent = normalizeHex(colors.secondaryAccent);
+  const actionAccent = normalizeHex(colors.actionAccent);
   const text = normalizeHex(colors.text);
-  if (!primary || !accent || !text) throw new UiProfileError('Colors must be valid hex values.');
-  return { primary, accent, text };
+  if (!primary || !accent || !secondaryAccent || !actionAccent || !text) {
+    throw new UiProfileError('Colors must be valid hex values.');
+  }
+  return { primary, accent, secondaryAccent, actionAccent, text };
 }
 
 function generateProfileId(existing: UiProfile[]): string {
@@ -221,7 +245,7 @@ export function renameProfile(
   };
 }
 
-/** Delete a custom profile; deleting the active one switches back to Lantern. */
+/** Delete a custom profile; deleting the active one switches back to the default profile. */
 export function deleteProfile(settings: UiSettings, profileId: string): UiSettings {
   const target = settings.profiles.find((p) => p.id === profileId);
   if (!target) throw new UiProfileError('That profile no longer exists.');
@@ -230,7 +254,7 @@ export function deleteProfile(settings: UiSettings, profileId: string): UiSettin
   }
   const profiles = settings.profiles.filter((p) => p.id !== profileId).map(cloneProfile);
   const activeProfileId =
-    settings.activeProfileId === profileId ? LANTERN_PROFILE.id : settings.activeProfileId;
+    settings.activeProfileId === profileId ? KINETIC_PROFILE.id : settings.activeProfileId;
   return {
     schemaVersion: 1,
     activeProfileId,
@@ -275,11 +299,11 @@ export function setShowSceneStageBorder(settings: UiSettings, enabled: boolean):
   };
 }
 
-/** Switch back to the built-in Lantern profile (saved custom profiles are kept). */
+/** Switch back to the default built-in profile (saved custom profiles are kept). */
 export function resetToLantern(settings: UiSettings): UiSettings {
   return {
     schemaVersion: 1,
-    activeProfileId: LANTERN_PROFILE.id,
+    activeProfileId: KINETIC_PROFILE.id,
     profiles: settings.profiles.map(cloneProfile),
     useLocationAccent: settings.useLocationAccent,
     showSceneStageBorder: settings.showSceneStageBorder,
@@ -287,5 +311,11 @@ export function resetToLantern(settings: UiSettings): UiSettings {
 }
 
 export function colorsEqual(a: UiColors, b: UiColors): boolean {
-  return a.primary === b.primary && a.accent === b.accent && a.text === b.text;
+  return (
+    a.primary === b.primary &&
+    a.accent === b.accent &&
+    a.secondaryAccent === b.secondaryAccent &&
+    a.actionAccent === b.actionAccent &&
+    a.text === b.text
+  );
 }

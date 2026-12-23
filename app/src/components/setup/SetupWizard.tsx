@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   DEFAULT_ACCENT_COLOR,
   STAT_IDS,
@@ -25,6 +25,7 @@ import { PlaceIcon } from '@/components/city/PlaceIcon';
 import { ColorField } from '@/components/settings/ColorField';
 import { Modal } from '@/components/ui/Modal';
 import { activeConnection, isConnectionConfigured } from '@/engine/connections';
+import { formatMoney } from '@/lib/format';
 import {
   clearSetupSession,
   loadSetupSession,
@@ -135,6 +136,7 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
 
   const [draft, setDraft] = useState<SetupDraft | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
+  const [stepDir, setStepDir] = useState<'forward' | 'backward'>('forward');
   const [showErrors, setShowErrors] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [focusedPlaceId, setFocusedPlaceId] = useState<string | null>(null);
@@ -603,6 +605,7 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
     const target = Math.max(0, Math.min(WIZARD_STEPS.length - 1, index));
     if (target === stepIndex) return;
     if (WIZARD_STEPS[target]?.id === 'review' && !generateDone) return;
+    setStepDir(target > stepIndex ? 'forward' : 'backward');
     setShowErrors(false);
     setNotice(null);
     setStepIndex(target);
@@ -610,6 +613,7 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
 
   const goBackStep = (): void => {
     if (prefill || generation || stepIndex === 0) return;
+    setStepDir('backward');
     setShowErrors(false);
     setNotice(null);
     setStepIndex((index) => Math.max(0, index - 1));
@@ -622,6 +626,7 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
       setShowErrors(true);
       return;
     }
+    setStepDir('forward');
     setShowErrors(false);
     setNotice(null);
     setStepIndex((index) => Math.min(WIZARD_STEPS.length - 1, index + 1));
@@ -928,19 +933,45 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
     })();
   };
 
+  const stepCode = String(stepIndex + 1).padStart(2, '0');
+  const totalCode = String(WIZARD_STEPS.length).padStart(2, '0');
+
   const topBar = (
     <header className={styles.topBar}>
       <div className={styles.topLeft}>
         <button type="button" className={styles.backBtn} onClick={goMenu}>
-          <span aria-hidden="true">←</span> Main Menu
+          <span className={styles.unskew}>
+            <span aria-hidden="true">← </span>Main Menu
+          </span>
         </button>
-        <h1 className={styles.pageTitle}>New Game</h1>
+        <div className={styles.titlePlate}>
+          <span className={styles.titleKicker} aria-hidden="true">
+            BRIEFING // {stepCode}
+          </span>
+          <h1 className={styles.pageTitle}>New Game</h1>
+        </div>
       </div>
       <div className={styles.topActions}>
         {draft && (
-          <span className={styles.stepCounter}>
-            Step {stepIndex + 1} of {WIZARD_STEPS.length}
-          </span>
+          <div className={styles.progressGroup}>
+            <div className={styles.progressPips} aria-hidden="true">
+              {WIZARD_STEPS.map((item, idx) => (
+                <span
+                  key={item.id}
+                  className={`${styles.progressPip} ${
+                    idx < stepIndex
+                      ? styles.progressPipDone
+                      : idx === stepIndex
+                        ? styles.progressPipCurrent
+                        : ''
+                  }`}
+                />
+              ))}
+            </div>
+            <span className={styles.stepCounter}>
+              Step {stepIndex + 1} of {WIZARD_STEPS.length}
+            </span>
+          </div>
         )}
         <button
           type="button"
@@ -948,15 +979,26 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
           onClick={openSettings}
           title="Open Settings"
         >
-          Settings
+          <span className={styles.unskew}>Settings</span>
         </button>
       </div>
     </header>
   );
 
+  const backdrop = (
+    <div className={styles.backdrop} aria-hidden="true">
+      <div className={styles.backdropBeam} />
+      <div className={styles.backdropLines} />
+      <div key={step.id} className={styles.backdropWatermark}>
+        {stepCode} // {step.label}
+      </div>
+    </div>
+  );
+
   if (!draft) {
     return (
       <main className={styles.screen} aria-label="New Game setup">
+        {backdrop}
         {topBar}
         <div className={styles.loading} role="status">
           <span className={styles.loadingSpinner} aria-hidden="true" />
@@ -1001,11 +1043,27 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
   const navBusy = prefillRunning || generateRunning;
 
   const renderApartmentSection = () => (
-    <section className={styles.section} aria-labelledby="wizard-apartment-title">
+    <section
+      className={`${styles.section} ${styles.bentoCard}`}
+      aria-labelledby="wizard-apartment-title"
+    >
+      <div className={styles.bentoKickerRow} aria-hidden="true">
+        <span className={styles.bentoKicker}>02 // STARTING RESIDENCE</span>
+        <span className={styles.bentoLine} />
+      </div>
       <div className={styles.sectionHead}>
         <h3 id="wizard-apartment-title" className={styles.sectionTitle}>
           First home
         </h3>
+        <span className={styles.leaseBadge} aria-hidden="true">
+          <span>
+            {Number.isFinite(draft.apartment.rent) ? formatMoney(draft.apartment.rent) : '$—'} / WK
+          </span>
+        </span>
+      </div>
+      <div className={styles.leaseStrip} aria-hidden="true">
+        <span className={styles.leaseTitle}>{draft.apartment.name.trim() || 'Unnamed home'}</span>
+        <span className={styles.leaseMeta}>FIRST RENT DUE DAY 8</span>
       </div>
       <div className={styles.formGrid}>
         <div className={styles.field}>
@@ -1189,9 +1247,57 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
         const ageError = visibleField('protagonistAge');
         const colorError = visibleField('protagonistColor');
         const safeColor = normalizeHex(draft.protagonist.accentColor) ?? DEFAULT_ACCENT_COLOR;
+        const protagPreviewName = draft.protagonist.name.trim() || 'Unnamed';
+        const protagInitial = (protagPreviewName[0] ?? '?').toUpperCase();
+        const protagMeta = [
+          draft.protagonist.age !== null && Number.isFinite(draft.protagonist.age)
+            ? `AGE ${draft.protagonist.age}`
+            : null,
+          draft.protagonist.pronouns.trim()
+            ? draft.protagonist.pronouns.trim().toUpperCase()
+            : 'YOU',
+        ]
+          .filter(Boolean)
+          .join(' // ');
         return (
-          <>
-            <section className={styles.section} aria-label="Protagonist">
+          <div className={styles.bentoSplit}>
+            <section
+              className={`${styles.section} ${styles.bentoCard}`}
+              aria-label="Protagonist"
+              style={{ '--item-accent': safeColor } as CSSProperties}
+            >
+              <div className={styles.bentoKickerRow} aria-hidden="true">
+                <span className={styles.bentoKicker}>01 // PROTAGONIST DOSSIER</span>
+                <span className={styles.bentoLine} />
+              </div>
+
+              <div className={styles.protagSpotlight} aria-hidden="true">
+                <span
+                  className={styles.spotlightCrest}
+                  style={{
+                    color: safeColor,
+                    borderColor: withAlpha(safeColor, 0.7),
+                    background: withAlpha(safeColor, 0.16),
+                  }}
+                >
+                  <span>{protagInitial}</span>
+                </span>
+                <div className={styles.spotlightCopy}>
+                  <span className={styles.spotlightName}>{protagPreviewName}</span>
+                  <span className={styles.spotlightMeta}>{protagMeta}</span>
+                </div>
+                <span
+                  className={styles.speakerPreview}
+                  style={{
+                    borderColor: withAlpha(safeColor, 0.65),
+                    color: safeColor,
+                    background: withAlpha(safeColor, 0.14),
+                  }}
+                >
+                  <span>YOU</span>
+                </span>
+              </div>
+
               <div className={styles.formGrid}>
                 <div className={styles.field}>
                   <label htmlFor="protagonist-name" className={styles.fieldLabel}>
@@ -1362,7 +1468,7 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
               </div>
             </section>
             {renderApartmentSection()}
-          </>
+          </div>
         );
       }
 
@@ -1371,9 +1477,19 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
         const statsError = visibleField('stats');
         const skillsError = visibleField('skills');
         const allowOverStatMax = draft.allowOverStatMax === true;
+        const budgetPct = Math.min(100, Math.max(0, (statTotalNow / STAT_TOTAL) * 100));
+        const budgetOver = statTotalNow > STAT_TOTAL;
+        const budgetExact = statTotalNow === STAT_TOTAL;
         return (
-          <>
-            <section className={styles.section} aria-labelledby="wizard-stats-title">
+          <div className={styles.sheetSplit}>
+            <section
+              className={`${styles.section} ${styles.bentoCard}`}
+              aria-labelledby="wizard-stats-title"
+            >
+              <div className={styles.bentoKickerRow} aria-hidden="true">
+                <span className={styles.bentoKicker}>01 // ATTRIBUTE ALLOCATION</span>
+                <span className={styles.bentoLine} />
+              </div>
               <div className={styles.sectionHead}>
                 <h3 id="wizard-stats-title" className={styles.sectionTitle}>
                   Starting stats
@@ -1387,10 +1503,23 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
                     />
                     <span>Allow stats over maximum</span>
                   </label>
-                  <span className={styles.statTotal} data-testid="stat-total">
+                  <span
+                    className={`${styles.statTotal} ${
+                      budgetOver ? styles.statTotalOver : budgetExact ? styles.statTotalExact : ''
+                    }`}
+                    data-testid="stat-total"
+                  >
                     Total {statTotalNow} / {STAT_TOTAL}
                   </span>
                 </div>
+              </div>
+              <div className={styles.budgetGauge} aria-hidden="true">
+                <span
+                  className={`${styles.budgetGaugeFill} ${
+                    budgetOver ? styles.budgetGaugeOver : budgetExact ? styles.budgetGaugeExact : ''
+                  }`}
+                  style={{ width: `${budgetPct}%` }}
+                />
               </div>
               <div className={styles.statRows}>
                 {STAT_IDS.map((id) => {
@@ -1462,11 +1591,21 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
               )}
             </section>
 
-            <section className={styles.section} aria-labelledby="wizard-skills-title">
+            <section
+              className={`${styles.section} ${styles.bentoCard}`}
+              aria-labelledby="wizard-skills-title"
+            >
+              <div className={styles.bentoKickerRow} aria-hidden="true">
+                <span className={styles.bentoKicker}>02 // STARTING LOADOUT</span>
+                <span className={styles.bentoLine} />
+              </div>
               <div className={styles.sectionHead}>
                 <h3 id="wizard-skills-title" className={styles.sectionTitle}>
                   Starting skills
                 </h3>
+                <span className={styles.countPill} aria-hidden="true">
+                  {selectedSkills.length} EQUIPPED
+                </span>
               </div>
               <form
                 className={styles.field}
@@ -1533,7 +1672,7 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
                 </p>
               )}
             </section>
-          </>
+          </div>
         );
       }
 
@@ -1544,8 +1683,12 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
         const customTone = draft.tone === CUSTOM_OPTION_ID;
         const customPace = draft.pace === CUSTOM_OPTION_ID;
         return (
-          <>
-            <fieldset className={styles.choiceGroup}>
+          <div className={styles.vibeStack}>
+            <fieldset className={`${styles.choiceGroup} ${styles.bentoCard}`}>
+              <div className={styles.bentoKickerRow} aria-hidden="true">
+                <span className={styles.bentoKicker}>01 // STORY TONE</span>
+                <span className={styles.bentoLine} />
+              </div>
               <legend className={styles.sectionTitle}>Tone</legend>
               <div className={styles.choiceGrid}>
                 {TONES.map((tone) => {
@@ -1611,7 +1754,11 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
               )}
             </fieldset>
 
-            <fieldset className={styles.choiceGroup}>
+            <fieldset className={`${styles.choiceGroup} ${styles.bentoCard}`}>
+              <div className={styles.bentoKickerRow} aria-hidden="true">
+                <span className={styles.bentoKicker}>02 // STORY PACE</span>
+                <span className={styles.bentoLine} />
+              </div>
               <legend className={styles.sectionTitle}>Pace</legend>
               <div className={styles.choiceGrid}>
                 {PACES.map((pace) => {
@@ -1676,7 +1823,7 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
                 </p>
               )}
             </fieldset>
-          </>
+          </div>
         );
       }
 
@@ -1747,6 +1894,7 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
 
   return (
     <main className={styles.screen} aria-label="New Game setup">
+      {backdrop}
       {topBar}
 
       {notice && (
@@ -1804,10 +1952,12 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
                     prefillRunning || generateRunning || (item.id === 'review' && !generateDone)
                   }
                 >
-                  <span className={styles.stepNum} aria-hidden="true">
-                    {done ? '✓' : index + 1}
+                  <span className={styles.stepBtnInner}>
+                    <span className={styles.stepNum} aria-hidden="true">
+                      {done ? '✓' : index + 1}
+                    </span>
+                    <span className={styles.stepLabel}>{item.label}</span>
                   </span>
-                  <span className={styles.stepLabel}>{item.label}</span>
                 </button>
               </li>
             );
@@ -1818,12 +1968,21 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
       <div className={styles.body}>
         <section className={styles.panel} aria-labelledby="wizard-step-title">
           <div className={styles.panelHead}>
-            <h2 id="wizard-step-title" ref={headingRef} className={styles.panelTitle} tabIndex={-1}>
+            <span key={step.id} className={styles.panelStepBadge} aria-hidden="true">
+              <span>{stepCode}</span>
+            </span>
+            <h2
+              id="wizard-step-title"
+              ref={headingRef}
+              className={styles.panelTitle}
+              data-phase={`PHASE ${stepCode} // ${totalCode}`}
+              tabIndex={-1}
+            >
               {step.label}
             </h2>
             {step.id === 'characters' && (
               <button type="button" className={styles.addBtn} onClick={openAddCast}>
-                + Add character
+                <span className={styles.unskew}>+ Add character</span>
               </button>
             )}
             {step.id === 'relationships' && (
@@ -1838,12 +1997,21 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
                     : undefined
                 }
               >
-                Ask AI to pre-decide relationships
+                <span className={styles.unskew}>Ask AI to pre-decide relationships</span>
               </button>
             )}
           </div>
 
-          <div className={styles.panelBody}>{renderStep(step.id)}</div>
+          <div className={styles.panelBody}>
+            <div
+              key={step.id}
+              className={`${styles.stepStage} ${
+                stepDir === 'forward' ? styles.stepStageForward : styles.stepStageBackward
+              }`}
+            >
+              {renderStep(step.id)}
+            </div>
+          </div>
 
           <footer className={styles.panelFoot}>
             {stepMessages.length > 0 && (
@@ -1866,30 +2034,37 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
                   onClick={goBackStep}
                   disabled={navBusy}
                 >
-                  Back
+                  <span className={styles.unskew}>Back</span>
                 </button>
               ) : (
                 <span />
               )}
-              {step.id === 'review' ? (
-                <button
-                  type="button"
-                  className={styles.btnPrimary}
-                  onClick={() => void handleStart()}
-                  disabled={navBusy || starting}
-                >
-                  {starting ? 'Starting…' : 'Start'}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className={styles.btnPrimary}
-                  onClick={goNextStep}
-                  disabled={navBusy || (step.id === 'generate' && !generateDone)}
-                >
-                  Next
-                </button>
-              )}
+              <div className={styles.footRight}>
+                {step.id !== 'review' && WIZARD_STEPS[stepIndex + 1] && (
+                  <span className={styles.footNextHint} aria-hidden="true">
+                    NEXT // {WIZARD_STEPS[stepIndex + 1]!.label}
+                  </span>
+                )}
+                {step.id === 'review' ? (
+                  <button
+                    type="button"
+                    className={styles.btnPrimary}
+                    onClick={() => void handleStart()}
+                    disabled={navBusy || starting}
+                  >
+                    <span className={styles.unskew}>{starting ? 'Starting…' : 'Start'}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.btnPrimary}
+                    onClick={goNextStep}
+                    disabled={navBusy || (step.id === 'generate' && !generateDone)}
+                  >
+                    <span className={styles.unskew}>Next</span>
+                  </button>
+                )}
+              </div>
             </div>
           </footer>
         </section>

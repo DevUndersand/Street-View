@@ -12,7 +12,7 @@ import { platform } from '@/platform';
 import { useUI } from '@/store/uiStore';
 import type { ActiveScene } from '@/scene/activeScene';
 import type { SceneStartMessage } from '@/scene/startSceneResponse';
-import { mix, normalizeHex, relativeLuminance } from '@/ui/theme';
+import { avatarStyle } from '@/ui/avatarStyle';
 import styles from './SceneCastStage.module.css';
 
 function rawCastId(id: string): string {
@@ -46,11 +46,8 @@ function pickMoodImage(
 }
 
 function portraitFallbackStyle(accentColor: string): { background: string; color: string } {
-  const base = normalizeHex(accentColor) ?? '#e0a066';
-  return {
-    background: `linear-gradient(155deg, ${mix(base, '#ffffff', 0.18)}, ${mix(base, '#000000', 0.3)})`,
-    color: relativeLuminance(base) > 0.46 ? '#0d1217' : '#f7efe4',
-  };
+  const style = avatarStyle(accentColor);
+  return { background: String(style.background ?? ''), color: String(style.color ?? '') };
 }
 
 interface SceneCastActorProps {
