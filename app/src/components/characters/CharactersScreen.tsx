@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { platform } from '@/platform';
 import {
   deleteCharacterFolder,
@@ -38,6 +38,7 @@ import { useSettings } from '@/store/settingsStore';
 import { Modal } from '@/components/ui/Modal';
 import { useCharacters } from '@/store/charactersStore';
 import { useUI } from '@/store/uiStore';
+import { normalizeHex } from '@/ui/theme';
 import { AddCharacterDialog, type CardImportJob } from './AddCharacterDialog';
 import { CharacterAvatar } from './CharacterImages';
 import { CharacterEditor } from './CharacterEditor';
@@ -873,17 +874,40 @@ export function CharactersScreen() {
   const deleteDialogSaved = !!dialogTarget?.id;
   const deleteDialogLabel = dialogTarget?.draft.name.trim() || 'this character';
   const dirtyCount = entries.filter(isEntryDirty).length;
+  const selectedAccent = selected
+    ? (normalizeHex(selected.draft.accentColor) ?? undefined)
+    : undefined;
 
   return (
-    <main className={styles.screen} aria-label="Characters">
+    <main
+      className={styles.screen}
+      aria-label="Characters"
+      style={selectedAccent ? ({ '--char-accent': selectedAccent } as CSSProperties) : undefined}
+    >
+      <div className={styles.stageGlow} aria-hidden="true" />
+      <div className={styles.speedlines} aria-hidden="true" />
+
       <header className={styles.topBar}>
         <div className={styles.topLeft}>
           <button type="button" className={styles.backBtn} onClick={goBack}>
-            <span aria-hidden="true">←</span> Main Menu
+            <span className={styles.unskew}>
+              <span aria-hidden="true">←</span> Main Menu
+            </span>
           </button>
-          <div className={styles.headings}>
-            <h1 className={styles.pageTitle}>Characters</h1>
+          <div className={styles.rosterEmblem}>
+            <span className={styles.emblemCode} aria-hidden="true">
+              ROSTER // {String(entries.length).padStart(2, '0')}
+            </span>
+            <div className={styles.emblemWing}>
+              <h1 className={styles.pageTitle}>Characters</h1>
+            </div>
           </div>
+          {hasDirty && (
+            <span className={styles.dirtyPulse} aria-hidden="true">
+              <span className={styles.dirtyPip} />
+              <span>{dirtyCount} UNSAVED</span>
+            </span>
+          )}
         </div>
         <div className={styles.topActions}>
           <button
@@ -892,10 +916,10 @@ export function CharactersScreen() {
             onClick={openSettings}
             title="Open Settings"
           >
-            Settings
+            <span className={styles.unskew}>Settings</span>
           </button>
           <button type="button" className={styles.btnOutline} onClick={openAddDialog}>
-            + Add character
+            <span className={styles.unskew}>+ Add character</span>
           </button>
           <button
             type="button"
@@ -903,7 +927,7 @@ export function CharactersScreen() {
             onClick={() => void saveAll()}
             disabled={!hasDirty || busy}
           >
-            {savingAll ? 'Saving…' : 'Save all'}
+            <span className={styles.unskew}>{savingAll ? 'Saving…' : 'Save all'}</span>
           </button>
         </div>
       </header>
@@ -954,61 +978,7 @@ export function CharactersScreen() {
         </div>
       )}
 
-      <div className={styles.layout}>
-        <aside className={styles.listPane} aria-label="Character library">
-          <div className={styles.listHead}>
-            <span className={styles.listTitle}>Library</span>
-            <span className={styles.listCount}>{entries.length}</span>
-          </div>
-          {entries.length === 0 ? (
-            <p className={styles.listEmpty}>{ready ? 'No characters yet.' : 'Loading…'}</p>
-          ) : (
-            <div className={styles.list} role="listbox" aria-label="Characters">
-              {entries.map((entry) => {
-                const active = selected?.key === entry.key;
-                const dirty = isEntryDirty(entry);
-                return (
-                  <button
-                    key={entry.key}
-                    type="button"
-                    role="option"
-                    aria-selected={active}
-                    className={`${styles.item} ${active ? styles.itemActive : ''}`}
-                    onClick={() => {
-                      setSelectedKey(entry.key);
-                      setNotice(null);
-                    }}
-                  >
-                    <CharacterAvatar entry={entry} />
-                    <span className={styles.itemText}>
-                      <span className={styles.itemName}>
-                        {entry.draft.name.trim() || 'Untitled character'}
-                      </span>
-                      <span className={styles.itemSub}>
-                        <span
-                          className={styles.itemDot}
-                          style={{ background: entry.draft.accentColor }}
-                          aria-hidden="true"
-                        />
-                        <span
-                          className={styles.itemSubText}
-                          title={entry.draft.bio.trim() || undefined}
-                        >
-                          {entry.draft.bio.trim() ||
-                            (entry.isNew ? 'New — not saved' : 'No bio yet')}
-                        </span>
-                      </span>
-                    </span>
-                    {dirty && (
-                      <span className={styles.itemFlag}>{entry.isNew ? 'New' : 'Unsaved'}</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </aside>
-
+      <div className={styles.stageViewport}>
         <section className={styles.editorPane} aria-label="Character editor">
           {selected ? (
             <CharacterEditor
@@ -1037,6 +1007,10 @@ export function CharactersScreen() {
             <div className={styles.placeholder}>
               {ready ? (
                 <>
+                  <div className={styles.placeholderSlash} aria-hidden="true" />
+                  <div className={styles.placeholderWatermark} aria-hidden="true">
+                    00 // CAST
+                  </div>
                   <p className={styles.placeholderTitle}>No characters yet</p>
                   <p className={styles.placeholderText}>
                     Add a character to the shared library. Each character is saved as a real folder:{' '}
@@ -1044,7 +1018,7 @@ export function CharactersScreen() {
                     <code>Data/Characters/&lt;id&gt;/images/</code>.
                   </p>
                   <button type="button" className={styles.btnPrimary} onClick={openAddDialog}>
-                    + Add character
+                    <span className={styles.unskew}>+ Add character</span>
                   </button>
                 </>
               ) : (
@@ -1053,6 +1027,76 @@ export function CharactersScreen() {
             </div>
           )}
         </section>
+
+        <aside className={styles.rosterDock} aria-label="Character library">
+          <div className={styles.rosterRailHead}>
+            <span className={styles.listKicker} aria-hidden="true">
+              CAST
+            </span>
+            <span className={styles.listTitle}>Library</span>
+            <span className={styles.listCount}>{String(entries.length).padStart(2, '0')}</span>
+          </div>
+          {entries.length === 0 ? (
+            <p className={styles.listEmpty}>{ready ? 'No characters yet.' : 'Loading…'}</p>
+          ) : (
+            <div className={styles.rosterTrack} role="listbox" aria-label="Characters">
+              {entries.map((entry, index) => {
+                const active = selected?.key === entry.key;
+                const dirty = isEntryDirty(entry);
+                const charAccent = normalizeHex(entry.draft.accentColor) ?? undefined;
+                return (
+                  <button
+                    key={entry.key}
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    className={`${styles.rosterCard} ${active ? styles.rosterCardActive : ''}`}
+                    style={
+                      charAccent ? ({ '--char-accent': charAccent } as CSSProperties) : undefined
+                    }
+                    onClick={() => {
+                      setSelectedKey(entry.key);
+                      setNotice(null);
+                    }}
+                  >
+                    <span className={styles.rosterCardInner}>
+                      <CharacterAvatar entry={entry} />
+                      <span className={styles.itemText}>
+                        <span className={styles.rosterTopLine}>
+                          <span className={styles.itemIndex} aria-hidden="true">
+                            {String(index + 1).padStart(2, '0')}
+                          </span>
+                          <span className={styles.itemName}>
+                            {entry.draft.name.trim() || 'Untitled character'}
+                          </span>
+                        </span>
+                        <span className={styles.itemSub}>
+                          <span
+                            className={styles.itemDot}
+                            style={{ background: entry.draft.accentColor }}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className={styles.itemSubText}
+                            title={entry.draft.bio.trim() || undefined}
+                          >
+                            {entry.draft.bio.trim() ||
+                              (entry.isNew ? 'New — not saved' : 'No bio yet')}
+                          </span>
+                        </span>
+                      </span>
+                      {dirty && (
+                        <span className={styles.itemFlag}>
+                          <span>{entry.isNew ? 'New' : 'Unsaved'}</span>
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </aside>
       </div>
 
       {addDialogOpen && (
@@ -1082,14 +1126,16 @@ export function CharactersScreen() {
           footer={
             <div className={styles.dialogFooter}>
               <button type="button" className={styles.btnGhost} onClick={() => setDialog(null)}>
-                Cancel
+                <span className={styles.unskew}>Cancel</span>
               </button>
               <button
                 type="button"
                 className={styles.btnDangerSolid}
                 onClick={() => void confirmDialog()}
               >
-                {deleteDialogSaved ? 'Delete character' : 'Discard draft'}
+                <span className={styles.unskew}>
+                  {deleteDialogSaved ? 'Delete character' : 'Discard draft'}
+                </span>
               </button>
             </div>
           }
@@ -1125,14 +1171,16 @@ export function CharactersScreen() {
           footer={
             <div className={styles.dialogFooter}>
               <button type="button" className={styles.btnGhost} onClick={() => setDialog(null)}>
-                Stay
+                <span className={styles.unskew}>Stay</span>
               </button>
               <button
                 type="button"
                 className={styles.btnDangerSolid}
                 onClick={() => void confirmDialog()}
               >
-                {dirtyCount > 0 ? 'Discard & leave' : 'Cancel request & leave'}
+                <span className={styles.unskew}>
+                  {dirtyCount > 0 ? 'Discard & leave' : 'Cancel request & leave'}
+                </span>
               </button>
             </div>
           }
