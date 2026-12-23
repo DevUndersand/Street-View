@@ -169,10 +169,9 @@ function SaveSlotRows({
 /**
  * Full saved-games browser opened from the Main Menu's Load Game button.
  *
- * Lists every save most-recently-played first with its title, protagonist,
- * place, clock, cash, rent, excerpt, known-cast pills and timestamp.
- * Load resumes the selected save; Delete asks for confirmation before removing
- * it; the empty state offers a shortcut into a fresh New Game.
+ * Presented as a Kinetic Story Archive Showcase: the latest save claims a
+ * full-width hero spotlight plate while older saves arrange into an angular
+ * two-column archive bento grid below.
  */
 export function LoadGame() {
   const setScreen = useUI((s) => s.setScreen);
@@ -288,9 +287,18 @@ export function LoadGame() {
   };
 
   const statusText = busy ? 'Working…' : (note ?? '');
+  const archiveCount = saves === null ? '--' : String(saves.length).padStart(2, '0');
 
   return (
     <main className={styles.screen} aria-label="Load game">
+      {/* Atmospheric Kinetic Backdrop */}
+      <div className={styles.backdrop} aria-hidden="true">
+        <div className={styles.backdropBeam} />
+        <div className={styles.backdropLines} />
+        <div className={styles.backdropWatermark}>ARCHIVES</div>
+      </div>
+
+      {/* Floating Slanted HUD Top Bar */}
       <header className={styles.topBar}>
         <div className={styles.topLeft}>
           <button
@@ -299,17 +307,26 @@ export function LoadGame() {
             disabled={busy}
             onClick={() => setScreen('mainMenu')}
           >
-            <span aria-hidden="true">←</span> Main Menu
-          </button>
-          <div className={styles.headings}>
-            <h1 className={styles.pageTitle}>Load Game</h1>
-            <span className={styles.pageSub}>
-              {saves === null
-                ? 'Reading local saves…'
-                : `${saves.length} saved ${saves.length === 1 ? 'story' : 'stories'}`}
+            <span className={styles.unskew}>
+              <span aria-hidden="true">← </span>Main Menu
             </span>
+          </button>
+
+          <div className={styles.titlePlate}>
+            <span className={styles.titleKicker} aria-hidden="true">
+              ARCHIVE // {archiveCount}
+            </span>
+            <div className={styles.headings}>
+              <h1 className={styles.pageTitle}>Load Game</h1>
+              <span className={styles.pageSub}>
+                {saves === null
+                  ? 'Reading local saves…'
+                  : `${saves.length} saved ${saves.length === 1 ? 'story' : 'stories'}`}
+              </span>
+            </div>
           </div>
         </div>
+
         <div className={styles.topActions}>
           <button
             type="button"
@@ -317,8 +334,10 @@ export function LoadGame() {
             disabled={busy}
             onClick={startNewGame}
           >
-            <IconPlus size={16} />
-            New Game
+            <span className={styles.unskew}>
+              <IconPlus size={15} />
+              New Game
+            </span>
           </button>
         </div>
       </header>
@@ -342,14 +361,19 @@ export function LoadGame() {
             </div>
           ) : saves.length === 0 ? (
             <section className={styles.empty} aria-label="No saved games">
+              <span className={styles.emptyKicker} aria-hidden="true">
+                00 // ARCHIVE EMPTY
+              </span>
               <h2 className={styles.emptyTitle}>No saved stories yet</h2>
               <p className={styles.emptyText}>
                 Start a new game and your saves will appear here — where you are, who is with you,
                 and how much is left in your pocket.
               </p>
               <button type="button" className={styles.btnPrimary} onClick={startNewGame}>
-                <IconPlus size={16} />
-                Start a New Game
+                <span className={styles.unskew}>
+                  <IconPlus size={15} />
+                  Start a New Game
+                </span>
               </button>
             </section>
           ) : (
@@ -358,126 +382,151 @@ export function LoadGame() {
                 const view = loadSaveView(save);
                 const isLatest = index === 0;
                 const confirming = confirmDeleteId === save.id;
+                const slotCode = String(index + 1).padStart(2, '0');
+
                 return (
-                  <li key={save.id}>
-                    <article className={styles.card} aria-label={`Save: ${view.title}`}>
-                      <div className={styles.cardBody}>
-                        <header className={styles.cardHead}>
-                          <div className={styles.cardTitleGroup}>
-                            <h2 className={styles.cardTitle}>{view.title}</h2>
-                            <p className={styles.cardMeta}>
-                              <strong>{view.protagonist}</strong>
-                              <span aria-hidden="true"> · </span>
-                              <span>{view.place}</span>
-                            </p>
-                          </div>
-                          <div className={styles.badges}>
-                            {isLatest && <span className={styles.badgeLatest}>Latest save</span>}
-                          </div>
-                        </header>
-
-                        {view.excerpt && <p className={styles.excerpt}>{view.excerpt}</p>}
-
-                        <div className={styles.details}>
-                          <span>{view.dateLabel}</span>
-                          <span>{formatMoney(save.cash)}</span>
-                          <span>{view.rentLabel}</span>
-                          <span>{timeAgo(save.updatedAt)}</span>
+                  <li
+                    key={save.id}
+                    className={isLatest ? styles.itemFeatured : styles.itemStandard}
+                  >
+                    <article
+                      className={`${styles.card} ${isLatest ? styles.cardFeatured : ''}`}
+                      aria-label={`Save: ${view.title}`}
+                    >
+                      <div className={styles.cardLayout}>
+                        {/* Angled Index Rail */}
+                        <div className={styles.indexRail} aria-hidden="true">
+                          <span className={styles.indexNum}>{slotCode}</span>
+                          <span className={styles.indexRule} />
+                          <span className={styles.indexTag}>{isLatest ? 'ACTIVE' : 'RECORD'}</span>
                         </div>
 
-                        {view.cast.length > 0 && (
-                          <ul className={styles.cast} aria-label="Known cast">
-                            {view.cast.slice(0, MAX_VISIBLE_CAST).map((member) => {
-                              const tone =
-                                member.affinity > 0
-                                  ? styles.affPos
-                                  : member.affinity < 0
-                                    ? styles.affNeg
-                                    : styles.affZero;
-                              return (
-                                <li
-                                  key={member.id}
-                                  className={styles.castChip}
-                                  title={`Affinity ${formatAffinity(member.affinity)} · Attraction ${formatAffinity(member.attraction)}`}
-                                >
-                                  <span className={styles.castName}>{member.name}</span>
-                                  <span className={`${styles.castAff} ${tone}`}>
-                                    {formatAffinity(member.affinity)}
+                        <div className={styles.cardMain}>
+                          <div className={styles.cardBody}>
+                            <header className={styles.cardHead}>
+                              <div className={styles.cardTitleGroup}>
+                                <h2 className={styles.cardTitle}>{view.title}</h2>
+                                <p className={styles.cardMeta}>
+                                  <strong>{view.protagonist}</strong>
+                                  <span aria-hidden="true"> // </span>
+                                  <span>{view.place}</span>
+                                </p>
+                              </div>
+                              <div className={styles.badges}>
+                                {isLatest && (
+                                  <span className={styles.badgeLatest}>
+                                    <span className={styles.unskew}>Latest save</span>
                                   </span>
-                                </li>
-                              );
-                            })}
-                            {view.cast.length > MAX_VISIBLE_CAST && (
-                              <li className={styles.castMore}>
-                                +{view.cast.length - MAX_VISIBLE_CAST} more
-                              </li>
+                                )}
+                              </div>
+                            </header>
+
+                            {view.excerpt && <p className={styles.excerpt}>{view.excerpt}</p>}
+
+                            <div className={styles.details}>
+                              <span className={styles.detailChip}>{view.dateLabel}</span>
+                              <span className={`${styles.detailChip} ${styles.detailCash}`}>
+                                {formatMoney(save.cash)}
+                              </span>
+                              <span className={styles.detailChip}>{view.rentLabel}</span>
+                              <span className={styles.detailChip}>{timeAgo(save.updatedAt)}</span>
+                            </div>
+
+                            {view.cast.length > 0 && (
+                              <ul className={styles.cast} aria-label="Known cast">
+                                {view.cast.slice(0, MAX_VISIBLE_CAST).map((member) => {
+                                  const tone =
+                                    member.affinity > 0
+                                      ? styles.affPos
+                                      : member.affinity < 0
+                                        ? styles.affNeg
+                                        : styles.affZero;
+                                  return (
+                                    <li
+                                      key={member.id}
+                                      className={styles.castChip}
+                                      title={`Affinity ${formatAffinity(member.affinity)} · Attraction ${formatAffinity(member.attraction)}`}
+                                    >
+                                      <span className={styles.castName}>{member.name}</span>
+                                      <span className={`${styles.castAff} ${tone}`}>
+                                        {formatAffinity(member.affinity)}
+                                      </span>
+                                    </li>
+                                  );
+                                })}
+                                {view.cast.length > MAX_VISIBLE_CAST && (
+                                  <li className={styles.castMore}>
+                                    +{view.cast.length - MAX_VISIBLE_CAST} more
+                                  </li>
+                                )}
+                              </ul>
                             )}
-                          </ul>
-                        )}
 
-                        <SaveSlotRows
-                          save={save}
-                          slots={slotLists[save.id] ?? { auto: [], manual: [] }}
-                          busy={busy}
-                          onLoad={(saveId, slot) => void loadSlot(saveId, slot)}
-                        />
-                      </div>
-
-                      <footer className={styles.cardActions}>
-                        {confirming ? (
-                          <div
-                            className={styles.confirm}
-                            role="group"
-                            aria-label={`Confirm delete ${view.title}`}
-                          >
-                            <span className={styles.confirmText}>
-                              Delete this save permanently?
-                            </span>
-                            <button
-                              type="button"
-                              className={styles.btnDanger}
-                              aria-label={`Confirm delete ${view.title}`}
-                              disabled={busy}
-                              onClick={() => void confirmDelete(save.id)}
-                            >
-                              Confirm delete
-                            </button>
-                            <button
-                              type="button"
-                              className={styles.btnGhost}
-                              disabled={busy}
-                              onClick={() => setConfirmDeleteId(null)}
-                            >
-                              Cancel
-                            </button>
+                            <SaveSlotRows
+                              save={save}
+                              slots={slotLists[save.id] ?? { auto: [], manual: [] }}
+                              busy={busy}
+                              onLoad={(saveId, slot) => void loadSlot(saveId, slot)}
+                            />
                           </div>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              className={styles.btnLoad}
-                              aria-label={`Load ${view.title}`}
-                              disabled={busy}
-                              onClick={() => void loadSave(save.id)}
-                            >
-                              Load
-                            </button>
-                            <button
-                              type="button"
-                              className={styles.btnDelete}
-                              aria-label={`Delete ${view.title}`}
-                              disabled={busy}
-                              onClick={() => {
-                                setConfirmDeleteId(save.id);
-                                setError(null);
-                                setNote(null);
-                              }}
-                            >
-                              Delete
-                            </button>
-                          </>
-                        )}
-                      </footer>
+
+                          <footer className={styles.cardActions}>
+                            {confirming ? (
+                              <div
+                                className={styles.confirm}
+                                role="group"
+                                aria-label={`Confirm delete ${view.title}`}
+                              >
+                                <span className={styles.confirmText}>
+                                  Delete this save permanently?
+                                </span>
+                                <button
+                                  type="button"
+                                  className={styles.btnDanger}
+                                  aria-label={`Confirm delete ${view.title}`}
+                                  disabled={busy}
+                                  onClick={() => void confirmDelete(save.id)}
+                                >
+                                  <span className={styles.unskew}>Confirm delete</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className={styles.btnGhost}
+                                  disabled={busy}
+                                  onClick={() => setConfirmDeleteId(null)}
+                                >
+                                  <span className={styles.unskew}>Cancel</span>
+                                </button>
+                              </div>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  className={styles.btnDelete}
+                                  aria-label={`Delete ${view.title}`}
+                                  disabled={busy}
+                                  onClick={() => {
+                                    setConfirmDeleteId(save.id);
+                                    setError(null);
+                                    setNote(null);
+                                  }}
+                                >
+                                  <span className={styles.unskew}>Delete</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className={styles.btnLoad}
+                                  aria-label={`Load ${view.title}`}
+                                  disabled={busy}
+                                  onClick={() => void loadSave(save.id)}
+                                >
+                                  <span className={styles.unskew}>Load</span>
+                                </button>
+                              </>
+                            )}
+                          </footer>
+                        </div>
+                      </div>
                     </article>
                   </li>
                 );

@@ -928,19 +928,45 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
     })();
   };
 
+  const stepCode = String(stepIndex + 1).padStart(2, '0');
+  const totalCode = String(WIZARD_STEPS.length).padStart(2, '0');
+
   const topBar = (
     <header className={styles.topBar}>
       <div className={styles.topLeft}>
         <button type="button" className={styles.backBtn} onClick={goMenu}>
-          <span aria-hidden="true">←</span> Main Menu
+          <span className={styles.unskew}>
+            <span aria-hidden="true">← </span>Main Menu
+          </span>
         </button>
-        <h1 className={styles.pageTitle}>New Game</h1>
+        <div className={styles.titlePlate}>
+          <span className={styles.titleKicker} aria-hidden="true">
+            BRIEFING // {stepCode}
+          </span>
+          <h1 className={styles.pageTitle}>New Game</h1>
+        </div>
       </div>
       <div className={styles.topActions}>
         {draft && (
-          <span className={styles.stepCounter}>
-            Step {stepIndex + 1} of {WIZARD_STEPS.length}
-          </span>
+          <div className={styles.progressGroup}>
+            <div className={styles.progressPips} aria-hidden="true">
+              {WIZARD_STEPS.map((item, idx) => (
+                <span
+                  key={item.id}
+                  className={`${styles.progressPip} ${
+                    idx < stepIndex
+                      ? styles.progressPipDone
+                      : idx === stepIndex
+                        ? styles.progressPipCurrent
+                        : ''
+                  }`}
+                />
+              ))}
+            </div>
+            <span className={styles.stepCounter}>
+              Step {stepIndex + 1} of {WIZARD_STEPS.length}
+            </span>
+          </div>
         )}
         <button
           type="button"
@@ -948,15 +974,26 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
           onClick={openSettings}
           title="Open Settings"
         >
-          Settings
+          <span className={styles.unskew}>Settings</span>
         </button>
       </div>
     </header>
   );
 
+  const backdrop = (
+    <div className={styles.backdrop} aria-hidden="true">
+      <div className={styles.backdropBeam} />
+      <div className={styles.backdropLines} />
+      <div className={styles.backdropWatermark}>
+        {stepCode} // {step.label}
+      </div>
+    </div>
+  );
+
   if (!draft) {
     return (
       <main className={styles.screen} aria-label="New Game setup">
+        {backdrop}
         {topBar}
         <div className={styles.loading} role="status">
           <span className={styles.loadingSpinner} aria-hidden="true" />
@@ -1747,6 +1784,7 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
 
   return (
     <main className={styles.screen} aria-label="New Game setup">
+      {backdrop}
       {topBar}
 
       {notice && (
@@ -1804,10 +1842,12 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
                     prefillRunning || generateRunning || (item.id === 'review' && !generateDone)
                   }
                 >
-                  <span className={styles.stepNum} aria-hidden="true">
-                    {done ? '✓' : index + 1}
+                  <span className={styles.stepBtnInner}>
+                    <span className={styles.stepNum} aria-hidden="true">
+                      {done ? '✓' : index + 1}
+                    </span>
+                    <span className={styles.stepLabel}>{item.label}</span>
                   </span>
-                  <span className={styles.stepLabel}>{item.label}</span>
                 </button>
               </li>
             );
@@ -1818,12 +1858,21 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
       <div className={styles.body}>
         <section className={styles.panel} aria-labelledby="wizard-step-title">
           <div className={styles.panelHead}>
-            <h2 id="wizard-step-title" ref={headingRef} className={styles.panelTitle} tabIndex={-1}>
+            <span className={styles.panelStepBadge} aria-hidden="true">
+              <span>{stepCode}</span>
+            </span>
+            <h2
+              id="wizard-step-title"
+              ref={headingRef}
+              className={styles.panelTitle}
+              data-phase={`PHASE ${stepCode} // ${totalCode}`}
+              tabIndex={-1}
+            >
               {step.label}
             </h2>
             {step.id === 'characters' && (
               <button type="button" className={styles.addBtn} onClick={openAddCast}>
-                + Add character
+                <span className={styles.unskew}>+ Add character</span>
               </button>
             )}
             {step.id === 'relationships' && (
@@ -1838,7 +1887,7 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
                     : undefined
                 }
               >
-                Ask AI to pre-decide relationships
+                <span className={styles.unskew}>Ask AI to pre-decide relationships</span>
               </button>
             )}
           </div>
@@ -1866,7 +1915,7 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
                   onClick={goBackStep}
                   disabled={navBusy}
                 >
-                  Back
+                  <span className={styles.unskew}>Back</span>
                 </button>
               ) : (
                 <span />
@@ -1878,7 +1927,7 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
                   onClick={() => void handleStart()}
                   disabled={navBusy || starting}
                 >
-                  {starting ? 'Starting…' : 'Start'}
+                  <span className={styles.unskew}>{starting ? 'Starting…' : 'Start'}</span>
                 </button>
               ) : (
                 <button
@@ -1887,7 +1936,7 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
                   onClick={goNextStep}
                   disabled={navBusy || (step.id === 'generate' && !generateDone)}
                 >
-                  Next
+                  <span className={styles.unskew}>Next</span>
                 </button>
               )}
             </div>
