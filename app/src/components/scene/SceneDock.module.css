@@ -9,6 +9,18 @@
   backdrop-filter: blur(22px) saturate(1.08);
   box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.52);
   overflow: hidden;
+  animation: sceneDockSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes sceneDockSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 .sceneDock::before {

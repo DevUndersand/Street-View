@@ -71,6 +71,7 @@
   gap: 10px 18px;
   padding: 13px clamp(16px, 2.4vw, 30px) 8px;
   pointer-events: none;
+  animation: kineticHudDrop 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .topBar > * {
@@ -847,6 +848,7 @@
   box-shadow:
     0 20px 48px rgba(0, 0, 0, 0.5),
     -6px 6px 0 color-mix(in srgb, var(--place-accent, var(--amber)) 32%, transparent);
+  animation: kineticPopIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .stagePhotoImg {
@@ -929,6 +931,7 @@
   box-shadow:
     0 18px 44px rgba(0, 0, 0, 0.45),
     -4px 4px 0 color-mix(in srgb, var(--place-accent, var(--amber)) 28%, transparent);
+  animation: kineticPanelSlideLeft 0.32s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
 }
 
 .stageIdentityRow {
@@ -1082,6 +1085,7 @@
     var(--shadow),
     -5px 5px 0 rgba(var(--accent-rgb), 0.16);
   overflow: hidden;
+  animation: kineticPanelSlideRight 0.32s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
 }
 
 .editorBody {
@@ -1586,6 +1590,7 @@
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
   box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.42);
+  animation: kineticDockRise 0.3s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
 }
 
 .placesRailHead {

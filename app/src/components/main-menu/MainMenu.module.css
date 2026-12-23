@@ -70,6 +70,7 @@
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
+  animation: kineticHudDrop 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .tickerLeft,
@@ -157,6 +158,10 @@
   align-items: stretch;
 }
 
+.bentoTop > *:nth-child(2) {
+  animation: kineticPanelSlideRight 0.32s cubic-bezier(0.16, 1, 0.3, 1) 0.07s both;
+}
+
 .brandCell {
   position: relative;
   overflow: hidden;
@@ -170,6 +175,7 @@
   justify-content: space-between;
   min-height: 270px;
   box-shadow: var(--shadow);
+  animation: kineticPanelSlideLeft 0.32s cubic-bezier(0.16, 1, 0.3, 1) 0.03s both;
 }
 
 .brandSlash {
@@ -476,7 +482,24 @@
   gap: 10px;
   text-align: left;
   color: var(--ink);
+  animation: kineticDockRise 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   transition: all 0.14s ease;
+}
+
+.dockItem:nth-child(1) {
+  animation-delay: 0.09s;
+}
+.dockItem:nth-child(2) {
+  animation-delay: 0.13s;
+}
+.dockItem:nth-child(3) {
+  animation-delay: 0.17s;
+}
+.dockItem:nth-child(4) {
+  animation-delay: 0.21s;
+}
+.dockItem:nth-child(5) {
+  animation-delay: 0.25s;
 }
 
 .dockItem:hover:not(:disabled) {

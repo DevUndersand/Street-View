@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import {
   MINOR_CHARACTER_NAME_MAX,
   MINOR_CHARACTER_SUMMARY_HINT,
@@ -80,7 +81,11 @@ export function CityStep({
 }: CityStepProps) {
   return (
     <>
-      <section className={styles.section} aria-label="City">
+      <section className={`${styles.section} ${styles.bentoCard}`} aria-label="City">
+        <div className={styles.bentoKickerRow} aria-hidden="true">
+          <span className={styles.bentoKicker}>01 // WORLD &amp; TIMELINE</span>
+          <span className={styles.bentoLine} />
+        </div>
         <div className={styles.cityEditGrid}>
           <div className={styles.cityFieldColumn}>
             <div className={styles.field}>
@@ -178,17 +183,27 @@ export function CityStep({
         </div>
       </section>
 
-      <section className={styles.section} aria-labelledby="wizard-places-title">
+      <section
+        className={`${styles.section} ${styles.bentoCard}`}
+        aria-labelledby="wizard-places-title"
+      >
+        <div className={styles.bentoKickerRow} aria-hidden="true">
+          <span className={styles.bentoKicker}>02 // RUN DESTINATIONS</span>
+          <span className={styles.bentoLine} />
+        </div>
         <div className={styles.sectionHead}>
           <h3 id="wizard-places-title" className={styles.sectionTitle}>
             Places for this run
           </h3>
           <button type="button" className={styles.addBtn} onClick={openAddPlace}>
-            + Add places
+            <span className={styles.unskew}>+ Add places</span>
           </button>
         </div>
         <div className={styles.castLayout}>
-          <aside className={`${styles.castListPane} ${styles.placesListPane}`} aria-label="Places list">
+          <aside
+            className={`${styles.castListPane} ${styles.placesListPane}`}
+            aria-label="Places list"
+          >
             {selectedPlaceRecords.length === 0 ? (
               <p className={styles.emptyNote}>
                 {libraryCity.places.length === 0
@@ -266,8 +281,12 @@ export function CityStep({
                 const displayName = run.name.trim() || focusedPlace.name;
                 const iconColor = normalizePlaceColor(run.color);
                 return (
-                  <>
-                    <div className={styles.castDetailHead}>
+                  <div
+                    key={focusedPlace.id}
+                    className={styles.detailAnimate}
+                    style={{ '--item-accent': iconColor } as CSSProperties}
+                  >
+                    <div className={`${styles.castDetailHead} ${styles.spotlightHead}`}>
                       <div className={styles.castDetailIdentity}>
                         <button
                           type="button"
@@ -429,7 +448,11 @@ export function CityStep({
                       {runMinorList.length === 0 ? (
                         <p className={styles.hint}>No minor characters for this place yet.</p>
                       ) : (
-                        <div className={styles.runMinorList} role="list" aria-label="Minor characters">
+                        <div
+                          className={styles.runMinorList}
+                          role="list"
+                          aria-label="Minor characters"
+                        >
                           {runMinorList.map((minor, index) => {
                             const entryErrors = minorErrors[minor.id] ?? {};
                             const labelBase = minor.name.trim() || `Minor character ${index + 1}`;
@@ -610,7 +633,7 @@ export function CityStep({
                         </p>
                       )}
                     </div>
-                  </>
+                  </div>
                 );
               })()
             ) : (

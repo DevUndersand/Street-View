@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import {
   AGE_RANGE,
   BIBLE_LIMITS,
@@ -79,9 +80,20 @@ export function CharactersStep({
   const runAccent = normalizeHex(runBible?.accentColor ?? '') ?? DEFAULT_ACCENT_COLOR;
   const runName = selectedCast ? characterName(selectedCast) : '';
   const runInitial = (runName[0] ?? '?').toUpperCase();
+  const runMetaChips = runBible
+    ? [
+        runBible.age !== null ? `AGE ${runBible.age}` : null,
+        runBible.pronouns.trim() ? runBible.pronouns.trim().toUpperCase() : null,
+        runBible.birthday.trim() ? `BDAY ${runBible.birthday.trim().toUpperCase()}` : null,
+      ].filter((value): value is string => Boolean(value))
+    : [];
 
   return (
-    <div className={styles.castStep}>
+    <div className={`${styles.castStep} ${styles.bentoCard}`}>
+      <div className={styles.bentoKickerRow} aria-hidden="true">
+        <span className={styles.bentoKicker}>01 // RUN CAST ROSTER</span>
+        <span className={styles.bentoLine} />
+      </div>
       <div className={styles.castLayout}>
         <aside className={styles.castListPane} aria-label="Cast list">
           {selectedCharacters.length === 0 ? (
@@ -110,21 +122,36 @@ export function CharactersStep({
 
         <section className={styles.castDetail} aria-label="Character details">
           {selectedCast && runBible ? (
-            <>
-              <header className={styles.castDetailHead}>
+            <div
+              key={selectedCast.id}
+              className={styles.detailAnimate}
+              style={{ '--item-accent': runAccent } as CSSProperties}
+            >
+              <header className={`${styles.castDetailHead} ${styles.spotlightHead}`}>
                 <div className={styles.castDetailIdentity}>
                   <span
                     className={styles.avatar}
                     style={{
                       color: runAccent,
-                      borderColor: withAlpha(runAccent, 0.45),
-                      background: withAlpha(runAccent, 0.14),
+                      borderColor: withAlpha(runAccent, 0.65),
+                      background: withAlpha(runAccent, 0.16),
                     }}
                     aria-hidden="true"
                   >
                     {runInitial}
                   </span>
-                  <h3 className={styles.castDetailName}>{runName}</h3>
+                  <div className={styles.spotlightTitleWrap}>
+                    <h3 className={styles.castDetailName}>{runName}</h3>
+                    {runMetaChips.length > 0 && (
+                      <div className={styles.spotlightChipRow} aria-hidden="true">
+                        {runMetaChips.map((chip) => (
+                          <span key={chip} className={styles.spotlightChip}>
+                            {chip}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <div className={styles.castDetailActions}>
                   {castEdited && (
@@ -310,7 +337,7 @@ export function CharactersStep({
                   </div>
                 </CollapsibleCastGroup>
               </div>
-            </>
+            </div>
           ) : (
             <p className={styles.emptyNote}>
               {characters.length === 0

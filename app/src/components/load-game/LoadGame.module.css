@@ -90,6 +90,7 @@
   background: linear-gradient(180deg, rgba(var(--panel-rgb), 0.92), rgba(var(--bg-rgb), 0.78));
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
+  animation: kineticHudDrop 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .topLeft {
@@ -353,11 +354,14 @@
 
 .itemFeatured {
   grid-column: 1 / -1;
+  animation: kineticCardRise 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .itemStandard {
   min-width: 0;
   display: flex;
+  animation: kineticCardRise 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--card-i, 0) * 45ms);
 }
 
 .itemStandard .card {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { IconPlus } from '@/components/icons';
 import { formatClockShort, formatDayDate, rentDueDate } from '@/components/home/hubFormat';
 import { resolveCityTag } from '@/city/cityTag';
@@ -388,6 +388,7 @@ export function LoadGame() {
                   <li
                     key={save.id}
                     className={isLatest ? styles.itemFeatured : styles.itemStandard}
+                    style={{ '--card-i': Math.min(index, 6) } as CSSProperties}
                   >
                     <article
                       className={`${styles.card} ${isLatest ? styles.cardFeatured : ''}`}

@@ -271,7 +271,7 @@ export function PlaceEditor({
 
         <div className={styles.stagePreviewWrap} aria-hidden="true">
           {stageImage ? (
-            <div className={styles.stagePhotoFrame}>
+            <div key={`${entry.key}-${activeSlot}`} className={styles.stagePhotoFrame}>
               {stageImage.pending ? (
                 <img className={styles.stagePhotoImg} src={stageImage.pending.previewUrl} alt="" />
               ) : stageImage.existing && savedFolderId ? (

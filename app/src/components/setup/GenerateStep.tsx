@@ -85,9 +85,7 @@ export function GenerateStep({
 
   const calendarHomeReady = (task: GenerationTask): boolean => {
     if (task.stage !== 'characters') return true;
-    const characterId = task.id.startsWith('character-')
-      ? task.id.slice('character-'.length)
-      : '';
+    const characterId = task.id.startsWith('character-') ? task.id.slice('character-'.length) : '';
     const homeTaskId = `home-${characterId}`;
     if (
       generationPlan.some((candidate) => candidate.id === homeTaskId) &&
@@ -120,9 +118,7 @@ export function GenerateStep({
 
   const toggleTaskOpen = (taskId: string): void => {
     setOpenTaskIds((previous) =>
-      previous.includes(taskId)
-        ? previous.filter((id) => id !== taskId)
-        : [...previous, taskId],
+      previous.includes(taskId) ? previous.filter((id) => id !== taskId) : [...previous, taskId],
     );
   };
 
@@ -531,38 +527,63 @@ export function GenerateStep({
     );
   };
 
+  const completionPct =
+    generationPlan.length > 0 ? Math.round((completedCount / generationPlan.length) * 100) : 0;
+
   return (
     <section className={styles.section} aria-label="Generate">
-      <div className={styles.generateActions}>
-        <button
-          type="button"
-          className={styles.btnPrimary}
-          onClick={startGeneration}
-          disabled={generateRunning}
-        >
-          Generate All
-        </button>
-      </div>
-      {generation ? (
-        <div className={styles.prefillProgress} role="status">
-          <span className={styles.spinner} aria-hidden="true" />
-          <span>{generation.label}</span>
-          <button
-            type="button"
-            className={styles.btnGhostDanger}
-            onClick={cancelGeneration}
-            aria-label="Cancel generation"
-          >
-            Cancel
-          </button>
+      <div className={`${styles.bentoCard} ${styles.generateHero}`}>
+        <div className={styles.bentoKickerRow} aria-hidden="true">
+          <span className={styles.bentoKicker}>01 // WORLD GENERATION PIPELINE</span>
+          <span className={styles.bentoLine} />
         </div>
-      ) : null}
-      <div className={styles.generatePlan}>
+        <div className={styles.generateHeroRow}>
+          <div className={styles.generateActions}>
+            <button
+              type="button"
+              className={styles.btnPrimary}
+              onClick={startGeneration}
+              disabled={generateRunning}
+            >
+              <span className={styles.unskew}>Generate All</span>
+            </button>
+          </div>
+          <div className={styles.generateHeroStats}>
+            <span className={styles.generatePct} aria-hidden="true">
+              {completionPct}%
+            </span>
+            <span className={styles.generatePlanCount} data-testid="generate-progress">
+              {completedCount} of {generationPlan.length} complete
+            </span>
+          </div>
+        </div>
+        <div className={styles.generateBar} aria-hidden="true">
+          <span
+            className={`${styles.generateBarFill} ${
+              completionPct === 100 ? styles.generateBarDone : ''
+            }`}
+            style={{ width: `${completionPct}%` }}
+          />
+        </div>
+        {generation ? (
+          <div className={styles.prefillProgress} role="status">
+            <span className={styles.spinner} aria-hidden="true" />
+            <span>{generation.label}</span>
+            <button
+              type="button"
+              className={styles.btnGhostDanger}
+              onClick={cancelGeneration}
+              aria-label="Cancel generation"
+            >
+              <span className={styles.unskew}>Cancel</span>
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      <div className={`${styles.generatePlan} ${styles.bentoCard}`}>
         <div className={styles.generatePlanHead}>
           <h3 className={styles.sectionTitle}>Extra details to generate</h3>
-          <span className={styles.generatePlanCount} data-testid="generate-progress">
-            {completedCount} of {generationPlan.length} complete
-          </span>
         </div>
         <ol className={styles.generateTree} aria-label="Generation order">
           {generationGroups.map((group) => {

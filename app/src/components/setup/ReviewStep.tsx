@@ -56,9 +56,7 @@ function formatRelationshipLine(
 
 function isManualRelationship(setting: RelationshipSetting): boolean {
   return (
-    setting.status !== 'Unknown' ||
-    setting.summary.trim() !== '' ||
-    setting.details.trim() !== ''
+    setting.status !== 'Unknown' || setting.summary.trim() !== '' || setting.details.trim() !== ''
   );
 }
 
@@ -126,8 +124,15 @@ export function ReviewStep({
   const safeColor = normalizeHex(draft.protagonist.accentColor) ?? DEFAULT_ACCENT_COLOR;
 
   return (
-    <>
-      <section className={styles.section} aria-labelledby="review-city-title">
+    <div className={styles.reviewBentoGrid}>
+      <section
+        className={`${styles.section} ${styles.bentoCard} ${styles.bentoCardSpan}`}
+        aria-labelledby="review-city-title"
+      >
+        <div className={styles.bentoKickerRow} aria-hidden="true">
+          <span className={styles.bentoKicker}>01 // WORLD DOSSIER</span>
+          <span className={styles.bentoLine} />
+        </div>
         <h3 id="review-city-title" className={styles.sectionTitle}>
           City &amp; home
         </h3>
@@ -193,7 +198,14 @@ export function ReviewStep({
         </dl>
       </section>
 
-      <section className={styles.section} aria-labelledby="review-cast-title">
+      <section
+        className={`${styles.section} ${styles.bentoCard}`}
+        aria-labelledby="review-cast-title"
+      >
+        <div className={styles.bentoKickerRow} aria-hidden="true">
+          <span className={styles.bentoKicker}>02 // ROSTER</span>
+          <span className={styles.bentoLine} />
+        </div>
         <h3 id="review-cast-title" className={styles.sectionTitle}>
           Major cast
         </h3>
@@ -204,7 +216,14 @@ export function ReviewStep({
         </p>
       </section>
 
-      <section className={styles.section} aria-labelledby="review-homes-title">
+      <section
+        className={`${styles.section} ${styles.bentoCard}`}
+        aria-labelledby="review-homes-title"
+      >
+        <div className={styles.bentoKickerRow} aria-hidden="true">
+          <span className={styles.bentoKicker}>03 // RESIDENCES</span>
+          <span className={styles.bentoLine} />
+        </div>
         <h3 id="review-homes-title" className={styles.sectionTitle}>
           Character homes
         </h3>
@@ -236,7 +255,14 @@ export function ReviewStep({
         )}
       </section>
 
-      <section className={styles.section} aria-labelledby="review-summaries-title">
+      <section
+        className={`${styles.section} ${styles.bentoCard} ${styles.bentoCardSpan}`}
+        aria-labelledby="review-summaries-title"
+      >
+        <div className={styles.bentoKickerRow} aria-hidden="true">
+          <span className={styles.bentoKicker}>04 // CAST BRIEFS</span>
+          <span className={styles.bentoLine} />
+        </div>
         <h3 id="review-summaries-title" className={styles.sectionTitle}>
           Cast summaries
         </h3>
@@ -261,7 +287,14 @@ export function ReviewStep({
         )}
       </section>
 
-      <section className={styles.section} aria-labelledby="review-calendar-title">
+      <section
+        className={`${styles.section} ${styles.bentoCard} ${styles.bentoCardSpan}`}
+        aria-labelledby="review-calendar-title"
+      >
+        <div className={styles.bentoKickerRow} aria-hidden="true">
+          <span className={styles.bentoKicker}>05 // SCHEDULES</span>
+          <span className={styles.bentoLine} />
+        </div>
         <h3 id="review-calendar-title" className={styles.sectionTitle}>
           Calendars
         </h3>
@@ -303,9 +336,7 @@ export function ReviewStep({
                             <strong>{entry.title.trim() || 'Untitled event'}</strong>
                             {entry.detail ? `: ${entry.detail}` : ''}
                             {` · ${location}`}
-                            {attendeeNames.length > 0
-                              ? ` · With: ${attendeeNames.join(', ')}`
-                              : ''}
+                            {attendeeNames.length > 0 ? ` · With: ${attendeeNames.join(', ')}` : ''}
                             {entry.kind === 'once' && entry.summary ? ` - ${entry.summary}` : ''}
                           </li>
                         );
@@ -319,7 +350,14 @@ export function ReviewStep({
         )}
       </section>
 
-      <section className={styles.section} aria-labelledby="review-opening-title">
+      <section
+        className={`${styles.section} ${styles.bentoCard} ${styles.bentoCardSpan}`}
+        aria-labelledby="review-opening-title"
+      >
+        <div className={styles.bentoKickerRow} aria-hidden="true">
+          <span className={styles.bentoKicker}>06 // FIRST MORNING SCRIPT</span>
+          <span className={styles.bentoLine} />
+        </div>
         <h3 id="review-opening-title" className={styles.sectionTitle}>
           Opening narration
         </h3>
@@ -338,7 +376,14 @@ export function ReviewStep({
         )}
       </section>
 
-      <section className={styles.section} aria-labelledby="review-protagonist-title">
+      <section
+        className={`${styles.section} ${styles.bentoCard}`}
+        aria-labelledby="review-protagonist-title"
+      >
+        <div className={styles.bentoKickerRow} aria-hidden="true">
+          <span className={styles.bentoKicker}>07 // PROTAGONIST</span>
+          <span className={styles.bentoLine} />
+        </div>
         <h3 id="review-protagonist-title" className={styles.sectionTitle}>
           Protagonist
         </h3>
@@ -385,7 +430,14 @@ export function ReviewStep({
         </dl>
       </section>
 
-      <section className={styles.section} aria-labelledby="review-sheet-title">
+      <section
+        className={`${styles.section} ${styles.bentoCard}`}
+        aria-labelledby="review-sheet-title"
+      >
+        <div className={styles.bentoKickerRow} aria-hidden="true">
+          <span className={styles.bentoKicker}>08 // STATS &amp; LOADOUT</span>
+          <span className={styles.bentoLine} />
+        </div>
         <h3 id="review-sheet-title" className={styles.sectionTitle}>
           Character sheet
         </h3>
@@ -411,7 +463,14 @@ export function ReviewStep({
         </p>
       </section>
 
-      <section className={styles.section} aria-labelledby="review-world-title">
+      <section
+        className={`${styles.section} ${styles.bentoCard}`}
+        aria-labelledby="review-world-title"
+      >
+        <div className={styles.bentoKickerRow} aria-hidden="true">
+          <span className={styles.bentoKicker}>09 // CAMPAIGN VIBE</span>
+          <span className={styles.bentoLine} />
+        </div>
         <h3 id="review-world-title" className={styles.sectionTitle}>
           When, tone &amp; pace
         </h3>
@@ -431,7 +490,14 @@ export function ReviewStep({
         </dl>
       </section>
 
-      <section className={styles.section} aria-labelledby="review-relationships-title">
+      <section
+        className={`${styles.section} ${styles.bentoCard}`}
+        aria-labelledby="review-relationships-title"
+      >
+        <div className={styles.bentoKickerRow} aria-hidden="true">
+          <span className={styles.bentoKicker}>10 // INITIAL BONDS</span>
+          <span className={styles.bentoLine} />
+        </div>
         <h3 id="review-relationships-title" className={styles.sectionTitle}>
           Starting meters &amp; relationships
         </h3>
@@ -464,7 +530,14 @@ export function ReviewStep({
         )}
       </section>
 
-      <section className={styles.section} aria-labelledby="review-title-label">
+      <section
+        className={`${styles.section} ${styles.bentoCard} ${styles.bentoCardSpan} ${styles.reviewLaunchCard}`}
+        aria-labelledby="review-title-label"
+      >
+        <div className={styles.bentoKickerRow} aria-hidden="true">
+          <span className={styles.bentoKickerAction}>FINAL // READY FOR DAY 1</span>
+          <span className={styles.bentoLine} />
+        </div>
         <h3 id="review-title-label" className={styles.sectionTitle}>
           Save title
         </h3>
@@ -510,11 +583,9 @@ export function ReviewStep({
               Use default title
             </button>
           )}
-          <span className={styles.hint}>
-            Default title: {defaultSaveTitle(draft, runCityName)}
-          </span>
+          <span className={styles.hint}>Default title: {defaultSaveTitle(draft, runCityName)}</span>
         </div>
       </section>
-    </>
+    </div>
   );
 }
