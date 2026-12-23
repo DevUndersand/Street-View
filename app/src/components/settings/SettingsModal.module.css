@@ -8,10 +8,11 @@
 
 .header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 20px 24px 14px;
+  padding: 16px 24px 13px;
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.14), rgba(var(--panel-rgb), 0.4));
 }
 
 .heading {
@@ -23,10 +24,12 @@
 
 .title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-weight: 500;
-  font-size: 26px;
-  line-height: 1.15;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 28px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.05;
   color: var(--ink);
 }
 
@@ -34,22 +37,22 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border: 1px solid var(--line);
-  border-radius: 50%;
+  border-radius: 2px;
   color: var(--ink-dim);
-  background: rgba(var(--ink-rgb), 0.03);
+  background: rgba(var(--bg-rgb), 0.55);
   transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
+    background 0.14s ease,
+    color 0.14s ease,
+    border-color 0.14s ease;
 }
 
 .closeButton:hover {
-  border-color: var(--amber-line);
-  background: rgba(var(--accent-rgb), 0.1);
-  color: var(--ink);
+  border-color: var(--secondary);
+  background: var(--secondary);
+  color: var(--on-secondary);
 }
 
 .tabs {
@@ -58,7 +61,7 @@
   padding: 0 16px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  background: rgba(var(--bg-rgb), 0.35);
+  background: rgba(var(--bg-rgb), 0.5);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -72,34 +75,37 @@
   align-items: center;
   gap: 7px;
   flex: none;
-  padding: 11px 13px 10px;
+  padding: 10px 14px 9px;
   margin-bottom: -1px;
-  border-bottom: 2px solid transparent;
+  border-bottom: 3px solid transparent;
   color: var(--ink-dim);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   white-space: nowrap;
   transition:
-    color 0.15s ease,
-    border-color 0.15s ease,
-    background 0.15s ease;
+    color 0.14s ease,
+    border-color 0.14s ease,
+    background 0.14s ease;
 }
 
 .tab:hover {
   color: var(--ink);
-  background: rgba(var(--accent-rgb), 0.05);
+  background: rgba(var(--accent-rgb), 0.08);
 }
 
 .tab:focus-visible {
   outline-offset: -2px;
-  border-radius: 6px 6px 0 0;
+  border-radius: 0;
 }
 
 .tabActive {
-  color: var(--ink);
-  font-weight: 600;
+  color: var(--amber);
+  font-weight: 800;
   border-bottom-color: var(--amber);
+  background: rgba(var(--accent-rgb), 0.1);
 }
 
 /* -------------------------------------------------------------- panels */
@@ -162,20 +168,25 @@
   flex: none;
   height: 36px;
   padding: 0 16px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: rgba(var(--ink-rgb), 0.03);
+  border: 1px solid var(--amber-line);
+  border-radius: var(--radius-sm);
+  background: rgba(var(--bg-rgb), 0.6);
   color: var(--ink);
-  font-size: 12.5px;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
+    border-color 0.14s ease,
+    background 0.14s ease,
+    color 0.14s ease;
 }
 
 .btnOutline:hover {
-  border-color: var(--amber-line);
-  background: rgba(var(--accent-rgb), 0.08);
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--on-accent);
 }
 
 /* -------------------------------------------------------------- footer */
@@ -186,14 +197,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  padding: 14px 24px;
+  padding: 13px 24px;
   border-top: 1px solid var(--line);
-  background: rgba(var(--bg-rgb), 0.55);
+  background: rgba(var(--bg-rgb), 0.62);
 }
 
 .footerHint {
   color: var(--ink-faint);
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
 }
 
 .footerActions {
@@ -205,44 +218,44 @@
 
 .btnGhost,
 .btnPrimary {
-  height: 40px;
+  height: 38px;
   padding: 0 22px;
-  border-radius: 999px;
-  font-size: 13.5px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   transition:
-    transform 0.15s ease,
-    box-shadow 0.2s ease,
-    background 0.2s ease,
-    border-color 0.2s ease;
+    transform 0.14s ease,
+    filter 0.14s ease,
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
 }
 
 .btnGhost {
   border: 1px solid var(--line-strong);
-  background: transparent;
+  background: rgba(var(--bg-rgb), 0.6);
   color: var(--ink-dim);
 }
 
 .btnGhost:hover {
-  border-color: var(--amber-line);
-  background: rgba(var(--accent-rgb), 0.07);
+  border-color: var(--amber);
+  background: var(--amber-soft);
   color: var(--ink);
 }
 
 .btnPrimary {
-  background: linear-gradient(180deg, var(--amber-strong), var(--amber));
-  color: var(--on-accent);
-  box-shadow:
-    0 10px 26px rgba(var(--accent-rgb), 0.26),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  border: 1px solid var(--action-line);
+  background: var(--action);
+  color: var(--on-action);
+  box-shadow: -3px 3px 0 rgba(var(--accent-rgb), 0.22);
 }
 
 .btnPrimary:hover {
   transform: translateY(-1px);
-  box-shadow:
-    0 14px 32px rgba(var(--accent-rgb), 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  filter: brightness(1.07);
 }
 
 .btnPrimary:active {

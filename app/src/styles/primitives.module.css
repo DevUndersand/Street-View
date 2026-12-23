@@ -40,13 +40,16 @@
   padding: 9px 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  font-size: 13.5px;
-  font-weight: 500;
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.15;
   transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease,
-    color 0.16s ease,
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
     transform 0.12s ease;
 }
 
@@ -56,67 +59,68 @@
 
 .btnPrimary {
   composes: btn;
-  background: var(--amber);
-  border-color: var(--amber);
-  color: var(--on-accent);
-  font-weight: 600;
+  background: var(--action);
+  border-color: var(--action-line);
+  color: var(--on-action);
+  font-weight: 800;
 }
 
 .btnPrimary:hover:not(:disabled) {
-  background: var(--amber-strong);
-  border-color: var(--amber-strong);
+  filter: brightness(1.07);
+  transform: translateY(-1px);
 }
 
 .btnGhost {
   composes: btn;
-  background: rgba(var(--ink-rgb), 0.04);
+  background: rgba(var(--bg-rgb), 0.6);
   color: var(--ink);
 }
 
 .btnGhost:hover:not(:disabled) {
-  border-color: var(--line-strong);
-  background: rgba(var(--ink-rgb), 0.09);
+  border-color: var(--amber);
+  background: var(--amber-soft);
 }
 
 .btnOutline {
   composes: btn;
   background: var(--amber-soft);
-  border-color: var(--amber-line);
-  color: var(--amber-strong);
+  border-color: var(--amber);
+  color: var(--ink);
 }
 
 .btnOutline:hover:not(:disabled) {
-  border-color: var(--amber);
-  background: rgba(var(--accent-rgb), 0.2);
+  background: var(--amber);
+  color: var(--on-accent);
 }
 
 .btnDanger {
   composes: btn;
-  background: var(--red-soft);
-  border-color: var(--red-line);
-  color: var(--red);
+  background: rgba(var(--secondary-rgb), 0.14);
+  border-color: var(--secondary-line);
+  color: var(--secondary);
 }
 
 .btnDanger:hover:not(:disabled) {
-  border-color: var(--red);
-  background: rgba(var(--red-rgb), 0.18);
+  border-color: var(--secondary);
+  background: var(--secondary);
+  color: var(--on-secondary);
 }
 
 .btnDangerSolid {
   composes: btn;
-  background: var(--red);
-  border-color: var(--red);
-  color: var(--bg);
-  font-weight: 600;
+  background: var(--secondary);
+  border-color: var(--secondary);
+  color: var(--on-secondary);
+  font-weight: 800;
 }
 
 .btnDangerSolid:hover:not(:disabled) {
-  opacity: 0.9;
+  filter: brightness(1.07);
 }
 
 .btnSmall {
   padding: 6px 12px;
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 
 /* Form controls */
@@ -190,15 +194,19 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px 24px 14px;
+  padding: 16px 24px 13px;
   border-bottom: 1px solid var(--line);
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.14), rgba(var(--panel-rgb), 0.4));
 }
 
 .dialogTitle {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 20px;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.05;
   color: var(--ink);
 }
 
@@ -207,16 +215,20 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: rgba(var(--bg-rgb), 0.55);
   color: var(--ink-dim);
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
 }
 
 .dialogClose:hover {
-  background: rgba(var(--ink-rgb), 0.08);
-  color: var(--ink);
+  background: var(--secondary);
+  border-color: var(--secondary);
+  color: var(--on-secondary);
 }
 
 .dialogFooter {
@@ -224,6 +236,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 14px 24px 18px;
+  padding: 13px 24px 16px;
   border-top: 1px solid var(--line);
+  background: rgba(var(--bg-rgb), 0.52);
 }

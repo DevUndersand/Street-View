@@ -33,12 +33,12 @@
   flex: none;
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   border: 1px solid rgba(var(--ink-rgb), 0.32);
   box-shadow: inset 0 0 0 2px rgba(var(--bg-rgb), 0.55);
   overflow: hidden;
   cursor: pointer;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.14s ease;
 }
 
 .swatch:hover {
@@ -67,13 +67,13 @@
   height: 38px;
   padding: 0 10px;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: rgba(var(--bg-rgb), 0.55);
+  border-radius: var(--radius-sm);
+  background: rgba(var(--bg-rgb), 0.62);
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: 12.5px;
   letter-spacing: 0.02em;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.14s ease;
 }
 
 .hex:hover {

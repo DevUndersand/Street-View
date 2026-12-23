@@ -18,9 +18,12 @@
   max-height: calc(100dvh - 48px);
   overflow: hidden;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, rgba(var(--panel-rgb), 0.98), var(--bg) 72%);
-  box-shadow: var(--shadow);
+  border-top: 3px solid var(--amber);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, rgba(var(--panel-rgb), 0.98), var(--bg) 78%);
+  box-shadow:
+    var(--shadow),
+    -5px 5px 0 rgba(var(--accent-rgb), 0.18);
   color: var(--ink);
   outline: none;
   animation: dialogIn 0.18s ease;
