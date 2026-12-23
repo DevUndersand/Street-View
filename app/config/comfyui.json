@@ -1,0 +1,78 @@
+{
+  "baseUrl": "http://127.0.0.1:8188",
+  "portable": {
+    "url": "https://github.com/Comfy-Org/ComfyUI/releases/latest/download/ComfyUI_windows_portable_nvidia.7z",
+    "installDir": "Data/ComfyUI",
+    "launchers": ["run_nvidia_gpu.bat", "run_cpu.bat"]
+  },
+  "models": [
+    {
+      "id": "nova-anime-xl",
+      "label": "Nova Anime XL (IL v19.0)",
+      "directory": "checkpoints",
+      "filename": "novaAnimeXL_ilV190.safetensors",
+      "sourceUrl": "https://civitai.com/models/376130/nova-anime-xl",
+      "note": "Download Nova Anime XL IL v19.0 (NovaAnimeILV190.safetensors) and save it with this filename."
+    },
+    {
+      "id": "usnr-style-lora",
+      "label": "USNR Style LoRA (v1.0)",
+      "directory": "loras",
+      "filename": "haiz_ai_illu.safetensors",
+      "sourceUrl": "https://civitai.com/models/176554/usnr-style",
+      "note": "Download USNR_STYLE_ILL_V1.0 and save it as haiz_ai_illu.safetensors."
+    },
+    {
+      "id": "illustrious-openpose",
+      "label": "Illustrious-XL ControlNet Openpose",
+      "directory": "controlnet",
+      "filename": "illustriousOpenpose.safetensors",
+      "sourceUrl": "https://civitai.com/models/1359846/illustrious-xl-controlnet-openpose",
+      "note": "Download the Illustrious-XL Openpose ControlNet and save it with this filename."
+    },
+    {
+      "id": "real-esrgan-anime",
+      "label": "Real-ESRGAN x4plus anime 6B upscaler",
+      "directory": "upscale_models",
+      "filename": "RealESRGAN_x4plus_anime_6B.pth",
+      "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.2.4/RealESRGAN_x4plus_anime_6B.pth"
+    },
+    {
+      "id": "hand-yolov9c",
+      "label": "Hand detector (hand_yolov9c.pt)",
+      "directory": "ultralytics/bbox",
+      "filename": "hand_yolov9c.pt",
+      "url": "https://huggingface.co/Bingsu/adetailer/resolve/main/hand_yolov9c.pt"
+    },
+    {
+      "id": "face-seg-640",
+      "label": "Face segmenter (Anzhc Face seg 640 v2 y8n)",
+      "directory": "ultralytics/segm",
+      "filename": "Anzhc%20Face%20seg%20640%20v2%20y8n.pt",
+      "url": "https://huggingface.co/Anzhc/Anzhcs_YOLOs/resolve/main/Anzhc%20Face%20seg%20640%20v2%20y8n.pt"
+    },
+    {
+      "id": "birefnet",
+      "label": "BiRefNet background removal",
+      "directory": "background_removal",
+      "filename": "birefnet.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/BiRefNet/resolve/main/background_removal/birefnet.safetensors"
+    }
+  ],
+  "customNodes": [
+    {
+      "id": "impact-pack",
+      "label": "ComfyUI Impact Pack",
+      "folder": "ComfyUI-Impact-Pack",
+      "repo": "https://github.com/ltdrdata/ComfyUI-Impact-Pack.git",
+      "sourceUrl": "https://github.com/ltdrdata/ComfyUI-Impact-Pack"
+    },
+    {
+      "id": "impact-subpack",
+      "label": "ComfyUI Impact Subpack",
+      "folder": "ComfyUI-Impact-Subpack",
+      "repo": "https://github.com/ltdrdata/ComfyUI-Impact-Subpack.git",
+      "sourceUrl": "https://github.com/ltdrdata/ComfyUI-Impact-Subpack"
+    }
+  ]
+}

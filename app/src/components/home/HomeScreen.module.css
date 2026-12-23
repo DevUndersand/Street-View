@@ -1351,6 +1351,52 @@
   overflow-wrap: anywhere;
 }
 
+.contactOutfits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.contactOutfitBtn {
+  appearance: none;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: rgba(var(--bg-rgb), 0.65);
+  color: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color 0.12s ease,
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.contactOutfitBtn:hover:not(:disabled) {
+  border-color: var(--secondary);
+  color: var(--ink);
+}
+
+.contactOutfitBtnActive {
+  border-color: var(--secondary);
+  background: var(--secondary);
+  color: var(--on-secondary);
+}
+
+.contactOutfitBtn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.contactOutfitBtn:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
 .contactMessageLink {
   display: inline-block;
   margin-top: 3px;

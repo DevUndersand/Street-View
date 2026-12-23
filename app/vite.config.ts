@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 import { characterFoldersPlugin } from './vite-plugin-character-folders';
 import { cityDataPlugin } from './vite-plugin-city-data';
+import { comfyUiPlugin } from './vite-plugin-comfyui';
 import { debugLogPlugin } from './vite-plugin-debug-log';
 import { saveFoldersPlugin } from './vite-plugin-save-folders';
 
@@ -16,6 +17,7 @@ export default defineConfig({
     cityDataPlugin(),
     saveFoldersPlugin(),
     debugLogPlugin(),
+    comfyUiPlugin(),
   ],
   resolve: {
     alias: {

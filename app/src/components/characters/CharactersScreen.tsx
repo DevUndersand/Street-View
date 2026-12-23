@@ -8,17 +8,26 @@ import {
 } from '@/characters/characterRepo';
 import {
   BIBLE_LIMITS,
+  DEFAULT_OUTFIT_ID,
+  MOOD_IDS,
+  OUTFIT_NAME_MAX,
+  characterOutfits,
   cloneBible,
+  createDefaultOutfit,
   createEmptyBible,
   hasErrors,
   isValidCharacterId,
   normalizeBible,
+  normalizeOutfits,
   normalizeRenderHeight,
   slugifyCharacterId,
+  slugifyOutfitId,
   validateBible,
   type CharacterBible,
+  type CharacterOutfit,
   type CharacterRecord,
   type CharacterRenderHeight,
+  type MoodId,
 } from '@/characters/bible';
 import { requestErrorMessage } from '@/ai/modelRequest';
 import { requestBible } from '@/characters/bibleRequest';
@@ -42,7 +51,14 @@ import { normalizeHex } from '@/ui/theme';
 import { AddCharacterDialog, type CardImportJob } from './AddCharacterDialog';
 import { CharacterAvatar } from './CharacterImages';
 import { CharacterEditor } from './CharacterEditor';
-import type { DraftImage, EditorEntry, ImageSlot, PendingImageData } from './types';
+import type {
+  DraftImage,
+  EditorEntry,
+  ImageSlot,
+  PendingImageData,
+  SpriteGenerationJob,
+  SpriteGenerationRequest,
+} from './types';
 import styles from './CharactersScreen.module.css';
 
 type Notice = {
@@ -65,10 +81,15 @@ function entryFromRecord(record: CharacterRecord): EditorEntry {
     isNew: false,
     saved: record,
     draft: cloneBible(record.bible),
+    appearanceTags: record.appearanceTags ?? '',
+    spriteSeed: record.spriteSeed ?? null,
+    spritePoseId: record.spritePoseId ?? null,
+    outfits: characterOutfits(record),
     images: record.images.map((image) => ({
       key: image.id,
       kind: image.kind,
       ...(image.mood ? { mood: image.mood } : {}),
+      ...(image.outfitId ? { outfitId: image.outfitId } : {}),
       name: image.name,
       existing: image,
     })),
@@ -110,6 +131,12 @@ function isEntryDirty(entry: EditorEntry): boolean {
   if (savedHeight.scale !== workingHeight.scale || savedHeight.offset !== workingHeight.offset) {
     return true;
   }
+  if (entry.appearanceTags !== (entry.saved.appearanceTags ?? '')) return true;
+  if (entry.spriteSeed !== (entry.saved.spriteSeed ?? null)) return true;
+  if (entry.spritePoseId !== (entry.saved.spritePoseId ?? null)) return true;
+  if (JSON.stringify(entry.outfits) !== JSON.stringify(characterOutfits(entry.saved))) {
+    return true;
+  }
   const savedImages = entry.saved.images;
   if (entry.images.length !== savedImages.length) return true;
   return entry.images.some((image) => {
@@ -119,6 +146,7 @@ function isEntryDirty(entry: EditorEntry): boolean {
       !savedImage ||
       savedImage.kind !== image.kind ||
       savedImage.mood !== image.mood ||
+      (savedImage.outfitId ?? undefined) !== (image.outfitId ?? undefined) ||
       savedImage.file !== image.existing.file
     );
   });
@@ -151,26 +179,41 @@ export function CharactersScreen() {
   const [archiving, setArchiving] = useState(false);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [jobs, setJobs] = useState<BackgroundJob[]>([]);
+  const [spriteJobs, setSpriteJobs] = useState<SpriteGenerationJob[]>([]);
 
   const entriesRef = useRef(entries);
   entriesRef.current = entries;
+  const spriteJobsRef = useRef<SpriteGenerationJob[]>([]);
+  const screenAliveRef = useRef(true);
   const newCounter = useRef(0);
   const pendingCounter = useRef(0);
   const previewUrls = useRef<Set<string>>(new Set());
   const jobCounter = useRef(0);
+  const spriteJobCounter = useRef(0);
   const jobControllers = useRef<Map<string, AbortController>>(new Map());
   const jobCancels = useRef<Map<string, () => void>>(new Map());
 
+  const updateSpriteJobs = (
+    updater: (previous: SpriteGenerationJob[]) => SpriteGenerationJob[],
+  ): void => {
+    const next = updater(spriteJobsRef.current);
+    spriteJobsRef.current = next;
+    setSpriteJobs(next);
+  };
+
   // Cancel background model requests and revoke any pending preview URLs on leaving.
-  useEffect(
-    () => () => {
-      for (const controller of jobControllers.current.values()) controller.abort();
-      jobControllers.current.clear();
-      for (const url of previewUrls.current) URL.revokeObjectURL(url);
-      previewUrls.current.clear();
-    },
-    [],
-  );
+  useEffect(() => {
+    screenAliveRef.current = true;
+    const controllers = jobControllers.current;
+    const urls = previewUrls.current;
+    return () => {
+      screenAliveRef.current = false;
+      for (const controller of controllers.values()) controller.abort();
+      controllers.clear();
+      for (const url of urls) URL.revokeObjectURL(url);
+      urls.clear();
+    };
+  }, []);
 
   // Load the library from the character folders once per visit.
   useEffect(() => {
@@ -240,7 +283,7 @@ export function CharactersScreen() {
     return {
       key: `pending_${pendingCounter.current}`,
       kind: slot.kind,
-      ...(slot.kind === 'mood' ? { mood: slot.mood } : {}),
+      ...(slot.kind === 'mood' ? { mood: slot.mood, outfitId: slot.outfitId } : {}),
       name: file.name || 'image',
       pending: data,
     };
@@ -291,6 +334,10 @@ export function CharactersScreen() {
       isNew: true,
       saved: null,
       draft: cloneBible(initialBible),
+      appearanceTags: '',
+      spriteSeed: null,
+      spritePoseId: null,
+      outfits: [createDefaultOutfit()],
       images,
       renderHeight: normalizeRenderHeight(undefined),
       showErrors: false,
@@ -369,8 +416,8 @@ export function CharactersScreen() {
     }[] = job.portrait
       ? [
           {
-            // A card image becomes the character's neutral mood sprite.
-            slot: { kind: 'mood', mood: 'neutral' },
+            // A card image becomes the character's default neutral mood sprite.
+            slot: { kind: 'mood', mood: 'neutral', outfitId: 'default' },
             name: job.portrait.name,
             mime: job.portrait.mime,
             bytes: job.portrait.bytes,
@@ -437,7 +484,7 @@ export function CharactersScreen() {
     }
   };
 
-  /** Set (or replace) the image for one slot: a mood sprite or the home background. */
+  /** Set (or replace) the image for one slot: an outfit mood sprite or the home background. */
   const addImages = (key: string, files: File[], slot: ImageSlot) => {
     const accepted = files.filter(isImageFile).slice(0, 1);
     if (accepted.length === 0) {
@@ -448,7 +495,9 @@ export function CharactersScreen() {
       return;
     }
     const inSlot = (image: DraftImage): boolean =>
-      image.kind === slot.kind && (slot.kind !== 'mood' || image.mood === slot.mood);
+      image.kind === slot.kind &&
+      (slot.kind !== 'mood' ||
+        (image.mood === slot.mood && (image.outfitId ?? DEFAULT_OUTFIT_ID) === slot.outfitId));
     const target = entriesRef.current.find((entry) => entry.key === key);
     const previous = target?.images.find(inSlot);
     if (previous?.pending) revokePreviewUrl(previous.pending.previewUrl);
@@ -498,6 +547,107 @@ export function CharactersScreen() {
     setNotice(null);
   };
 
+  const changeAppearanceTags = (key: string, appearanceTags: string) => {
+    setEntries((previous) =>
+      previous.map((entry) => (entry.key === key ? { ...entry, appearanceTags } : entry)),
+    );
+    setNotice(null);
+  };
+
+  const changeSpriteSeed = (key: string, spriteSeed: number | null) => {
+    setEntries((previous) =>
+      previous.map((entry) => (entry.key === key ? { ...entry, spriteSeed } : entry)),
+    );
+    setNotice(null);
+  };
+
+  const changeSpritePoseId = (key: string, spritePoseId: string | null) => {
+    setEntries((previous) =>
+      previous.map((entry) => (entry.key === key ? { ...entry, spritePoseId } : entry)),
+    );
+    setNotice(null);
+  };
+
+  const changeOutfitField = (
+    key: string,
+    outfitId: string,
+    patch: Partial<Pick<CharacterOutfit, 'description' | 'tags'>>,
+  ) => {
+    setEntries((previous) =>
+      previous.map((entry) =>
+        entry.key === key
+          ? {
+              ...entry,
+              outfits: entry.outfits.map((outfit) =>
+                outfit.id === outfitId ? { ...outfit, ...patch } : outfit,
+              ),
+            }
+          : entry,
+      ),
+    );
+    setNotice(null);
+  };
+
+  const addOutfit = (key: string): string | null => {
+    const entry = entriesRef.current.find((item) => item.key === key);
+    if (!entry) return null;
+    const taken = new Set(entry.outfits.map((outfit) => outfit.id));
+    let n = entry.outfits.length + 1;
+    while (taken.has(slugifyOutfitId(`Outfit ${n}`, taken))) n += 1;
+    const baseName = `Outfit ${n}`;
+    const id = slugifyOutfitId(baseName, taken);
+    const outfit: CharacterOutfit = { id, name: baseName.slice(0, OUTFIT_NAME_MAX) };
+    setEntries((previous) =>
+      previous.map((item) =>
+        item.key === key ? { ...item, outfits: [...item.outfits, outfit] } : item,
+      ),
+    );
+    setNotice(null);
+    return id;
+  };
+
+  const renameOutfit = (key: string, outfitId: string, name: string) => {
+    setEntries((previous) =>
+      previous.map((entry) =>
+        entry.key === key
+          ? {
+              ...entry,
+              outfits: entry.outfits.map((outfit) =>
+                outfit.id === outfitId
+                  ? { ...outfit, name: name.slice(0, OUTFIT_NAME_MAX) }
+                  : outfit,
+              ),
+            }
+          : entry,
+      ),
+    );
+    setNotice(null);
+  };
+
+  const removeOutfit = (key: string, outfitId: string) => {
+    const entry = entriesRef.current.find((item) => item.key === key);
+    if (!entry || entry.outfits.length <= 1) return;
+    const removedImages = entry.images.filter(
+      (image) => image.kind === 'mood' && (image.outfitId ?? DEFAULT_OUTFIT_ID) === outfitId,
+    );
+    revokePendingImages(removedImages);
+    setEntries((previous) =>
+      previous.map((item) =>
+        item.key === key
+          ? {
+              ...item,
+              outfits: item.outfits.filter((outfit) => outfit.id !== outfitId),
+              images: item.images.filter(
+                (image) =>
+                  !(image.kind === 'mood' && (image.outfitId ?? DEFAULT_OUTFIT_ID) === outfitId),
+              ),
+            }
+          : item,
+      ),
+    );
+    setNotice(null);
+  };
+
   const changeDraftId = (key: string, draftId: string) => {
     setEntries((previous) =>
       previous.map((entry) => (entry.key === key ? { ...entry, draftId } : entry)),
@@ -505,9 +655,9 @@ export function CharactersScreen() {
     setNotice(null);
   };
 
-  const saveEntry = async (key: string): Promise<boolean> => {
-    const entry = entriesRef.current.find((item) => item.key === key);
-    if (!entry) return false;
+  const saveEntry = async (key: string, override?: EditorEntry): Promise<string | null> => {
+    const entry = override ?? entriesRef.current.find((item) => item.key === key);
+    if (!entry) return null;
 
     const errors = validateBible(entry.draft);
     const idProblem = draftIdError(entry, entriesRef.current);
@@ -517,7 +667,7 @@ export function CharactersScreen() {
       );
       setSelectedKey(key);
       setNotice({ kind: 'error', text: 'Fix the highlighted fields before saving.' });
-      return false;
+      return null;
     }
 
     setSavingKey(key);
@@ -543,6 +693,7 @@ export function CharactersScreen() {
         .map((image) => ({
           kind: image.kind,
           ...(image.kind === 'mood' && image.mood ? { mood: image.mood } : {}),
+          ...(image.kind === 'mood' && image.outfitId ? { outfitId: image.outfitId } : {}),
           name: image.pending!.name,
           mime: image.pending!.mime,
           blob: image.pending!.blob,
@@ -551,6 +702,10 @@ export function CharactersScreen() {
       const saved = await saveCharacterToFolder(fs, {
         id,
         bible,
+        appearanceTags: entry.appearanceTags,
+        ...(entry.spriteSeed !== null ? { spriteSeed: entry.spriteSeed } : {}),
+        ...(entry.spritePoseId !== null ? { spritePoseId: entry.spritePoseId } : {}),
+        outfits: normalizeOutfits(entry.outfits),
         keptImages,
         pendingImages,
         renderHeight: entry.renderHeight,
@@ -569,10 +724,15 @@ export function CharactersScreen() {
         isNew: false,
         saved,
         draft: cloneBible(saved.bible),
+        appearanceTags: saved.appearanceTags ?? '',
+        spriteSeed: saved.spriteSeed ?? null,
+        spritePoseId: saved.spritePoseId ?? null,
+        outfits: characterOutfits(saved),
         images: saved.images.map((image) => ({
           key: image.id,
           kind: image.kind,
           ...(image.mood ? { mood: image.mood } : {}),
+          ...(image.outfitId ? { outfitId: image.outfitId } : {}),
           name: image.name,
           existing: image,
         })),
@@ -583,21 +743,154 @@ export function CharactersScreen() {
         sortEntries(previous.map((item) => (item.key === key ? savedEntry : item))),
       );
       setSelectedKey((previous) => (previous === key ? id : previous));
+      updateSpriteJobs((previous) =>
+        previous.map((job) => (job.entryKey === key ? { ...job, entryKey: id } : job)),
+      );
       useCharacters.getState().upsert(saved);
       setNotice({
         kind: 'ok',
         text: `${entry.draft.name.trim() || 'Untitled character'} Saved`,
       });
-      return true;
+      return id;
     } catch (caught) {
       setNotice({
         kind: 'error',
         text: `Could not save the character: ${caught instanceof Error ? caught.message : String(caught)}`,
       });
-      return false;
+      return null;
     } finally {
       setSavingKey(null);
     }
+  };
+
+  const applyGeneratedSprites = async (
+    key: string,
+    outfitId: string,
+    sprites: { mood: MoodId; file: File }[],
+    seed: number,
+    poseId: string,
+    fallbackKey?: string,
+  ): Promise<string | null> => {
+    const entry =
+      entriesRef.current.find((item) => item.key === key) ??
+      (fallbackKey ? entriesRef.current.find((item) => item.key === fallbackKey) : undefined);
+    if (!entry || sprites.length === 0) return null;
+    const entryKey = entry.key;
+    const generated = sprites.map(({ mood, file }) =>
+      makePendingImage(file, { kind: 'mood', mood, outfitId }),
+    );
+    const generatedMoods = new Set(sprites.map((sprite) => sprite.mood));
+    const replaced = entry.images.filter(
+      (image) =>
+        image.kind === 'mood' &&
+        (image.outfitId ?? DEFAULT_OUTFIT_ID) === outfitId &&
+        image.mood !== undefined &&
+        generatedMoods.has(image.mood),
+    );
+    for (const image of replaced) {
+      if (image.pending) revokePreviewUrl(image.pending.previewUrl);
+    }
+    const replacedKeys = new Set(replaced.map((image) => image.key));
+    const nextEntry: EditorEntry = {
+      ...entry,
+      spriteSeed: seed,
+      spritePoseId: poseId,
+      images: [...entry.images.filter((image) => !replacedKeys.has(image.key)), ...generated],
+    };
+    setEntries((previous) => previous.map((item) => (item.key === entryKey ? nextEntry : item)));
+    const errors = validateBible(nextEntry.draft);
+    const idProblem = draftIdError(nextEntry, entriesRef.current);
+    if (hasErrors(errors) || idProblem) {
+      setNotice({
+        kind: 'ok',
+        text: 'Generated sprites were added to the draft. Fill required fields, then Save character.',
+      });
+      return entryKey;
+    }
+    return (await saveEntry(entryKey, nextEntry)) ?? entryKey;
+  };
+
+  const startSpriteGeneration = (key: string, request: SpriteGenerationRequest): void => {
+    const entry = entriesRef.current.find((item) => item.key === key);
+    if (!entry) return;
+    spriteJobCounter.current += 1;
+    const jobId = `sprites_${spriteJobCounter.current}`;
+    const characterName = entry.draft.name.trim() || 'Character';
+    const job: SpriteGenerationJob = {
+      id: jobId,
+      entryKey: key,
+      characterName,
+      outfitId: request.outfitId,
+      outfitName: request.outfitName,
+      poseId: request.poseId,
+      status: 'running',
+      seed: request.seed,
+      error: null,
+    };
+    updateSpriteJobs((previous) => [...previous.slice(-19), job]);
+    void (async () => {
+      try {
+        const result = await platform.comfyui.generateSprites({
+          baseUrl: request.baseUrl,
+          characterId: request.characterId,
+          appearanceTags: request.appearanceTags.trim(),
+          outfitId: request.outfitId,
+          outfitName: request.outfitName,
+          outfitTags: request.outfitTags.trim(),
+          poseId: request.poseId,
+          ...(request.seed !== null ? { seed: request.seed } : {}),
+        });
+        if (!screenAliveRef.current) return;
+        const files: { mood: MoodId; file: File }[] = [];
+        for (const mood of MOOD_IDS) {
+          const blob = result.sprites[mood];
+          if (!blob) continue;
+          files.push({
+            mood,
+            file: new File([blob], `${request.outfitId}-${mood}.png`, {
+              type: blob.type || 'image/png',
+            }),
+          });
+        }
+        if (files.length === 0) throw new Error('ComfyUI did not return any sprite images.');
+        // Track the character's current key: saving or renaming it while the job
+        // runs re-keys the entry, and the sprites must still land on that entry.
+        const currentKey = spriteJobsRef.current.find((item) => item.id === jobId)?.entryKey ?? key;
+        const finalKey = await applyGeneratedSprites(
+          currentKey,
+          request.outfitId,
+          files,
+          result.seed,
+          request.poseId,
+          key,
+        );
+        if (!screenAliveRef.current) return;
+        if (!finalKey) throw new Error('The character was removed before generation finished.');
+        updateSpriteJobs((previous) =>
+          previous.map((item) =>
+            item.id === jobId
+              ? { ...item, entryKey: finalKey, status: 'done', seed: result.seed, error: null }
+              : item,
+          ),
+        );
+        setNotice({
+          kind: 'ok',
+          text: `Generated ${files.length} sprites for ${characterName} — ${request.outfitName}.`,
+        });
+      } catch (caught) {
+        if (!screenAliveRef.current) return;
+        const message = caught instanceof Error ? caught.message : String(caught);
+        updateSpriteJobs((previous) =>
+          previous.map((item) =>
+            item.id === jobId ? { ...item, status: 'error', error: message } : item,
+          ),
+        );
+        setNotice({
+          kind: 'error',
+          text: `Sprite generation failed for ${characterName}: ${message}`,
+        });
+      }
+    })();
   };
 
   const saveAll = async () => {
@@ -683,6 +976,7 @@ export function CharactersScreen() {
           key: `pending_${pendingCounter.current}`,
           kind: image.kind,
           ...(image.mood ? { mood: image.mood } : {}),
+          ...(image.outfitId ? { outfitId: image.outfitId } : {}),
           name,
           pending: { blob, name, mime, previewUrl },
         });
@@ -696,6 +990,10 @@ export function CharactersScreen() {
         isNew: true,
         saved: null,
         draft,
+        appearanceTags: source.appearanceTags,
+        spriteSeed: source.spriteSeed,
+        spritePoseId: source.spritePoseId,
+        outfits: normalizeOutfits(source.outfits),
         images: copiedImages,
         renderHeight: normalizeRenderHeight(source.renderHeight),
         showErrors: false,
@@ -864,9 +1162,14 @@ export function CharactersScreen() {
     }
   };
 
+  const runningSpriteJobs = spriteJobs.filter((job) => job.status === 'running');
+
   const goBack = () => {
-    if (entriesRef.current.some(isEntryDirty) || jobs.length > 0) setDialog({ type: 'leave' });
-    else setScreen('mainMenu');
+    if (entriesRef.current.some(isEntryDirty) || jobs.length > 0 || runningSpriteJobs.length > 0) {
+      setDialog({ type: 'leave' });
+    } else {
+      setScreen('mainMenu');
+    }
   };
 
   const dialogTarget =
@@ -964,7 +1267,7 @@ export function CharactersScreen() {
         </div>
       )}
 
-      {jobs.length > 0 && (
+      {(jobs.length > 0 || runningSpriteJobs.length > 0) && (
         <div className={styles.jobs} role="status" aria-live="polite" aria-label="Background work">
           {jobs.map((job) => (
             <div key={job.id} className={styles.job}>
@@ -973,6 +1276,14 @@ export function CharactersScreen() {
               <button type="button" className={styles.jobCancel} onClick={() => cancelJob(job.id)}>
                 Cancel
               </button>
+            </div>
+          ))}
+          {runningSpriteJobs.map((job) => (
+            <div key={job.id} className={styles.job}>
+              <span className={styles.jobSpinner} aria-hidden="true" />
+              <span className={styles.jobLabel}>
+                Generating sprites for {job.characterName} — {job.outfitName}…
+              </span>
             </div>
           ))}
         </div>
@@ -989,8 +1300,22 @@ export function CharactersScreen() {
               saving={savingKey === selected.key}
               duplicating={duplicating}
               onChangeBible={(updater) => changeBible(selected.key, updater)}
+              onChangeAppearanceTags={(value) => changeAppearanceTags(selected.key, value)}
+              onChangeSpriteSeed={(seed) => changeSpriteSeed(selected.key, seed)}
+              onChangeSpritePoseId={(poseId) => changeSpritePoseId(selected.key, poseId)}
               onAddImages={(files, slot) => addImages(selected.key, files, slot)}
               onRemoveImage={(imageKey) => removeImage(selected.key, imageKey)}
+              onAddOutfit={() => addOutfit(selected.key)}
+              onRenameOutfit={(outfitId, name) => renameOutfit(selected.key, outfitId, name)}
+              onRemoveOutfit={(outfitId) => removeOutfit(selected.key, outfitId)}
+              onChangeOutfitDescription={(outfitId, value) =>
+                changeOutfitField(selected.key, outfitId, { description: value })
+              }
+              onChangeOutfitTags={(outfitId, value) =>
+                changeOutfitField(selected.key, outfitId, { tags: value })
+              }
+              spriteJobs={spriteJobs.filter((job) => job.entryKey === selected.key)}
+              onStartSpriteGeneration={(request) => startSpriteGeneration(selected.key, request)}
               onChangeRenderHeight={(next) => changeRenderHeight(selected.key, next)}
               onSave={() => void saveEntry(selected.key)}
               onDuplicate={() => void duplicateSelected()}
@@ -1192,9 +1517,12 @@ export function CharactersScreen() {
                 be discarded if you go back to the Main Menu now.
               </>
             )}
-            {dirtyCount > 0 && jobs.length > 0 && ' '}
+            {dirtyCount > 0 && (jobs.length > 0 || runningSpriteJobs.length > 0) && ' '}
             {jobs.length > 0 &&
               `${jobs.length === 1 ? 'A background request is' : `${jobs.length} background requests are`} still running and will be cancelled if you leave.`}
+            {jobs.length > 0 && runningSpriteJobs.length > 0 && ' '}
+            {runningSpriteJobs.length > 0 &&
+              `${runningSpriteJobs.length === 1 ? 'A sprite generation job is' : `${runningSpriteJobs.length} sprite generation jobs are`} still running and will be lost if you leave.`}
           </p>
         </Modal>
       )}

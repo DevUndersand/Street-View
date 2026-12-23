@@ -1,5 +1,9 @@
 import { useState } from 'react';
+import { resolveOutfitId } from '@/characters/bible';
+import { castOutfitId, withCastOutfit } from '@/characters/outfitState';
+import { useCharacterOutfits } from '@/components/characters/useCharacterOutfits';
 import { resolveCityTag } from '@/city/cityTag';
+import type { GameSave } from '@/repositories/saveRepo';
 import type { SnapshotCastMember } from '@/wizard/setup';
 import { initialsOf } from '../hubFormat';
 import styles from '../HomeScreen.module.css';
@@ -8,15 +12,19 @@ import { avatarStyle, type AppProps } from './appShared';
 function ContactProfilePage({
   id,
   member,
+  save,
   cityName,
   onBack,
   onMessage,
+  onSave,
 }: {
   id: string;
   member: SnapshotCastMember;
+  save: GameSave;
   cityName: string;
   onBack: () => void;
   onMessage?: () => void;
+  onSave?: (next: GameSave) => Promise<void>;
 }) {
   const name = resolveCityTag(member.name.trim() || id, cityName);
   const pronouns = resolveCityTag(member.pronouns.trim(), cityName);
@@ -29,6 +37,27 @@ function ContactProfilePage({
     .filter(Boolean)
     .join(' · ');
   const summary = resolveCityTag(member.summary.trim(), cityName);
+  const outfits = useCharacterOutfits(id);
+  const outfitList = outfits ?? [];
+  const selectedOutfit = resolveOutfitId(outfitList, castOutfitId(save, id));
+  const [savingOutfit, setSavingOutfit] = useState<string | null>(null);
+  const [outfitError, setOutfitError] = useState<string | null>(null);
+
+  const chooseOutfit = async (outfitId: string): Promise<void> => {
+    if (!onSave || savingOutfit) return;
+    const next = withCastOutfit(save, id, outfitId);
+    if (next === save) return;
+    setSavingOutfit(outfitId);
+    setOutfitError(null);
+    try {
+      await onSave(next);
+    } catch {
+      setOutfitError('Could not save the outfit change.');
+    } finally {
+      setSavingOutfit(null);
+    }
+  };
+
   return (
     <div className={styles.appScreen}>
       <div className={styles.profileEditHead}>
@@ -69,6 +98,37 @@ function ContactProfilePage({
       <div className={`${styles.appCard} ${styles.appCardPad} ${styles.contactCard}`}>
         <p className={styles.contactValue}>{summary || 'No summary yet.'}</p>
       </div>
+      {outfitList.length > 0 && (
+        <>
+          <div className={styles.appSectionTitle}>Outfit</div>
+          <div className={`${styles.appCard} ${styles.appCardPad} ${styles.contactCard}`}>
+            <div className={styles.contactOutfits} role="group" aria-label={`${name}'s outfits`}>
+              {outfitList.map((outfit) => {
+                const active = outfit.id === selectedOutfit;
+                return (
+                  <button
+                    key={outfit.id}
+                    type="button"
+                    className={`${styles.contactOutfitBtn} ${
+                      active ? styles.contactOutfitBtnActive : ''
+                    }`}
+                    aria-pressed={active}
+                    disabled={!onSave || savingOutfit !== null}
+                    onClick={() => void chooseOutfit(outfit.id)}
+                  >
+                    {outfit.name}
+                  </button>
+                );
+              })}
+            </div>
+            {outfitError && (
+              <p className={styles.profileFieldError} role="alert">
+                {outfitError}
+              </p>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -77,6 +137,7 @@ function ContactProfilePage({
 export function ContactsApp({
   save,
   cityName,
+  onSave,
   onMessageContact,
 }: AppProps & { onMessageContact?: (contactId: string) => void }) {
   const snapshot = save.snapshot;
@@ -92,7 +153,9 @@ export function ContactsApp({
       <ContactProfilePage
         id={selected.id}
         member={selected.member}
+        save={save}
         cityName={cityName}
+        onSave={onSave}
         onBack={() => setSelectedId(null)}
         onMessage={onMessageContact ? () => onMessageContact(selected.id) : undefined}
       />

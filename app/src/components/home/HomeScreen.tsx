@@ -125,6 +125,7 @@ function HubWindowContent({
           key={save.id}
           save={save}
           cityName={cityName}
+          onSave={onSave}
           onMessageContact={onMessageContact}
         />
       );
@@ -998,7 +999,12 @@ export function HomeScreen() {
       </div>
 
       {activeScene && (
-        <SceneCastStage scene={activeScene} cityName={cityName} messageIndex={sceneMessageIndex} />
+        <SceneCastStage
+          scene={activeScene}
+          cityName={cityName}
+          messageIndex={sceneMessageIndex}
+          save={save}
+        />
       )}
 
       {activeScene ? (

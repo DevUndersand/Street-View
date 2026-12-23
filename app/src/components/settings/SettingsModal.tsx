@@ -17,6 +17,7 @@ import { useSettings } from '@/store/settingsStore';
 import { useUI } from '@/store/uiStore';
 import { applyThemeToDocument, resolveUiColors, type UiColors } from '@/ui/theme';
 import { UiProfileError, colorsEqual, getActiveProfile, isBuiltInProfile } from '@/ui/uiSettings';
+import { ComfyUiSettingsPanel } from './ComfyUiSettingsPanel';
 import { EngineSection } from './EngineSection';
 import { PlaceholderSettingsPanel } from './PlaceholderSettingsPanel';
 import { RolePlaySection } from './RolePlaySection';
@@ -27,6 +28,7 @@ const TABS = [
   { id: 'engine', label: 'Engine' },
   { id: 'roleplay', label: 'Role-play' },
   { id: 'appearance', label: 'Appearance' },
+  { id: 'comfyui', label: 'ComfyUI' },
   { id: 'placeholders', label: 'Placeholders' },
   { id: 'utilities', label: 'Utilities' },
 ] as const;
@@ -35,6 +37,7 @@ type TabId = (typeof TABS)[number]['id'];
 
 function prefsOf(settings: EnginePrefs): EnginePrefs {
   return {
+    comfyui: { ...settings.comfyui },
     temperature: settings.temperature,
     maxTokens: settings.maxTokens,
     timeoutSeconds: settings.timeoutSeconds,
@@ -48,9 +51,10 @@ function prefsOf(settings: EnginePrefs): EnginePrefs {
 
 /**
  * Settings modal — reachable from the Main Menu and the phone's Settings app.
- * Five tabs share one footer: Engine (saved connections, sampling, Test
+ * Six tabs share one footer: Engine (saved connections, sampling, Test
  * connection) · Role-play · Appearance (built-in + custom color profiles with
- * live preview) · Placeholders · Utilities (Reset window layout, stage border).
+ * live preview) · ComfyUI (local setup + connection) · Placeholders · Utilities
+ * (Reset window layout, stage border).
  *
  * Connection selection/creation/rename/delete, UI profile, placeholder, and
  * utility operations persist immediately. Field, sampling, role-play and color
@@ -228,6 +232,7 @@ export function SettingsModal() {
     const latest = useSettings.getState().settings;
     const saved = saveSettings({
       ...latest,
+      comfyui: draft.comfyui,
       temperature: draft.temperature,
       maxTokens: draft.maxTokens,
       timeoutSeconds: draft.timeoutSeconds,
@@ -366,6 +371,23 @@ export function SettingsModal() {
           error={uiError}
           onErrorChange={setUiError}
         />
+      </div>
+
+      <div
+        role="tabpanel"
+        id="settings-panel-comfyui"
+        aria-labelledby="settings-tab-comfyui"
+        hidden={tab !== 'comfyui'}
+        className={styles.panel}
+      >
+        {tab === 'comfyui' && (
+          <ComfyUiSettingsPanel
+            baseUrl={draft.comfyui.baseUrl}
+            onBaseUrlChange={(baseUrl) =>
+              handlePrefsChange({ comfyui: { ...draft.comfyui, baseUrl } })
+            }
+          />
+        )}
       </div>
 
       <div

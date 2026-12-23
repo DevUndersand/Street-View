@@ -1355,6 +1355,8 @@ export interface SnapshotCastMember extends CharacterBible {
   metProtagonist: boolean;
   /** Flag: has this cast member given their contact info to the protagonist yet? */
   gaveContactInfo: boolean;
+  /** Currently worn outfit id (from the character library); omitted = default outfit. */
+  outfitId?: string;
 }
 
 export interface NewGameSnapshot {

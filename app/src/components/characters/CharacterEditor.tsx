@@ -6,25 +6,32 @@ import {
   CHARACTER_ID_MAX,
   CORE_ROLEPLAY_FIELDS,
   DEFAULT_ACCENT_COLOR,
+  DEFAULT_OUTFIT_ID,
+  OUTFIT_NAME_MAX,
   MOOD_IDS,
   MOOD_LABELS,
   STAT_IDS,
   STAT_LABELS,
   VOICE_RELATIONSHIP_FIELDS,
+  characterOutfits,
+  imageOutfitId,
   renderHeightTransform,
-  slugifyCharacterId,
+  resolveOutfitId,
   type CharacterBible,
   type CharacterErrors,
+  type CharacterOutfit,
   type CharacterRenderHeight,
   type MoodId,
   type StatId,
   type VoiceRelationshipKey,
 } from '@/characters/bible';
 import { contrastRatio, normalizeHex } from '@/ui/theme';
+import { Modal } from '@/components/ui/Modal';
+import { useUI } from '@/store/uiStore';
 import { CharacterImage } from './CharacterImages';
-import { ImageGenWorkshopModal } from './ImageGenWorkshopModal';
+import { ComfyGeneratePanel } from './ComfyGeneratePanel';
 import { RenderHeightModal } from './RenderHeightModal';
-import type { EditorEntry, ImageSlot } from './types';
+import type { EditorEntry, ImageSlot, SpriteGenerationJob, SpriteGenerationRequest } from './types';
 import styles from './CharactersScreen.module.css';
 
 interface CharacterEditorProps {
@@ -36,9 +43,19 @@ interface CharacterEditorProps {
   saving: boolean;
   duplicating: boolean;
   onChangeBible: (updater: (draft: CharacterBible) => CharacterBible) => void;
-  /** Add (or replace) the image for one slot: a mood sprite or the home background. */
+  onChangeAppearanceTags: (value: string) => void;
+  onChangeSpriteSeed: (seed: number | null) => void;
+  onChangeSpritePoseId: (poseId: string | null) => void;
+  /** Add (or replace) the image for one slot: an outfit mood sprite or the home background. */
   onAddImages: (files: File[], slot: ImageSlot) => void;
   onRemoveImage: (imageKey: string) => void;
+  onAddOutfit: () => string | null;
+  onRenameOutfit: (outfitId: string, name: string) => void;
+  onRemoveOutfit: (outfitId: string) => void;
+  onChangeOutfitDescription: (outfitId: string, value: string) => void;
+  onChangeOutfitTags: (outfitId: string, value: string) => void;
+  spriteJobs: SpriteGenerationJob[];
+  onStartSpriteGeneration: (request: SpriteGenerationRequest) => void;
   onChangeRenderHeight: (next: CharacterRenderHeight) => void;
   onSave: () => void;
   onDuplicate: () => void;
@@ -53,14 +70,12 @@ interface CharacterEditorProps {
   onChangeId: (value: string) => void;
 }
 
-type GroupId = 'core' | 'images' | 'roleplay' | 'voiceByRelationship' | 'stats';
+type GroupId = 'core' | 'roleplay' | 'voiceByRelationship';
 
 const DECK_TABS: readonly { id: GroupId; index: string; title: string }[] = [
   { id: 'core', index: '01', title: 'Core & identity' },
-  { id: 'images', index: '02', title: 'Images' },
-  { id: 'roleplay', index: '03', title: 'Personality, Voice & Intimacy' },
-  { id: 'voiceByRelationship', index: '04', title: 'Voice by relationship' },
-  { id: 'stats', index: '05', title: 'Attraction & stat preference' },
+  { id: 'roleplay', index: '02', title: 'Personality, Voice & Intimacy' },
+  { id: 'voiceByRelationship', index: '03', title: 'Voice by relationship' },
 ];
 
 const MOOD_SHORT: Record<MoodId, string> = {
@@ -75,10 +90,8 @@ const MOOD_SHORT: Record<MoodId, string> = {
 
 const INITIAL_OPEN: Record<GroupId, boolean> = {
   core: true,
-  images: false,
   roleplay: false,
   voiceByRelationship: false,
-  stats: false,
 };
 
 function errorGroups(errors: CharacterErrors): GroupId[] {
@@ -88,8 +101,6 @@ function errorGroups(errors: CharacterErrors): GroupId[] {
       groups.add('roleplay');
     } else if (key.startsWith('voiceByRelationship.')) {
       groups.add('voiceByRelationship');
-    } else if (key === 'statPreference') {
-      groups.add('stats');
     } else {
       groups.add('core');
     }
@@ -220,8 +231,18 @@ export function CharacterEditor({
   saving,
   duplicating,
   onChangeBible,
+  onChangeAppearanceTags,
+  onChangeSpriteSeed,
+  onChangeSpritePoseId,
   onAddImages,
   onRemoveImage,
+  onAddOutfit,
+  onRenameOutfit,
+  onRemoveOutfit,
+  onChangeOutfitDescription,
+  onChangeOutfitTags,
+  spriteJobs,
+  onStartSpriteGeneration,
   onChangeRenderHeight,
   onSave,
   onDuplicate,
@@ -235,10 +256,21 @@ export function CharacterEditor({
   onChangeId,
 }: CharacterEditorProps) {
   const { draft, images } = entry;
+  const outfits: CharacterOutfit[] =
+    entry.outfits && entry.outfits.length > 0
+      ? entry.outfits
+      : characterOutfits(entry.saved ?? undefined);
+  const [selectedOutfitId, setSelectedOutfitId] = useState<string>(() =>
+    resolveOutfitId(outfits, undefined),
+  );
+  const activeOutfitId = resolveOutfitId(outfits, selectedOutfitId);
+  const activeOutfit = outfits.find((outfit) => outfit.id === activeOutfitId) ?? outfits[0]!;
   const [openGroups, setOpenGroups] = useState<Record<GroupId, boolean>>(INITIAL_OPEN);
   const [previewMood, setPreviewMood] = useState<MoodId>('neutral');
-  const [imageGenOpen, setImageGenOpen] = useState(false);
   const [renderHeightOpen, setRenderHeightOpen] = useState(false);
+  const [spriteStudioOpen, setSpriteStudioOpen] = useState(false);
+  const [spriteStudioTab, setSpriteStudioTab] = useState<'sprites' | 'generate'>('sprites');
+  const openSettings = useUI((state) => state.openSettings);
 
   const errorList = showErrors ? Object.keys(errors) : [];
   const idErrorShown = showErrors ? idError : undefined;
@@ -264,10 +296,8 @@ export function CharacterEditor({
   const selectDeckTab = (id: GroupId) => {
     setOpenGroups({
       core: id === 'core',
-      images: id === 'images',
       roleplay: id === 'roleplay',
       voiceByRelationship: id === 'voiceByRelationship',
-      stats: id === 'stats',
     });
   };
 
@@ -318,13 +348,29 @@ export function CharacterEditor({
     }
   };
 
+  const handleAddOutfit = () => {
+    const id = onAddOutfit();
+    if (id) setSelectedOutfitId(id);
+  };
+
+  const openSpriteStudio = (tab: 'sprites' | 'generate' = 'sprites') => {
+    setSpriteStudioTab(tab);
+    setSpriteStudioOpen(true);
+  };
+
   const homeImage = images.find((image) => image.kind === 'home');
-  const moodImages = images.filter((image) => image.kind === 'mood');
+  const moodImages = images.filter(
+    (image) => image.kind === 'mood' && imageOutfitId(image, outfits) === activeOutfitId,
+  );
   const moodCount = moodImages.length;
+  const fallbackMoodImages = images.filter((image) => image.kind === 'mood');
   const stageSprite =
     moodImages.find((image) => image.mood === previewMood) ??
     moodImages.find((image) => image.mood === 'neutral') ??
     moodImages[0] ??
+    fallbackMoodImages.find((image) => image.mood === previewMood) ??
+    fallbackMoodImages.find((image) => image.mood === 'neutral') ??
+    fallbackMoodImages[0] ??
     null;
 
   const charAccent = normalizeHex(draft.accentColor) ?? DEFAULT_ACCENT_COLOR;
@@ -425,7 +471,7 @@ export function CharacterEditor({
                 type="button"
                 tabIndex={-1}
                 className={styles.crestJumpBtn}
-                onClick={() => selectDeckTab('images')}
+                onClick={() => openSpriteStudio()}
               >
                 <span>Open Sprite Studio →</span>
               </button>
@@ -475,6 +521,9 @@ export function CharacterEditor({
               disabled={saving || duplicating || !dirty}
             >
               <span className={styles.unskew}>{saving ? 'Saving…' : 'Save character'}</span>
+            </button>
+            <button type="button" className={styles.btnGhost} onClick={() => openSpriteStudio()}>
+              <span className={styles.unskew}>Sprite Studio</span>
             </button>
             <button
               type="button"
@@ -554,8 +603,6 @@ export function CharacterEditor({
           {DECK_TABS.map((tab) => {
             const open = openGroups[tab.id];
             const hasErr = groupHasError(tab.id);
-            const badge =
-              tab.id === 'images' && images.length > 0 ? String(images.length) : undefined;
             return (
               <button
                 key={tab.id}
@@ -572,11 +619,6 @@ export function CharacterEditor({
                     {tab.index}
                   </span>
                   <span className={styles.deckTabLabel}>{tab.title}</span>
-                  {badge !== undefined && (
-                    <span className={styles.deckTabBadge} aria-hidden="true">
-                      {badge}
-                    </span>
-                  )}
                   {hasErr && <span className={styles.groupErrorDot} aria-hidden="true" />}
                 </span>
               </button>
@@ -703,44 +745,298 @@ export function CharacterEditor({
                 />
               </div>
             </div>
+
+            {/* Attraction & stat preference (merged into Core) */}
+            <div className={styles.bentoStats}>
+              <div className={styles.field}>
+                <span id="char-stats-label" className={styles.fieldLabel}>
+                  Preferred stat
+                  <span className={styles.req} aria-hidden="true">
+                    {' '}
+                    *
+                  </span>
+                </span>
+                <div className={styles.statGrid} role="group" aria-labelledby="char-stats-label">
+                  {STAT_IDS.map((id, index) => {
+                    const on = draft.statPreference === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        className={`${styles.statCard} ${on ? styles.statCardOn : ''}`}
+                        aria-pressed={on}
+                        onClick={() => chooseStat(id)}
+                      >
+                        <span className={styles.statCardInner}>
+                          <span className={styles.statCardIndex} aria-hidden="true">
+                            0{index + 1}
+                          </span>
+                          <span className={styles.statCardLabel}>{STAT_LABELS[id]}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {fieldError('statPreference') && (
+                  <p className={styles.fieldError} role="alert">
+                    {fieldError('statPreference')}
+                  </p>
+                )}
+              </div>
+            </div>
           </section>
 
-          {/* 02: Images / Sprite Studio */}
+          {/* 02: Personality, Voice & Intimacy */}
           <section
-            id="char-group-images-body"
+            id="char-group-roleplay-body"
             className={styles.deckPanel}
-            hidden={!openGroups.images}
+            hidden={!openGroups.roleplay}
           >
             <div className={styles.panelBanner} aria-hidden="true">
-              <span className={styles.panelBannerCode}>02 // SPRITE STUDIO</span>
+              <span className={styles.panelBannerCode}>02 // ROLEPLAY MATRIX</span>
               <span className={styles.panelBannerLine} />
             </div>
+            <div className={styles.bentoRoleplay}>
+              {CORE_ROLEPLAY_FIELDS.map(({ key, label, reminder }) => (
+                <div key={key} className={styles.bentoTile}>
+                  <TextAreaField
+                    id={`char-${key}`}
+                    label={label}
+                    placeholder={reminder}
+                    value={draft[key]}
+                    onChange={(value) => patchTop({ [key]: value })}
+                    maxLength={BIBLE_LIMITS[key]}
+                    error={fieldError(key)}
+                    rows={5}
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className={styles.homeCard} data-slot="home">
+              <div className={styles.homeHead}>
+                <span className={styles.moodLabel}>Home background</span>
+                <div className={styles.moodActions}>
+                  <label
+                    className={styles.slotBtn}
+                    title="Choose the background for this character’s home"
+                  >
+                    {homeImage ? 'Replace' : 'Add'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className={styles.fileInput}
+                      aria-label="Home background image"
+                      onChange={(event) => handleUpload(event, { kind: 'home' })}
+                    />
+                  </label>
+                  {homeImage && (
+                    <button
+                      type="button"
+                      className={styles.tinyBtnDanger}
+                      onClick={() => onRemoveImage(homeImage.key)}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className={styles.homePreview}>
+                {homeImage ? (
+                  homeImage.pending ? (
+                    <img src={homeImage.pending.previewUrl} alt="" />
+                  ) : homeImage.existing && entry.id ? (
+                    <CharacterImage
+                      characterId={entry.id}
+                      file={homeImage.existing.file}
+                      alt="Home background"
+                    />
+                  ) : null
+                ) : (
+                  <span className={styles.moodEmpty}>No home background yet.</span>
+                )}
+              </div>
+              {homeImage && (
+                <span
+                  className={styles.moodFile}
+                  title={homeImage.pending ? homeImage.pending.name : homeImage.existing?.file}
+                >
+                  {homeImage.pending
+                    ? `${homeImage.pending.name} · unsaved`
+                    : homeImage.existing?.file}
+                </span>
+              )}
+            </div>
+          </section>
+
+          {/* 03: Voice by relationship */}
+          <section
+            id="char-group-voiceByRelationship-body"
+            className={styles.deckPanel}
+            hidden={!openGroups.voiceByRelationship}
+          >
+            <div className={styles.panelBanner} aria-hidden="true">
+              <span className={styles.panelBannerCode}>03 // RELATIONSHIP SPECTRUM</span>
+              <span className={styles.panelBannerLine} />
+            </div>
+            <div className={styles.bentoVoice}>
+              {VOICE_RELATIONSHIP_FIELDS.map(({ key, label, reminder }, index) => (
+                <div key={key} className={styles.voiceCard}>
+                  <span className={styles.voiceTierNum} aria-hidden="true">
+                    T{String(index + 1).padStart(2, '0')}
+                  </span>
+                  <TextAreaField
+                    id={`char-voice-rel-${key}`}
+                    label={label}
+                    placeholder={reminder}
+                    value={draft.voiceByRelationship[key]}
+                    onChange={(value) => patchVoiceByRelationship(key, value)}
+                    maxLength={BIBLE_LIMITS.voiceRelationship}
+                    error={fieldError(`voiceByRelationship.${key}`)}
+                    rows={3}
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      </div>
+
+      {spriteStudioOpen && (
+        <Modal
+          wide
+          className={styles.spriteStudioDialog}
+          labelledBy="sprite-studio-title"
+          onClose={() => setSpriteStudioOpen(false)}
+          header={
+            <div className={styles.dialogHeader}>
+              <h2 id="sprite-studio-title" className={styles.dialogTitle}>
+                Sprite Studio
+              </h2>
+            </div>
+          }
+          footer={
+            <div className={styles.dialogFooter}>
+              <button
+                type="button"
+                className={styles.btnGhost}
+                onClick={() => setSpriteStudioOpen(false)}
+              >
+                <span className={styles.unskew}>Close</span>
+              </button>
+            </div>
+          }
+        >
+          <div
+            className={styles.spriteStudioTabs}
+            role="tablist"
+            aria-label="Sprite Studio sections"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={spriteStudioTab === 'sprites'}
+              className={`${styles.spriteStudioTab} ${
+                spriteStudioTab === 'sprites' ? styles.spriteStudioTabActive : ''
+              }`}
+              onClick={() => setSpriteStudioTab('sprites')}
+            >
+              Sprites
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={spriteStudioTab === 'generate'}
+              className={`${styles.spriteStudioTab} ${
+                spriteStudioTab === 'generate' ? styles.spriteStudioTabActive : ''
+              }`}
+              onClick={() => setSpriteStudioTab('generate')}
+            >
+              Generate
+            </button>
+          </div>
+          {spriteStudioTab === 'sprites' ? (
             <div className={styles.imagesPanel}>
+              <div className={styles.outfitBar}>
+                <div className={styles.outfitTabs} role="tablist" aria-label="Outfits">
+                  {outfits.map((outfit) => {
+                    const active = outfit.id === activeOutfitId;
+                    return (
+                      <button
+                        key={outfit.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        className={`${styles.outfitTab} ${active ? styles.outfitTabActive : ''}`}
+                        onClick={() => setSelectedOutfitId(outfit.id)}
+                      >
+                        {outfit.name}
+                      </button>
+                    );
+                  })}
+                  <button type="button" className={styles.outfitAdd} onClick={handleAddOutfit}>
+                    + Add outfit
+                  </button>
+                </div>
+                <div className={styles.outfitEditor}>
+                  <label htmlFor={`outfit-name-${entry.key}`} className={styles.outfitNameLabel}>
+                    Outfit name
+                  </label>
+                  <input
+                    id={`outfit-name-${entry.key}`}
+                    className={styles.outfitNameInput}
+                    type="text"
+                    value={activeOutfit.name}
+                    maxLength={OUTFIT_NAME_MAX}
+                    onFocus={(event) => event.currentTarget.select()}
+                    onChange={(event) => onRenameOutfit(activeOutfitId, event.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className={styles.tinyBtnDanger}
+                    disabled={outfits.length <= 1}
+                    title={
+                      outfits.length <= 1
+                        ? 'A character needs at least one outfit'
+                        : `Remove ${activeOutfit.name} and its images`
+                    }
+                    onClick={() => onRemoveOutfit(activeOutfitId)}
+                  >
+                    Remove outfit
+                  </button>
+                </div>
+              </div>
               <div className={styles.moodGrid}>
                 <div className={styles.imageTools}>
                   <button
                     type="button"
-                    className={`${styles.btnOutline} ${styles.imageGenWorkshopBtn}`}
-                    onClick={() => setImageGenOpen(true)}
-                  >
-                    <span className={styles.unskew}>Image gen workshop</span>
-                  </button>
-                  <button
-                    type="button"
                     className={`${styles.btnGhost} ${styles.imageGenWorkshopBtn}`}
-                    onClick={() => setRenderHeightOpen(true)}
+                    onClick={() => {
+                      setSpriteStudioOpen(false);
+                      setRenderHeightOpen(true);
+                    }}
                   >
                     <span className={styles.unskew}>Set height</span>
                   </button>
                 </div>
                 {MOOD_IDS.map((mood) => {
-                  const image = images.find((item) => item.kind === 'mood' && item.mood === mood);
+                  const image = images.find(
+                    (item) =>
+                      item.kind === 'mood' &&
+                      item.mood === mood &&
+                      imageOutfitId(item, outfits) === activeOutfitId,
+                  );
                   const isPreviewed = previewMood === mood;
                   return (
                     <div
                       key={mood}
                       className={`${styles.moodCard} ${isPreviewed ? styles.moodCardActive : ''}`}
-                      data-slot={`mood:${mood}`}
+                      data-slot={
+                        activeOutfitId === DEFAULT_OUTFIT_ID
+                          ? `mood:${mood}`
+                          : `mood:${activeOutfitId}:${mood}`
+                      }
+                      data-outfit={activeOutfitId}
                       onMouseEnter={() => {
                         if (image) setPreviewMood(mood);
                       }}
@@ -787,7 +1083,9 @@ export function CharacterEditor({
                             accept="image/*"
                             className={styles.fileInput}
                             aria-label={`${MOOD_LABELS[mood]} mood image`}
-                            onChange={(event) => handleUpload(event, { kind: 'mood', mood })}
+                            onChange={(event) =>
+                              handleUpload(event, { kind: 'mood', mood, outfitId: activeOutfitId })
+                            }
                           />
                         </label>
                         {image && (
@@ -804,180 +1102,31 @@ export function CharacterEditor({
                   );
                 })}
               </div>
-
-              <div className={styles.homeCard} data-slot="home">
-                <div className={styles.homeHead}>
-                  <span className={styles.moodLabel}>Home background</span>
-                  <div className={styles.moodActions}>
-                    <label
-                      className={styles.slotBtn}
-                      title="Choose the background for this character’s home"
-                    >
-                      {homeImage ? 'Replace' : 'Add'}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className={styles.fileInput}
-                        aria-label="Home background image"
-                        onChange={(event) => handleUpload(event, { kind: 'home' })}
-                      />
-                    </label>
-                    {homeImage && (
-                      <button
-                        type="button"
-                        className={styles.tinyBtnDanger}
-                        onClick={() => onRemoveImage(homeImage.key)}
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <div className={styles.homePreview}>
-                  {homeImage ? (
-                    homeImage.pending ? (
-                      <img src={homeImage.pending.previewUrl} alt="" />
-                    ) : homeImage.existing && entry.id ? (
-                      <CharacterImage
-                        characterId={entry.id}
-                        file={homeImage.existing.file}
-                        alt="Home background"
-                      />
-                    ) : null
-                  ) : (
-                    <span className={styles.moodEmpty}>No home background yet.</span>
-                  )}
-                </div>
-                {homeImage && (
-                  <span
-                    className={styles.moodFile}
-                    title={homeImage.pending ? homeImage.pending.name : homeImage.existing?.file}
-                  >
-                    {homeImage.pending
-                      ? `${homeImage.pending.name} · unsaved`
-                      : homeImage.existing?.file}
-                  </span>
-                )}
-              </div>
             </div>
-          </section>
-
-          {/* 03: Personality, Voice & Intimacy */}
-          <section
-            id="char-group-roleplay-body"
-            className={styles.deckPanel}
-            hidden={!openGroups.roleplay}
-          >
-            <div className={styles.panelBanner} aria-hidden="true">
-              <span className={styles.panelBannerCode}>03 // ROLEPLAY MATRIX</span>
-              <span className={styles.panelBannerLine} />
-            </div>
-            <div className={styles.bentoRoleplay}>
-              {CORE_ROLEPLAY_FIELDS.map(({ key, label, reminder }) => (
-                <div key={key} className={styles.bentoTile}>
-                  <TextAreaField
-                    id={`char-${key}`}
-                    label={label}
-                    placeholder={reminder}
-                    value={draft[key]}
-                    onChange={(value) => patchTop({ [key]: value })}
-                    maxLength={BIBLE_LIMITS[key]}
-                    error={fieldError(key)}
-                    rows={5}
-                  />
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* 04: Voice by relationship */}
-          <section
-            id="char-group-voiceByRelationship-body"
-            className={styles.deckPanel}
-            hidden={!openGroups.voiceByRelationship}
-          >
-            <div className={styles.panelBanner} aria-hidden="true">
-              <span className={styles.panelBannerCode}>04 // RELATIONSHIP SPECTRUM</span>
-              <span className={styles.panelBannerLine} />
-            </div>
-            <div className={styles.bentoVoice}>
-              {VOICE_RELATIONSHIP_FIELDS.map(({ key, label, reminder }, index) => (
-                <div key={key} className={styles.voiceCard}>
-                  <span className={styles.voiceTierNum} aria-hidden="true">
-                    T{String(index + 1).padStart(2, '0')}
-                  </span>
-                  <TextAreaField
-                    id={`char-voice-rel-${key}`}
-                    label={label}
-                    placeholder={reminder}
-                    value={draft.voiceByRelationship[key]}
-                    onChange={(value) => patchVoiceByRelationship(key, value)}
-                    maxLength={BIBLE_LIMITS.voiceRelationship}
-                    error={fieldError(`voiceByRelationship.${key}`)}
-                    rows={3}
-                  />
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* 05: Attraction & stat preference */}
-          <section
-            id="char-group-stats-body"
-            className={styles.deckPanel}
-            hidden={!openGroups.stats}
-          >
-            <div className={styles.panelBanner} aria-hidden="true">
-              <span className={styles.panelBannerCode}>05 // ATTRACTION AFFINITY</span>
-              <span className={styles.panelBannerLine} />
-            </div>
-            <div className={styles.bentoStats}>
-              <div className={styles.field}>
-                <span id="char-stats-label" className={styles.fieldLabel}>
-                  Preferred stat
-                  <span className={styles.req} aria-hidden="true">
-                    {' '}
-                    *
-                  </span>
-                </span>
-                <div className={styles.statGrid} role="group" aria-labelledby="char-stats-label">
-                  {STAT_IDS.map((id, index) => {
-                    const on = draft.statPreference === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        className={`${styles.statCard} ${on ? styles.statCardOn : ''}`}
-                        aria-pressed={on}
-                        onClick={() => chooseStat(id)}
-                      >
-                        <span className={styles.statCardInner}>
-                          <span className={styles.statCardIndex} aria-hidden="true">
-                            0{index + 1}
-                          </span>
-                          <span className={styles.statCardLabel}>{STAT_LABELS[id]}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {fieldError('statPreference') && (
-                  <p className={styles.fieldError} role="alert">
-                    {fieldError('statPreference')}
-                  </p>
-                )}
-              </div>
-            </div>
-          </section>
-        </div>
-      </div>
-
-      {imageGenOpen && (
-        <ImageGenWorkshopModal
-          bible={draft}
-          characterId={entry.draftId.trim() || entry.id || slugifyCharacterId(draft.name, [])}
-          onClose={() => setImageGenOpen(false)}
-        />
+          ) : (
+            <ComfyGeneratePanel
+              bible={draft}
+              characterId={entry.draftId.trim() || entry.id || 'character'}
+              appearanceTags={entry.appearanceTags}
+              onChangeAppearanceTags={onChangeAppearanceTags}
+              spriteSeed={entry.spriteSeed}
+              onChangeSpriteSeed={onChangeSpriteSeed}
+              spritePoseId={entry.spritePoseId}
+              onChangeSpritePoseId={onChangeSpritePoseId}
+              outfits={outfits}
+              activeOutfitId={activeOutfitId}
+              onSelectOutfit={setSelectedOutfitId}
+              onChangeOutfitDescription={onChangeOutfitDescription}
+              onChangeOutfitTags={onChangeOutfitTags}
+              spriteJobs={spriteJobs}
+              onStartSpriteGeneration={onStartSpriteGeneration}
+              onOpenSettings={() => {
+                setSpriteStudioOpen(false);
+                openSettings();
+              }}
+            />
+          )}
+        </Modal>
       )}
       {renderHeightOpen && (
         <RenderHeightModal

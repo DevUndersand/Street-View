@@ -4,14 +4,19 @@ import {
   BIBLE_LIMITS,
   CORE_ROLEPLAY_FIELDS,
   DEFAULT_ACCENT_COLOR,
+  DEFAULT_OUTFIT_ID,
   VOICE_RELATIONSHIP_FIELDS,
+  characterOutfits,
   cloneBible,
   createEmptyBible,
   enforceImageSlots,
+  imageOutfitId,
   imageSlotKey,
   isValidCharacterId,
   normalizeBible,
+  normalizeOutfits,
   normalizeRenderHeight,
+  resolveOutfitId,
   normalizeStatPreference,
   parseCharacterJson,
   renderHeightTransform,
@@ -554,6 +559,102 @@ describe('character.json shape', () => {
     expect(result.map((image) => [image.id, image.kind, image.mood ?? null])).toEqual([
       ['p1', 'mood', 'neutral'],
       ['h1', 'home', null],
+    ]);
+  });
+
+  it('supports named outfits with one mood image per outfit and falls back to Default', () => {
+    expect(DEFAULT_OUTFIT_ID).toBe('default');
+    expect(imageSlotKey({ kind: 'mood', mood: 'warm', outfitId: 'casual' })).toBe(
+      'mood:casual:warm',
+    );
+    expect(imageSlotKey({ kind: 'mood', mood: 'warm', outfitId: 'default' })).toBe('mood:warm');
+
+    const withOutfits: CharacterRecord = {
+      ...record,
+      outfits: [
+        { id: 'default', name: 'Everyday' },
+        { id: 'formal', name: 'Formal' },
+      ],
+      images: [
+        ...images,
+        {
+          id: 'img_3',
+          kind: 'mood',
+          mood: 'warm',
+          outfitId: 'formal',
+          file: 'formal-warm.png',
+          name: 'formal-warm.png',
+          mime: 'image/png',
+          size: 11,
+          addedAt: 7,
+        },
+      ],
+    };
+    const parsed = parseCharacterJson('maya_chen', serializeCharacter(withOutfits));
+    expect(parsed?.outfits).toEqual(withOutfits.outfits);
+    expect(parsed?.images.map((image) => [image.mood, image.outfitId ?? null])).toEqual([
+      ['neutral', null],
+      [undefined, null],
+      ['warm', 'formal'],
+    ]);
+
+    const normalized = normalizeOutfits(
+      [
+        { id: 'default', name: ' Everyday ' },
+        { id: 'formal', name: 'Formal' },
+        { id: 'formal', name: 'Duplicate' },
+        { id: 'Bad Id', name: 'Nope' },
+      ],
+      ['casual'],
+    );
+    expect(normalized).toEqual([
+      { id: 'default', name: 'Everyday' },
+      { id: 'formal', name: 'Formal' },
+    ]);
+    expect(normalizeOutfits(undefined, ['casual'])).toEqual([
+      { id: 'default', name: 'Default' },
+      { id: 'casual', name: 'Casual' },
+    ]);
+
+    expect(characterOutfits(record)).toEqual([{ id: 'default', name: 'Default' }]);
+    expect(resolveOutfitId(normalized, 'missing')).toBe('default');
+    expect(resolveOutfitId(normalized, 'formal')).toBe('formal');
+    expect(imageOutfitId({ kind: 'mood' }, normalized)).toBe('default');
+    expect(imageOutfitId({ kind: 'mood', outfitId: 'formal' }, normalized)).toBe('formal');
+
+    // A file declaring outfit ids only on its images still gets matching outfits.
+    const derived = parseCharacterJson(
+      'maya',
+      JSON.stringify({
+        name: 'Maya',
+        images: [
+          {
+            id: 'a',
+            kind: 'mood',
+            mood: 'neutral',
+            outfitId: 'formal',
+            file: 'formal.png',
+            name: 'formal.png',
+          },
+        ],
+      }),
+    );
+    expect(derived?.outfits).toEqual([
+      { id: 'default', name: 'Default' },
+      { id: 'formal', name: 'Formal' },
+    ]);
+    expect(derived?.images[0]?.outfitId).toBe('formal');
+
+    // Legacy mood images stay on the default outfit; duplicates per outfit collapse.
+    expect(
+      enforceImageSlots([
+        { ...images[0]!, id: 'a', outfitId: 'formal' },
+        { ...images[0]!, id: 'b', outfitId: 'formal', file: 'dup.png' },
+        { ...images[0]!, id: 'c', outfitId: 'casual', file: 'casual.png' },
+      ]).map((image) => [image.id, image.outfitId ?? 'default']),
+    ).toEqual([
+      ['a', 'formal'],
+      ['c', 'casual'],
     ]);
   });
 });

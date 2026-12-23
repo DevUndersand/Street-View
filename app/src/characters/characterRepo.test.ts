@@ -303,6 +303,68 @@ describe('character folders via the memory store', () => {
     await expect(deleteCharacterFolder(fs, 'nobody')).resolves.toBeUndefined();
   });
 
+  it('saves named outfits with a mood image per outfit and prunes removed outfit files', async () => {
+    const fs = createMemoryCharacterFolders();
+    const outfits = [
+      { id: 'default', name: 'Everyday' },
+      { id: 'formal', name: 'Formal' },
+    ];
+    const first = await saveCharacterToFolder(fs, {
+      id: 'maya',
+      bible: bible('Maya Chen'),
+      outfits,
+      keptImages: [],
+      pendingImages: [
+        { ...mood('neutral', 'everyday-neutral.png', 'a'), outfitId: 'default' },
+        { ...mood('warm', 'formal-warm.png', 'b'), outfitId: 'formal' },
+        { ...mood('warm', 'formal-warm-2.png', 'duplicate-slot'), outfitId: 'formal' },
+        {
+          kind: 'mood',
+          mood: 'neutral',
+          outfitId: 'formal',
+          name: '',
+          mime: 'image/png',
+          blob: png('c'),
+        },
+        { ...mood('sad', 'unknown-outfit.png', 'fallback'), outfitId: 'missing' },
+      ],
+    });
+    expect(first.outfits).toEqual(outfits);
+    expect(
+      first.images.map((image) => [image.kind, image.mood, image.outfitId ?? null, image.file]),
+    ).toEqual([
+      ['mood', 'neutral', null, 'everyday-neutral.png'],
+      ['mood', 'warm', 'formal', 'formal-warm.png'],
+      ['mood', 'neutral', 'formal', 'formal-neutral-sprite.png'],
+      ['mood', 'sad', null, 'unknown-outfit.png'],
+    ]);
+    expect(await fs.listImages('maya')).toEqual([
+      'everyday-neutral.png',
+      'formal-neutral-sprite.png',
+      'formal-warm.png',
+      'unknown-outfit.png',
+    ]);
+
+    const reloaded = parseCharacterJson('maya', (await fs.readJson('maya'))!);
+    expect(reloaded?.outfits).toEqual(outfits);
+    expect(reloaded?.images).toEqual(first.images);
+
+    // Removing the formal outfit and its images prunes their files.
+    const second = await saveCharacterToFolder(fs, {
+      id: 'maya',
+      bible: bible('Maya Chen'),
+      outfits: [{ id: 'default', name: 'Everyday' }],
+      keptImages: first.images.filter((image) => image.outfitId !== 'formal'),
+      pendingImages: [],
+    });
+    expect(second.outfits).toEqual([{ id: 'default', name: 'Everyday' }]);
+    expect(second.images.map((image) => image.file)).toEqual([
+      'everyday-neutral.png',
+      'unknown-outfit.png',
+    ]);
+    expect(await fs.listImages('maya')).toEqual(['everyday-neutral.png', 'unknown-outfit.png']);
+  });
+
   it('sorts records with a stable helper', () => {
     const records: CharacterRecord[] = [
       { id: 'b', bible: bible('bea'), images: [], updatedAt: 0 },

@@ -121,6 +121,33 @@ async function folderJson(id: string): Promise<Record<string, unknown>> {
   return JSON.parse(text!) as Record<string, unknown>;
 }
 
+function comfyStatus(connected: boolean) {
+  return {
+    baseUrl: 'http://127.0.0.1:8188',
+    connected,
+    connectionError: connected ? null : 'fetch failed',
+    serverVersion: connected ? '0.3.0' : null,
+    installed: true,
+    installDir: 'Data/ComfyUI',
+    launcher: 'Data/ComfyUI/ComfyUI_windows_portable/run_cpu.bat',
+    installTask: null,
+    models: [],
+    modelsTask: null,
+    customNodes: [],
+    customNodesTask: null,
+    updatedAt: 1,
+  };
+}
+
+const gridPose = {
+  id: 'folded_hands',
+  name: 'Folded hands',
+  tag: 'own_hands_together',
+  imageFile: 'folded_hands.png',
+  imageMime: 'image/png',
+  addedAt: 1,
+};
+
 async function openScreen() {
   const view = render(<CharactersScreen />);
   await waitFor(() => {
@@ -152,16 +179,43 @@ function openGroup(name: string) {
   if (toggle.getAttribute('aria-expanded') === 'false') fireEvent.click(toggle);
 }
 
+function spriteStudioDialog(): HTMLElement | null {
+  return screen.queryByRole('dialog', { name: 'Sprite Studio' });
+}
+
+function openSpriteStudio(): HTMLElement {
+  if (!spriteStudioDialog()) {
+    fireEvent.click(screen.getByRole('button', { name: 'Sprite Studio' }));
+  }
+  return screen.getByRole('dialog', { name: 'Sprite Studio' });
+}
+
+function closeSpriteStudio(): void {
+  const dialog = spriteStudioDialog();
+  if (dialog) fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+}
+
 function slotCard(slot: string): HTMLElement {
-  openGroup('Images');
+  if (slot === 'home') {
+    closeSpriteStudio();
+    openGroup('Personality, Voice & Intimacy');
+  } else {
+    openSpriteStudio();
+  }
   const card = document.querySelector(`[data-slot="${slot}"]`);
   if (!card) throw new Error(`No image slot ${slot}`);
   return card as HTMLElement;
 }
 
 function upload(label: string, files: File[]) {
-  openGroup('Images');
-  const input = screen.getByLabelText(label);
+  if (label === 'Home background image') {
+    closeSpriteStudio();
+    openGroup('Personality, Voice & Intimacy');
+  } else {
+    openSpriteStudio();
+  }
+  const dialog = spriteStudioDialog();
+  const input = (dialog ? within(dialog) : screen).getByLabelText(label);
   Object.defineProperty(input, 'files', { configurable: true, value: files });
   fireEvent.change(input);
 }
@@ -174,7 +228,7 @@ function fillRequired(name: string, stat = 'Charm') {
   fireEvent.change(screen.getByLabelText(/^Bio/), {
     target: { value: 'Runs the evening shift and remembers every order.' },
   });
-  openGroup('Attraction & stat preference');
+  openGroup('Core & identity');
   fireEvent.click(screen.getByRole('button', { name: stat }));
 }
 
@@ -280,11 +334,14 @@ describe('CharactersScreen', () => {
 
     const groups: [string, string][] = [
       ['Core & identity', 'true'],
-      ['Images', 'false'],
       ['Personality, Voice & Intimacy', 'false'],
       ['Voice by relationship', 'false'],
-      ['Attraction & stat preference', 'false'],
     ];
+    expect(screen.queryByRole('button', { name: 'Images' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Attraction & stat preference' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sprite Studio' })).toBeInTheDocument();
     // Schedules are generated only during the New Game wizard - never pre-defined
     // on a library character.
     expect(screen.queryByRole('button', { name: 'Schedule' })).not.toBeInTheDocument();
@@ -347,7 +404,7 @@ describe('CharactersScreen', () => {
     expect(screen.getByText('Appearance is required.')).toBeInTheDocument();
     expect(screen.getByText('Bio is required.')).toBeInTheDocument();
     expect(screen.getByText('Choose one preferred stat.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Attraction & stat preference' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Core & identity' })).toHaveAttribute(
       'aria-expanded',
       'true',
     );
@@ -388,7 +445,7 @@ describe('CharactersScreen', () => {
       target: { value: 'Talks too fast.' },
     });
 
-    openGroup('Attraction & stat preference');
+    openGroup('Core & identity');
     const charm = screen.getByRole('button', { name: 'Charm' });
     expect(charm).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(charm);
@@ -449,87 +506,80 @@ describe('CharactersScreen', () => {
     expect(useGame.getState().library.characters).toBe(1);
   });
 
-  it('generates and copies five image prompts in the Image gen workshop modal', async () => {
+  it('generates and saves appearance tags and outfit tags from a description in the Generate tab', async () => {
+    vi.spyOn(platform.comfyui, 'status').mockResolvedValue(comfyStatus(false));
+    vi.spyOn(platform.comfyui, 'listPoses').mockResolvedValue([gridPose]);
     await openScreen();
     addCharacter();
     fillRequired('Maya Chen');
-    openGroup('Images');
+    openSpriteStudio();
+    const dialog = screen.getByRole('dialog', { name: 'Sprite Studio' });
+    fireEvent.click(within(dialog).getByRole('tab', { name: 'Generate' }));
+    expect(screen.queryByRole('button', { name: 'Image gen workshop' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Image gen workshop' }));
-    const dialog = screen.getByRole('dialog', { name: 'Image gen workshop' });
     // No provider yet: shows an inline error and does not send a request.
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Generate' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Generate appearance tags' }));
     expect(within(dialog).getByRole('alert')).toHaveTextContent(/No story engine is connected/);
 
     useSettings.getState().selectConnection('openai');
-    const generated = {
-      appearance: 'dark_brown_hair, brown_eyes, medium_hair, bob_cut, sidelocks',
-      outfit1: 'white_linen_shirt, blue_jeans, white_sneakers',
-      outfit2: 'black_apron, white_t-shirt, black_sneakers',
-      outfit3: 'burgundy_dress, black_ankle_boots, gold_earrings',
-      outfit4: 'paint_stained_overshirt, denim_shorts, canvas_shoes',
-    };
+    const appearance = 'dark_brown_hair, brown_eyes, medium_hair';
     const requestSpy = vi
       .spyOn(platform.http, 'request')
-      .mockResolvedValueOnce(replies(JSON.stringify(generated))[0]!);
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText },
-    });
+      .mockResolvedValueOnce(replies(JSON.stringify({ appearance }))[0]!);
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Generate' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Generate appearance tags' }));
     await waitFor(() =>
-      expect(within(dialog).getByLabelText('Appearance')).toHaveValue(generated.appearance),
-    );
-    expect(within(dialog).getByLabelText('Outfit 1')).toHaveValue(
-      `maya_chen-outfit1: ${generated.outfit1}`,
-    );
-    expect(within(dialog).getByLabelText('Outfit 2')).toHaveValue(
-      `maya_chen-outfit2: ${generated.outfit2}`,
-    );
-    expect(within(dialog).getByLabelText('Outfit 3')).toHaveValue(
-      `maya_chen-outfit3: ${generated.outfit3}`,
-    );
-    expect(within(dialog).getByLabelText('Outfit 4')).toHaveValue(
-      `maya_chen-outfit4: ${generated.outfit4}`,
+      expect(within(dialog).getByLabelText('Appearance tags')).toHaveValue(appearance),
     );
     expect(requestSpy).toHaveBeenCalledTimes(1);
-    const body = JSON.parse((requestSpy.mock.calls[0]![0] as { body?: string }).body ?? '{}') as {
-      messages: { role: string; content: string }[];
-    };
-    expect(body.messages[0]?.content).toContain('booru-style image-generation tags');
-    expect(body.messages[0]?.content).toContain('A list of comma separated appearance tags.');
-    expect(body.messages[1]?.content).toContain('## Character: Maya Chen');
-    expect(body.messages[1]?.content).toContain('Tall, dark bob, paint-stained sleeves.');
+    const firstBody = JSON.parse(
+      (requestSpy.mock.calls[0]![0] as { body?: string }).body ?? '{}',
+    ) as { messages: { role: string; content: string }[] };
+    expect(firstBody.messages[0]?.content).toContain('booru-style image-generation tags');
+    expect(firstBody.messages[1]?.content).toContain('## Character: Maya Chen');
+    expect(firstBody.messages[1]?.content).toContain('Tall, dark bob, paint-stained sleeves.');
 
-    // Copy buttons copy each box's current text (including manual edits).
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Copy Outfit 2' }));
-    await waitFor(() =>
-      expect(writeText).toHaveBeenCalledWith(`maya_chen-outfit2: ${generated.outfit2}`),
-    );
-    expect(within(dialog).getByRole('button', { name: 'Copy Outfit 2' })).toHaveTextContent(
-      'Copied',
-    );
-    fireEvent.change(within(dialog).getByLabelText('Appearance'), {
-      target: { value: 'edited_appearance_tag' },
+    const description = 'Navy trench coat, yellow rain boots, and a plaid scarf.';
+    fireEvent.change(within(dialog).getByLabelText('Outfit description'), {
+      target: { value: description },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Copy Appearance' }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith('edited_appearance_tag'));
+    expect(within(dialog).getByRole('tab', { name: 'Default' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const outfitTags = 'navy_trench_coat, yellow_rain_boots, plaid_scarf';
+    requestSpy.mockResolvedValueOnce(replies(JSON.stringify({ outfit: outfitTags }))[0]!);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Generate outfit tags' }));
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText('Outfit tags')).toHaveValue(outfitTags),
+    );
+    expect(requestSpy).toHaveBeenCalledTimes(2);
+    const secondBody = JSON.parse(
+      (requestSpy.mock.calls[1]![0] as { body?: string }).body ?? '{}',
+    ) as { messages: { role: string; content: string }[] };
+    expect(secondBody.messages[0]?.content).toContain('outfit description');
+    expect(secondBody.messages[1]?.content).toContain('### Saved appearance tags');
+    expect(secondBody.messages[1]?.content).toContain(appearance);
+    expect(secondBody.messages[1]?.content).toContain(`Player description: ${description}`);
+    expect(secondBody.messages[1]?.content).toContain('Name: Default');
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    closeSpriteStudio();
+    fireEvent.click(screen.getByRole('button', { name: 'Save character' }));
+    await waitFor(() => expect(screen.getByText('Maya Chen Saved')).toBeInTheDocument());
+    const json = await folderJson('maya_chen');
+    expect(json.appearanceTags).toBe(appearance);
+    expect(json.outfits).toEqual([
+      { id: 'default', name: 'Default', description, tags: outfitTags },
+    ]);
   });
 
-  it('sets scene render height from the Set height modal beside Image gen workshop and saves it', async () => {
+  it('sets scene render height from the Set height modal and saves it', async () => {
     await openScreen();
     addCharacter();
     fillRequired('Maya Chen');
-    openGroup('Images');
+    openSpriteStudio();
 
-    const workshopBtn = screen.getByRole('button', { name: 'Image gen workshop' });
     const heightBtn = screen.getByRole('button', { name: 'Set height' });
-    expect(workshopBtn.parentElement).toBe(heightBtn.parentElement);
 
     await platform.places.writePlaceholderImage(
       'character/image.png',
@@ -574,6 +624,7 @@ describe('CharactersScreen', () => {
       expect((await folderJson('maya_chen')).renderHeight).toEqual({ scale: 15, offset: -10 });
 
       // Reopening the saved character's modal shows the stored values and resets X offset.
+      openSpriteStudio();
       fireEvent.click(screen.getByRole('button', { name: 'Set height' }));
       const reopened = screen.getByRole('dialog', { name: 'Render height' });
       expect(within(reopened).getByRole('slider', { name: 'Scale' })).toHaveValue('15');
@@ -593,9 +644,9 @@ describe('CharactersScreen', () => {
     addCharacter();
     fillRequired('Maya Chen');
 
-    openGroup('Images');
-    // Seven mood slots (Thinking and Amused cut, Aroused added) + the home
-    // background slot, all empty at first.
+    openSpriteStudio();
+    // Seven mood slots (Thinking and Amused cut, Aroused added) inside the
+    // Sprite Studio modal, all empty at first.
     const moodSlots = [
       ['Neutral', 'neutral'],
       ['Happy', 'warm'],
@@ -612,6 +663,8 @@ describe('CharactersScreen', () => {
       expect(within(card).getByText('Add')).toBeInTheDocument();
       expect(within(card).queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
     }
+    closeSpriteStudio();
+    openGroup('Personality, Voice & Intimacy');
     expect(screen.getByText('No home background yet.')).toBeInTheDocument();
     expect(screen.getByLabelText('Home background image')).toBeInTheDocument();
 
@@ -678,6 +731,233 @@ describe('CharactersScreen', () => {
     expect(await fs.listImages('maya_chen')).toEqual(['maya-neutral.png', 'maya-warm-2.png']);
     expect(await fs.readImage('maya_chen', 'maya-home.jpg')).toBeNull();
     expect((await folderJson('maya_chen')).images).toHaveLength(2);
+  }, 60000);
+
+  it('shows the Generate tab in Sprite Studio with the ComfyUI connection status', async () => {
+    const statusSpy = vi.spyOn(platform.comfyui, 'status').mockResolvedValue(comfyStatus(true));
+    vi.spyOn(platform.comfyui, 'listPoses').mockResolvedValue([gridPose]);
+    await openScreen();
+    addCharacter();
+    openSpriteStudio();
+    fireEvent.click(screen.getByRole('tab', { name: 'Generate' }));
+    await waitFor(() => expect(statusSpy).toHaveBeenCalledWith('http://127.0.0.1:8188'));
+    expect(await screen.findByText('ComfyUI is connected.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open ComfyUI settings' })).toBeInTheDocument();
+    expect(screen.getByText('ComfyUI 0.3.0')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Pose preset')).toHaveValue('folded_hands');
+  });
+
+  it('generates all seven sprites with the chosen pose and saves them to the character', async () => {
+    vi.spyOn(platform.comfyui, 'status').mockResolvedValue(comfyStatus(true));
+    vi.spyOn(platform.comfyui, 'listPoses').mockResolvedValue([
+      gridPose,
+      {
+        id: 'arms_at_sides',
+        name: 'Arms at sides',
+        tag: 'arms_at_sides',
+        imageFile: 'arms_at_sides.png',
+        imageMime: 'image/png',
+        addedAt: 2,
+      },
+    ]);
+    const sprites = Object.fromEntries(
+      ['neutral', 'warm', 'guarded', 'sad', 'angry', 'surprised', 'aroused'].map((mood) => [
+        mood,
+        new Blob([`sprite-${mood}`], { type: 'image/png' }),
+      ]),
+    ) as Record<MoodId, Blob>;
+    const generateSpy = vi
+      .spyOn(platform.comfyui, 'generateSprites')
+      .mockResolvedValue({ seed: 42, sprites });
+
+    await seed('maya_chen', 'Maya Chen');
+    await openScreen();
+    openSpriteStudio();
+    const dialog = screen.getByRole('dialog', { name: 'Sprite Studio' });
+    fireEvent.click(within(dialog).getByRole('tab', { name: 'Generate' }));
+    fireEvent.change(within(dialog).getByLabelText('Appearance tags'), {
+      target: { value: 'dark_brown_hair, brown_eyes' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Outfit tags'), {
+      target: { value: 'navy_dress, black_heels' },
+    });
+    expect(await within(dialog).findByLabelText('Pose preset')).toHaveValue('folded_hands');
+    fireEvent.change(within(dialog).getByLabelText('Pose preset'), {
+      target: { value: 'arms_at_sides' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Character seed'), {
+      target: { value: '42' },
+    });
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Generate sprites' }));
+    await waitFor(() =>
+      expect(generateSpy).toHaveBeenCalledWith({
+        baseUrl: 'http://127.0.0.1:8188',
+        characterId: 'maya_chen',
+        appearanceTags: 'dark_brown_hair, brown_eyes',
+        outfitId: 'default',
+        outfitName: 'Default',
+        outfitTags: 'navy_dress, black_heels',
+        poseId: 'arms_at_sides',
+        seed: 42,
+      }),
+    );
+    expect(
+      await within(dialog).findByText('Generated 7 sprites for Default (seed 42).'),
+    ).toBeInTheDocument();
+    // Valid characters save immediately with the generated sprites in the outfit slots.
+    fireEvent.click(within(dialog).getByRole('tab', { name: 'Sprites' }));
+    await waitFor(() =>
+      expect(within(slotCard('mood:neutral')).getByText('default-neutral.png')).toBeInTheDocument(),
+    );
+    const files = await fs.listImages('maya_chen');
+    expect(files).toHaveLength(7);
+    expect(files).toEqual(
+      expect.arrayContaining([
+        'default-neutral.png',
+        'default-warm.png',
+        'default-guarded.png',
+        'default-sad.png',
+        'default-angry.png',
+        'default-surprised.png',
+        'default-aroused.png',
+      ]),
+    );
+    const json = await folderJson('maya_chen');
+    expect(json.spriteSeed).toBe(42);
+    expect(json.spritePoseId).toBe('arms_at_sides');
+    const images = json.images as { kind: string; mood?: string; file: string }[];
+    expect(images.map((image) => image.mood).sort()).toEqual(
+      ['neutral', 'warm', 'guarded', 'sad', 'angry', 'surprised', 'aroused'].sort(),
+    );
+  });
+
+  it('keeps sprite generation running in the background across closing Sprite Studio and switching characters', async () => {
+    vi.spyOn(platform.comfyui, 'status').mockResolvedValue(comfyStatus(true));
+    vi.spyOn(platform.comfyui, 'listPoses').mockResolvedValue([gridPose]);
+    const sprites = Object.fromEntries(
+      ['neutral', 'warm', 'guarded', 'sad', 'angry', 'surprised', 'aroused'].map((mood) => [
+        mood,
+        new Blob([`sprite-${mood}`], { type: 'image/png' }),
+      ]),
+    ) as Record<MoodId, Blob>;
+    let finishGeneration:
+      ((result: { seed: number; sprites: Record<MoodId, Blob> }) => void) | null = null;
+    const generateSpy = vi.spyOn(platform.comfyui, 'generateSprites').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishGeneration = resolve;
+        }),
+    );
+
+    await seed('maya_chen', 'Maya Chen');
+    await seed('rin_sato', 'Rin Sato');
+    await openScreen();
+    expect(selectedOption()).toHaveTextContent('Maya Chen');
+    openSpriteStudio();
+    const dialog = screen.getByRole('dialog', { name: 'Sprite Studio' });
+    fireEvent.click(within(dialog).getByRole('tab', { name: 'Generate' }));
+    fireEvent.change(within(dialog).getByLabelText('Appearance tags'), {
+      target: { value: 'dark_brown_hair, brown_eyes' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Outfit tags'), {
+      target: { value: 'navy_dress, black_heels' },
+    });
+    expect(await within(dialog).findByLabelText('Pose preset')).toHaveValue('folded_hands');
+    fireEvent.change(within(dialog).getByLabelText('Character seed'), {
+      target: { value: '42' },
+    });
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Generate sprites' }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: 'Generating sprites…' })).toBeDisabled(),
+    );
+    expect(generateSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText('Background work')).toHaveTextContent(
+      'Generating sprites for Maya Chen — Default…',
+    );
+
+    // Close Sprite Studio and browse another character while ComfyUI is still rendering.
+    closeSpriteStudio();
+    expect(spriteStudioDialog()).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Background work')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: /Rin Sato/ }));
+    expect(screen.getByLabelText(/^Name/)).toHaveValue('Rin Sato');
+    expect(screen.getByLabelText('Background work')).toHaveTextContent(
+      'Generating sprites for Maya Chen — Default…',
+    );
+
+    // The job resolves after the selection moved on; sprites still land on Maya.
+    await act(async () => {
+      finishGeneration?.({ seed: 42, sprites });
+    });
+    await waitFor(() => expect(screen.queryByLabelText('Background work')).not.toBeInTheDocument());
+    expect(screen.getByLabelText(/^Name/)).toHaveValue('Rin Sato');
+    expect(await fs.listImages('rin_sato')).toEqual([]);
+    expect(await fs.listImages('maya_chen')).toHaveLength(7);
+    const json = await folderJson('maya_chen');
+    expect(json.spriteSeed).toBe(42);
+    const images = json.images as { kind: string; mood?: string; outfitId?: string }[];
+    expect(images).toHaveLength(7);
+    expect(
+      images.every((image) => image.kind === 'mood' && (image.outfitId ?? 'default') === 'default'),
+    ).toBe(true);
+
+    // Returning to Maya shows the completed status for the outfit that was generated.
+    fireEvent.click(screen.getByRole('option', { name: /Maya Chen/ }));
+    openSpriteStudio();
+    const mayaDialog = screen.getByRole('dialog', { name: 'Sprite Studio' });
+    fireEvent.click(within(mayaDialog).getByRole('tab', { name: 'Generate' }));
+    expect(
+      await within(mayaDialog).findByText('Generated 7 sprites for Default (seed 42).'),
+    ).toBeInTheDocument();
+  }, 60000);
+
+  it('adds and renames an outfit and saves its own mood images separately from the default outfit', async () => {
+    await openScreen();
+    addCharacter();
+    fillRequired('Maya Chen');
+    openSpriteStudio();
+
+    // Default starts selected; add a second outfit, which becomes active.
+    expect(screen.getByRole('tab', { name: 'Default' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('button', { name: '+ Add outfit' }));
+    expect(screen.getByRole('tab', { name: 'Outfit 2' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.change(screen.getByLabelText('Outfit name'), { target: { value: 'Rainy Day' } });
+    expect(screen.getByRole('tab', { name: 'Rainy Day' })).toBeInTheDocument();
+
+    // Upload a neutral sprite into the new outfit; the default outfit slot stays empty.
+    upload('Neutral mood image', [fileOf('rainy-neutral.png', 'rainy-bytes')]);
+    expect(
+      within(slotCard('mood:outfit_2:neutral')).getByText('rainy-neutral.png · unsaved'),
+    ).toBeInTheDocument();
+
+    // Switch back to the default outfit and give it its own neutral sprite.
+    fireEvent.click(screen.getByRole('tab', { name: 'Default' }));
+    expect(within(slotCard('mood:neutral')).getByText('Add')).toBeInTheDocument();
+    upload('Neutral mood image', [fileOf('day-neutral.png', 'day-bytes')]);
+    expect(
+      within(slotCard('mood:neutral')).getByText('day-neutral.png · unsaved'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save character' }));
+    await waitFor(() => expect(screen.getByText('Maya Chen Saved')).toBeInTheDocument());
+    const json = await folderJson('maya_chen');
+    expect(json.outfits).toEqual([
+      { id: 'default', name: 'Default' },
+      { id: 'outfit_2', name: 'Rainy Day' },
+    ]);
+    const images = json.images as { mood?: string; outfitId?: string; file: string }[];
+    expect(images.map((image) => [image.mood, image.outfitId ?? null, image.file])).toEqual([
+      ['neutral', 'outfit_2', 'rainy-neutral.png'],
+      ['neutral', null, 'day-neutral.png'],
+    ]);
+
+    // The saved outfit tab still shows its own sprite after reload.
+    fireEvent.click(screen.getByRole('tab', { name: 'Rainy Day' }));
+    expect(
+      within(slotCard('mood:outfit_2:neutral')).getByText('rainy-neutral.png'),
+    ).toBeInTheDocument();
   }, 60000);
 
   it('rejects non-image uploads with a message and keeps the slot empty', async () => {
@@ -1058,7 +1338,6 @@ describe('CharactersScreen', () => {
     fireEvent.click(screen.getByRole('option', { name: /Maya/ }));
     expect(screen.getByLabelText(/^Name/)).toHaveValue('Maya');
     expect(selectedOption()).toHaveTextContent('Runs the evening shift and remembers every order.');
-    openGroup('Images');
     await waitFor(() => expect(selectedOption().querySelector('img')).not.toBeNull());
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Maya Draft' } });
     fireEvent.click(screen.getByRole('option', { name: /Alex/ }));
@@ -1173,7 +1452,7 @@ describe('CharactersScreen', () => {
     );
     openGroup('Voice by relationship');
     expect(screen.getByLabelText('Unknown / Strangers')).toHaveValue('Clipped and wary.');
-    openGroup('Attraction & stat preference');
+    openGroup('Core & identity');
     expect(screen.getByRole('button', { name: 'Smarts' })).toHaveAttribute('aria-pressed', 'true');
     // The card image becomes the pending neutral mood sprite.
     expect(
@@ -1232,6 +1511,8 @@ describe('CharactersScreen', () => {
     expect(
       within(slotCard('mood:neutral')).queryByRole('button', { name: 'Remove' }),
     ).not.toBeInTheDocument();
+    closeSpriteStudio();
+    openGroup('Personality, Voice & Intimacy');
     expect(screen.getByText('No home background yet.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open folder' })).toBeDisabled();
 
@@ -1327,7 +1608,7 @@ describe('CharactersScreen', () => {
       'Cropped curls, paint-flecked overalls.',
     );
     expect(screen.getByLabelText('Age')).toHaveValue(31);
-    openGroup('Attraction & stat preference');
+    openGroup('Core & identity');
     expect(screen.getByRole('button', { name: 'Smarts' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Charm' })).toHaveAttribute('aria-pressed', 'false');
 

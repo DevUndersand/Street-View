@@ -1,14 +1,25 @@
 import { useEffect, useState } from 'react';
-import type { CharacterImage, CharacterRenderHeight, MoodId } from '@/characters/bible';
+import type {
+  CharacterImage,
+  CharacterOutfit,
+  CharacterRenderHeight,
+  MoodId,
+} from '@/characters/bible';
 import {
+  characterOutfits,
+  defaultOutfitId,
+  imageOutfitId,
   normalizeRenderHeight,
   parseCharacterJson,
   renderHeightTransform,
+  resolveOutfitId,
 } from '@/characters/bible';
+import { castOutfitId } from '@/characters/outfitState';
 import { useCharacterPlaceholderUrl } from '@/components/characters/CharacterImages';
 import { initialsOf } from '@/components/home/hubFormat';
 import { resolveCityTag } from '@/city/cityTag';
 import { platform } from '@/platform';
+import type { GameSave } from '@/repositories/saveRepo';
 import { useUI } from '@/store/uiStore';
 import type { ActiveScene } from '@/scene/activeScene';
 import type { SceneStartMessage } from '@/scene/startSceneResponse';
@@ -33,15 +44,37 @@ export function castMoodAt(
   return 'neutral';
 }
 
-function pickMoodImage(
-  images: readonly CharacterImage[],
+function pickFromMoodImages(
+  moodImages: readonly CharacterImage[],
   mood: MoodId,
 ): CharacterImage | undefined {
-  const moodImages = images.filter((image) => image.kind === 'mood');
   return (
     moodImages.find((image) => image.mood === mood) ??
     moodImages.find((image) => image.mood === 'neutral') ??
     moodImages[0]
+  );
+}
+
+/** Pick the worn outfit's sprite for a mood, falling back to it/neutral then the default outfit. */
+function pickMoodImage(
+  images: readonly CharacterImage[],
+  outfits: readonly CharacterOutfit[],
+  selectedOutfitId: string | null | undefined,
+  mood: MoodId,
+): CharacterImage | undefined {
+  const moodImages = images.filter((image) => image.kind === 'mood');
+  if (moodImages.length === 0) return undefined;
+  const outfitId = resolveOutfitId(outfits, selectedOutfitId);
+  const defaultId = defaultOutfitId(outfits);
+  const inOutfit = moodImages.filter((image) => imageOutfitId(image, outfits) === outfitId);
+  const inDefault =
+    outfitId === defaultId
+      ? inOutfit
+      : moodImages.filter((image) => imageOutfitId(image, outfits) === defaultId);
+  return (
+    pickFromMoodImages(inOutfit, mood) ??
+    pickFromMoodImages(inDefault, mood) ??
+    pickFromMoodImages(moodImages, mood)
   );
 }
 
@@ -58,6 +91,7 @@ interface SceneCastActorProps {
   placeholderUrl: string | null;
   renderHeight: CharacterRenderHeight;
   mood: MoodId;
+  outfitId: string;
   speaking: boolean;
   cityName: string;
 }
@@ -70,6 +104,7 @@ function SceneCastActor({
   placeholderUrl,
   renderHeight,
   mood,
+  outfitId,
   speaking,
   cityName,
 }: SceneCastActorProps) {
@@ -82,6 +117,7 @@ function SceneCastActor({
       className={`${styles.actor} ${speaking ? styles.actorSpeaking : ''}`}
       data-speaker={`cast:${castId}`}
       data-mood={mood}
+      data-outfit={outfitId}
       data-speaking={speaking ? 'true' : 'false'}
     >
       {url ? (
@@ -114,6 +150,8 @@ interface SceneCastStageProps {
   scene: ActiveScene;
   cityName: string;
   messageIndex: number;
+  /** Active run save; its snapshot cast holds each character's worn outfit. */
+  save?: GameSave | null;
 }
 
 /**
@@ -122,13 +160,14 @@ interface SceneCastStageProps {
  * their current mood, highlighting whoever is speaking on the active line.
  */
 interface LoadedCastRecord {
+  outfits: CharacterOutfit[];
   images: CharacterImage[];
   /** Preloaded object URLs keyed by image file, so mood changes never flicker the fallback. */
   imageUrls: Record<string, string>;
   renderHeight: CharacterRenderHeight;
 }
 
-export function SceneCastStage({ scene, cityName, messageIndex }: SceneCastStageProps) {
+export function SceneCastStage({ scene, cityName, messageIndex, save }: SceneCastStageProps) {
   const [recordsById, setRecordsById] = useState<Record<string, LoadedCastRecord>>({});
   const placeholderUrl = useCharacterPlaceholderUrl();
   const showStageBorder = useUI((state) => state.uiSettings.showSceneStageBorder);
@@ -147,10 +186,11 @@ export function SceneCastStage({ scene, cityName, messageIndex }: SceneCastStage
         try {
           const text = await platform.characters.readJson(id);
           const record = text ? parseCharacterJson(id, text) : null;
+          const outfits = record ? characterOutfits(record) : [];
           const images = record?.images ?? [];
           const imageUrls: Record<string, string> = {};
           // Preload every mood sprite for the cast member up front; switching
-          // expressions then swaps straight to an already-resolved URL.
+          // expressions (or outfits) then swaps straight to an already-resolved URL.
           await Promise.all(
             images
               .filter((image) => image.kind === 'mood')
@@ -169,6 +209,7 @@ export function SceneCastStage({ scene, cityName, messageIndex }: SceneCastStage
           return [
             id,
             {
+              outfits,
               images,
               imageUrls,
               renderHeight: normalizeRenderHeight(record?.renderHeight),
@@ -178,6 +219,7 @@ export function SceneCastStage({ scene, cityName, messageIndex }: SceneCastStage
           return [
             id,
             {
+              outfits: [],
               images: [],
               imageUrls: {},
               renderHeight: normalizeRenderHeight(undefined),
@@ -214,7 +256,9 @@ export function SceneCastStage({ scene, cityName, messageIndex }: SceneCastStage
         const rawId = rawCastId(cast.id);
         const mood = castMoodAt(scene.messages, messageIndex, cast.id);
         const loaded = recordsById[rawId];
-        const image = pickMoodImage(loaded?.images ?? [], mood);
+        const outfits = loaded?.outfits ?? [];
+        const outfitId = resolveOutfitId(outfits, castOutfitId(save, rawId));
+        const image = pickMoodImage(loaded?.images ?? [], outfits, outfitId, mood);
         const imageUrl = image ? (loaded?.imageUrls[image.file] ?? null) : null;
         return (
           <SceneCastActor
@@ -226,6 +270,7 @@ export function SceneCastStage({ scene, cityName, messageIndex }: SceneCastStage
             placeholderUrl={placeholderUrl}
             renderHeight={loaded?.renderHeight ?? normalizeRenderHeight(undefined)}
             mood={mood}
+            outfitId={outfitId}
             speaking={current?.speaker === cast.id}
             cityName={cityName}
           />

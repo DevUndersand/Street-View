@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import {
+  DEFAULT_OUTFIT_ID,
   RENDER_HEIGHT_LIMIT,
   normalizeRenderHeight,
   renderHeightTransform,
@@ -35,7 +36,13 @@ export function RenderHeightModal({ entry, value, onChange, onClose }: RenderHei
   // Preview-only horizontal shift; deliberately never stored or marked dirty.
   const [xOffset, setXOffset] = useState(0);
   const placeholderUrl = useCharacterPlaceholderUrl();
-  const neutral = entry.images.find((image) => image.kind === 'mood' && image.mood === 'neutral');
+  const neutral =
+    entry.images.find(
+      (image) =>
+        image.kind === 'mood' &&
+        image.mood === 'neutral' &&
+        (image.outfitId ?? DEFAULT_OUTFIT_ID) === DEFAULT_OUTFIT_ID,
+    ) ?? entry.images.find((image) => image.kind === 'mood' && image.mood === 'neutral');
   const existingFile = neutral && !neutral.pending ? (neutral.existing?.file ?? null) : null;
   const existingUrl = useCharacterImageUrl(existingFile ? entry.id : null, existingFile);
   const neutralUrl = neutral?.pending ? neutral.pending.previewUrl : existingUrl;

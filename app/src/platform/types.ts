@@ -12,6 +12,9 @@
  */
 
 import type { LlmDebugRequestEntry } from '../ai/debugLogEntry';
+import type { ComfyUiAdapter } from '@/imagegen/comfyuiTypes';
+
+export type { ComfyUiAdapter } from '@/imagegen/comfyuiTypes';
 
 export type Unsubscribe = () => void;
 
@@ -229,5 +232,7 @@ export interface PlatformAdapter {
   readonly places: PlaceFolderStore;
   /** app/Saves/<id>/save.json + slots.json — one folder per save. */
   readonly saves: SaveFolderStore;
+  /** Local ComfyUI setup, connection status and model downloads. */
+  readonly comfyui: ComfyUiAdapter;
   resolveAsset(path: string): string;
 }

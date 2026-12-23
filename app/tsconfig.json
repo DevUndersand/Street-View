@@ -30,6 +30,7 @@
     "playwright.config.ts",
     "vite-plugin-character-folders.ts",
     "vite-plugin-city-data.ts",
+    "vite-plugin-comfyui.ts",
     "vite-plugin-debug-log.ts"
   ]
 }

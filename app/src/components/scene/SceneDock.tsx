@@ -7,6 +7,9 @@ import {
   type FormEvent,
 } from 'react';
 import { requestErrorMessage } from '@/ai/modelRequest';
+import { resolveOutfitId } from '@/characters/bible';
+import { castOutfitId, withCastOutfit } from '@/characters/outfitState';
+import { useCastOutfits } from '@/components/characters/useCharacterOutfits';
 import { activeConnection, isConnectionConfigured } from '@/engine/connections';
 import { resolveCityTag } from '@/city/cityTag';
 import type { GameSave } from '@/repositories/saveRepo';
@@ -53,6 +56,10 @@ function speakerColor(scene: ActiveScene, speaker: string): string {
   return cast?.accentColor ?? FALLBACK_ACCENT;
 }
 
+function rawSceneCastId(id: string): string {
+  return id.startsWith('cast:') ? id.slice('cast:'.length) : id;
+}
+
 /**
  * Bottom dock for an active scene page: shows one script message at a time
  * (click / Enter / Space advances; mouse wheel up goes back, down goes
@@ -77,6 +84,9 @@ export function SceneDock({
   const [hint, setHint] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [wardrobeOpen, setWardrobeOpen] = useState(false);
+  const [wardrobeBusyId, setWardrobeBusyId] = useState<string | null>(null);
+  const [wardrobeError, setWardrobeError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const dockRef = useRef<HTMLElement>(null);
   const scriptRef = useRef<HTMLDivElement>(null);
@@ -90,6 +100,25 @@ export function SceneDock({
   const dateLabel = formatLongDateNoYear(runDate(save.snapshot.startDate, save.clock.day));
   const slotLabel = formatSlot(scene.timeOfDay);
   const protagonistName = resolveCityTag(scene.protagonist.name.trim() || 'You', cityName);
+  const outfitsById = useCastOutfits(scene.presentCast.map((member) => rawSceneCastId(member.id)));
+  const switchableCast = scene.presentCast.filter(
+    (member) => (outfitsById[rawSceneCastId(member.id)]?.length ?? 0) > 1,
+  );
+
+  const chooseOutfit = async (characterId: string, outfitId: string): Promise<void> => {
+    if (!onSave || wardrobeBusyId) return;
+    const next = withCastOutfit(save, characterId, outfitId);
+    if (next === save) return;
+    setWardrobeBusyId(characterId);
+    setWardrobeError(null);
+    try {
+      await onSave(next);
+    } catch {
+      setWardrobeError('Could not save the outfit change.');
+    } finally {
+      setWardrobeBusyId(null);
+    }
+  };
 
   useEffect(() => {
     const node = scriptRef.current;
@@ -304,10 +333,65 @@ export function SceneDock({
             <span aria-hidden="true">›</span>
           </button>
         </div>
-        <span className={styles.sceneTime}>
-          {dateLabel} · {slotLabel}
-        </span>
+        <div className={styles.sceneHeadRight}>
+          {switchableCast.length > 0 && (
+            <button
+              type="button"
+              className={`${styles.wardrobeBtn} ${wardrobeOpen ? styles.wardrobeBtnOpen : ''}`}
+              aria-expanded={wardrobeOpen}
+              onClick={() => {
+                setWardrobeOpen((open) => !open);
+                setWardrobeError(null);
+              }}
+            >
+              Wardrobe
+            </button>
+          )}
+          <span className={styles.sceneTime}>
+            {dateLabel} · {slotLabel}
+          </span>
+        </div>
       </div>
+
+      {wardrobeOpen && switchableCast.length > 0 && (
+        <div className={styles.wardrobePanel} role="group" aria-label="Scene wardrobe">
+          {switchableCast.map((member) => {
+            const characterId = rawSceneCastId(member.id);
+            const outfits = outfitsById[characterId] ?? [];
+            const selected = resolveOutfitId(outfits, castOutfitId(save, characterId));
+            const name = resolveCityTag(member.name, cityName);
+            return (
+              <div key={characterId} className={styles.wardrobeRow} data-character={characterId}>
+                <span className={styles.wardrobeName}>{name}</span>
+                <div className={styles.wardrobeOutfits}>
+                  {outfits.map((outfit) => {
+                    const active = outfit.id === selected;
+                    return (
+                      <button
+                        key={outfit.id}
+                        type="button"
+                        className={`${styles.wardrobeOutfit} ${
+                          active ? styles.wardrobeOutfitActive : ''
+                        }`}
+                        aria-pressed={active}
+                        disabled={!onSave || wardrobeBusyId === characterId}
+                        onClick={() => void chooseOutfit(characterId, outfit.id)}
+                      >
+                        {outfit.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+          {wardrobeError && (
+            <p className={styles.wardrobeError} role="alert">
+              {wardrobeError}
+            </p>
+          )}
+        </div>
+      )}
 
       <div
         className={`${styles.script} ${canContinue ? styles.scriptClickable : ''}`}

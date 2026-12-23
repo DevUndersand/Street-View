@@ -73,7 +73,8 @@ export const CORE_ROLEPLAY_FIELDS: readonly CharacterFieldSpec<
   {
     key: 'romance',
     label: 'Romance',
-    reminder: 'Romantic orientation, dating type, attachment/relationship style, emotional boundaries',
+    reminder:
+      'Romantic orientation, dating type, attachment/relationship style, emotional boundaries',
   },
   {
     key: 'sexuality',
@@ -88,7 +89,11 @@ export const VOICE_RELATIONSHIP_FIELDS: readonly CharacterFieldSpec<VoiceRelatio
     label: 'Unknown / Strangers',
     reminder: 'First impressions and how they talk to people they have not met',
   },
-  { key: 'acquaintance', label: 'Acquaintances', reminder: 'Casual small talk and polite distance' },
+  {
+    key: 'acquaintance',
+    label: 'Acquaintances',
+    reminder: 'Casual small talk and polite distance',
+  },
   { key: 'friend', label: 'Friends', reminder: 'Relaxed banter, warmth, and loyalty' },
   { key: 'enemy', label: 'Enemies', reminder: 'Hostility, coldness, or sharp-tongued pushback' },
   { key: 'rival', label: 'Rivals', reminder: 'Competitive edge, teasing, or guarded respect' },
@@ -369,11 +374,164 @@ export function isMoodId(value: unknown): value is MoodId {
 /** `'mood'` = one sprite per mood, `'home'` = the background of the character's home. */
 export type CharacterImageKind = 'mood' | 'home';
 
+/** One named outfit on a character. Each outfit has its own sprite for every mood. */
+export interface CharacterOutfit {
+  id: string;
+  name: string;
+  /** Player's outfit description/prompt used to guide LLM tag generation. */
+  description?: string;
+  /** Generated booru-style outfit tags used by the sprite workflow. */
+  tags?: string;
+}
+
+export const DEFAULT_OUTFIT_ID = 'default';
+export const DEFAULT_OUTFIT_NAME = 'Default';
+export const OUTFIT_NAME_MAX = 60;
+export const OUTFIT_DESCRIPTION_MAX = 600;
+export const OUTFIT_TAGS_MAX = 1200;
+export const APPEARANCE_TAGS_MAX = 2000;
+export const MAX_OUTFITS = 24;
+export const OUTFIT_ID_PATTERN = /^[a-z][a-z0-9_]{0,47}$/;
+
+export function isOutfitId(value: unknown): value is string {
+  return typeof value === 'string' && OUTFIT_ID_PATTERN.test(value);
+}
+
+export function createDefaultOutfit(): CharacterOutfit {
+  return { id: DEFAULT_OUTFIT_ID, name: DEFAULT_OUTFIT_NAME };
+}
+
+function outfitNameFromId(id: string): string {
+  const words = id
+    .replace(/[_-]+/g, ' ')
+    .trim()
+    .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+  return (words || DEFAULT_OUTFIT_NAME).slice(0, OUTFIT_NAME_MAX);
+}
+
+/** Unique, safe outfit id derived from a display name (e.g. "Casual" -> "casual"). */
+export function slugifyOutfitId(name: string, taken: Iterable<string>): string {
+  const used = new Set(taken);
+  let base = name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  if (!base) base = 'outfit';
+  if (!/^[a-z]/.test(base)) base = `outfit_${base}`;
+  base = base.replace(/_+/g, '_').replace(/_+$/g, '').slice(0, 40);
+  if (!base) base = 'outfit';
+  let id = base;
+  let counter = 2;
+  while (used.has(id)) {
+    const suffix = `_${counter++}`;
+    id = `${base.slice(0, 48 - suffix.length)}${suffix}`;
+  }
+  return id;
+}
+
+function parseOutfitList(raw: unknown): CharacterOutfit[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const outfits: CharacterOutfit[] = [];
+  for (const item of raw) {
+    if (!isRecord(item) || !isOutfitId(item.id) || seen.has(item.id)) continue;
+    seen.add(item.id);
+    const name =
+      typeof item.name === 'string' && item.name.trim()
+        ? item.name.trim().slice(0, OUTFIT_NAME_MAX)
+        : outfitNameFromId(item.id);
+    const description =
+      typeof item.description === 'string'
+        ? item.description.trim().slice(0, OUTFIT_DESCRIPTION_MAX)
+        : '';
+    const tags = typeof item.tags === 'string' ? item.tags.trim().slice(0, OUTFIT_TAGS_MAX) : '';
+    outfits.push({
+      id: item.id,
+      name,
+      ...(description ? { description } : {}),
+      ...(tags ? { tags } : {}),
+    });
+    if (outfits.length >= MAX_OUTFITS) break;
+  }
+  return outfits;
+}
+
+/**
+ * Normalize an outfit list (always at least one outfit). Extra ids referenced by
+ * images are kept as outfits when missing from the declared list.
+ */
+export function normalizeOutfits(
+  raw: unknown,
+  extraIds: Iterable<unknown> = [],
+): CharacterOutfit[] {
+  const declared = parseOutfitList(raw);
+  if (declared.length > 0) return declared;
+  const seen = new Set<string>([DEFAULT_OUTFIT_ID]);
+  const outfits: CharacterOutfit[] = [createDefaultOutfit()];
+  for (const id of extraIds) {
+    if (!isOutfitId(id) || seen.has(id)) continue;
+    if (outfits.length >= MAX_OUTFITS) break;
+    seen.add(id);
+    outfits.push({ id, name: outfitNameFromId(id) });
+  }
+  return outfits;
+}
+
+/** Outfits declared on a character record (legacy records fall back to Default). */
+export function characterOutfits(
+  source:
+    Pick<CharacterRecord, 'outfits' | 'images'> | readonly CharacterOutfit[] | undefined | null,
+): CharacterOutfit[] {
+  if (!source) return normalizeOutfits(undefined);
+  if (Array.isArray(source)) return normalizeOutfits(source);
+  const record = source as Pick<CharacterRecord, 'outfits' | 'images'>;
+  const imageOutfitIds = (record.images ?? [])
+    .filter((image) => image.kind === 'mood')
+    .map((image) => image.outfitId);
+  return normalizeOutfits(record.outfits, imageOutfitIds);
+}
+
+export function defaultOutfitId(outfits: readonly CharacterOutfit[]): string {
+  return (
+    outfits.find((outfit) => outfit.id === DEFAULT_OUTFIT_ID)?.id ??
+    outfits[0]?.id ??
+    DEFAULT_OUTFIT_ID
+  );
+}
+
+/** Resolve a saved/selected outfit id to one that exists on the character. */
+export function resolveOutfitId(
+  outfits: readonly CharacterOutfit[],
+  wanted: string | null | undefined,
+): string {
+  if (typeof wanted === 'string' && outfits.some((outfit) => outfit.id === wanted)) return wanted;
+  return defaultOutfitId(outfits);
+}
+
+/** Outfit owning a mood image; legacy images without outfitId belong to the default outfit. */
+export function imageOutfitId(
+  image: Pick<CharacterImage, 'kind' | 'outfitId'>,
+  outfits: readonly CharacterOutfit[],
+): string {
+  if (image.kind !== 'mood') return '';
+  if (
+    typeof image.outfitId === 'string' &&
+    outfits.some((outfit) => outfit.id === image.outfitId)
+  ) {
+    return image.outfitId;
+  }
+  return defaultOutfitId(outfits);
+}
+
 export interface CharacterImage {
   id: string;
   kind: CharacterImageKind;
   /** Which mood this sprite is for (mood images only). */
   mood?: MoodId;
+  /** Which outfit this mood sprite belongs to (mood images only; omitted = default outfit). */
+  outfitId?: string;
   /** File name inside the character's images/ folder. */
   file: string;
   /** Original display name. */
@@ -383,9 +541,16 @@ export interface CharacterImage {
   addedAt: number;
 }
 
-/** Stable slot key: `mood:<mood>` or `home`. One image per slot. */
-export function imageSlotKey(image: Pick<CharacterImage, 'kind' | 'mood'>): string {
-  return image.kind === 'mood' ? `mood:${image.mood ?? 'neutral'}` : 'home';
+/**
+ * Stable slot key: `mood:<mood>` (default outfit), `mood:<outfitId>:<mood>`
+ * (additional outfits) or `home`. One image per slot.
+ */
+export function imageSlotKey(image: Pick<CharacterImage, 'kind' | 'mood' | 'outfitId'>): string {
+  if (image.kind !== 'mood') return 'home';
+  const mood = image.mood ?? 'neutral';
+  const outfitPrefix =
+    image.outfitId && image.outfitId !== DEFAULT_OUTFIT_ID ? `${image.outfitId}:` : '';
+  return `mood:${outfitPrefix}${mood}`;
 }
 
 /** Allowed percentage range (±20%) for the scene render-height sliders. */
@@ -429,16 +594,43 @@ export function renderHeightTransform(value: CharacterRenderHeight | null | unde
   return `translateY(${-offset}%) scale(${1 + scale / 100})`;
 }
 
+export function normalizeAppearanceTags(raw: unknown): string {
+  return typeof raw === 'string' ? raw.trim().slice(0, APPEARANCE_TAGS_MAX) : '';
+}
+
+/** Largest supported sprite generation seed (kept within ComfyUI's INT range). */
+export const SPRITE_SEED_MAX = 2147483647;
+
+export function normalizeSpriteSeed(raw: unknown): number | undefined {
+  if (typeof raw !== 'number' || !Number.isInteger(raw)) return undefined;
+  if (raw < 0 || raw > SPRITE_SEED_MAX) return undefined;
+  return raw;
+}
+
+export function normalizeSpritePoseId(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  return /^[a-z][a-z0-9_]{0,47}$/.test(trimmed) ? trimmed : undefined;
+}
+
 export interface CharacterRecord {
   id: string;
   bible: CharacterBible;
+  /** Saved booru-style appearance tags used across all sprite generation. */
+  appearanceTags?: string;
+  /** Consistent sprite-generation seed reused across every outfit. */
+  spriteSeed?: number;
+  /** Pose preset id used for sprite generation (for reproducible regeneration). */
+  spritePoseId?: string;
+  /** Named outfits; omitted on legacy records (treated as a single Default outfit). */
+  outfits?: CharacterOutfit[];
   images: CharacterImage[];
   /** Optional scene render-height adjustment; omitted when it equals the default. */
   renderHeight?: CharacterRenderHeight;
   updatedAt: number;
 }
 
-/** Keep only the first image per slot (one per mood, one home background). */
+/** Keep only the first image per slot (one per mood per outfit, one home background). */
 export function enforceImageSlots(images: CharacterImage[]): CharacterImage[] {
   const slots = new Set<string>();
   const kept: CharacterImage[] = [];
@@ -451,7 +643,7 @@ export function enforceImageSlots(images: CharacterImage[]): CharacterImage[] {
   return kept;
 }
 
-function normalizeImageList(raw: unknown): CharacterImage[] {
+function normalizeImageList(raw: unknown, outfitIds?: ReadonlySet<string>): CharacterImage[] {
   if (!Array.isArray(raw)) return [];
   const images: CharacterImage[] = [];
   const ids = new Set<string>();
@@ -482,7 +674,15 @@ function normalizeImageList(raw: unknown): CharacterImage[] {
       continue;
     }
 
-    const slot = kind === 'mood' ? `mood:${mood}` : 'home';
+    let outfitId: string | undefined;
+    if (kind === 'mood') {
+      const rawOutfitId = typeof item.outfitId === 'string' ? item.outfitId.trim() : '';
+      if (isOutfitId(rawOutfitId) && (!outfitIds || outfitIds.has(rawOutfitId))) {
+        outfitId = rawOutfitId;
+      }
+    }
+
+    const slot = imageSlotKey({ kind, mood, outfitId });
     if (slots.has(slot)) continue;
     slots.add(slot);
     ids.add(id);
@@ -496,6 +696,7 @@ function normalizeImageList(raw: unknown): CharacterImage[] {
       id,
       kind,
       ...(mood ? { mood } : {}),
+      ...(outfitId ? { outfitId } : {}),
       file,
       name,
       mime,
@@ -517,6 +718,16 @@ function normalizeImageList(raw: unknown): CharacterImage[] {
 export function serializeCharacter(record: CharacterRecord): string {
   const bible = record.bible;
   const renderHeight = normalizeRenderHeight(record.renderHeight);
+  const appearanceTags = normalizeAppearanceTags(record.appearanceTags);
+  const spriteSeed = normalizeSpriteSeed(record.spriteSeed);
+  const spritePoseId = normalizeSpritePoseId(record.spritePoseId);
+  const outfits =
+    record.outfits !== undefined
+      ? normalizeOutfits(
+          record.outfits,
+          record.images.filter((image) => image.kind === 'mood').map((image) => image.outfitId),
+        )
+      : undefined;
   const payload = {
     schemaVersion: CHARACTER_SCHEMA_VERSION,
     id: record.id,
@@ -534,6 +745,10 @@ export function serializeCharacter(record: CharacterRecord): string {
     romance: bible.romance,
     sexuality: bible.sexuality,
     statPreference: bible.statPreference,
+    ...(appearanceTags ? { appearanceTags } : {}),
+    ...(spriteSeed !== undefined ? { spriteSeed } : {}),
+    ...(spritePoseId ? { spritePoseId } : {}),
+    ...(outfits ? { outfits } : {}),
     images: record.images,
     ...(renderHeightIsDefault(renderHeight) ? {} : { renderHeight }),
   };
@@ -552,11 +767,29 @@ export function parseCharacterJson(id: string, rawText: string): CharacterRecord
   const bibleSource = isRecord(raw.bible) ? raw.bible : raw;
   const bible = normalizeBible(bibleSource);
   const renderHeight = normalizeRenderHeight(raw.renderHeight);
+
+  // Legacy files have no `outfits` array: keep it omitted so old records
+  // round-trip unchanged, while helper accessors treat them as Default.
+  const rawImageItems = Array.isArray(raw.images) ? raw.images : [];
+  const imageOutfitIds = rawImageItems
+    .filter(isRecord)
+    .map((item) => (typeof item.outfitId === 'string' ? item.outfitId.trim() : ''))
+    .filter((outfitId) => isOutfitId(outfitId));
+  const hasOutfits = Array.isArray(raw.outfits) || imageOutfitIds.length > 0;
+  const outfits = hasOutfits ? normalizeOutfits(raw.outfits, imageOutfitIds) : undefined;
+  const outfitIdSet = outfits ? new Set(outfits.map((outfit) => outfit.id)) : undefined;
+  const appearanceTags = normalizeAppearanceTags(raw.appearanceTags);
+  const spriteSeed = normalizeSpriteSeed(raw.spriteSeed);
+  const spritePoseId = normalizeSpritePoseId(raw.spritePoseId);
   return {
     id,
     // Legacy schedule/calendar fields in library files are ignored by normalizeBible.
     bible,
-    images: normalizeImageList(raw.images),
+    ...(appearanceTags ? { appearanceTags } : {}),
+    ...(spriteSeed !== undefined ? { spriteSeed } : {}),
+    ...(spritePoseId ? { spritePoseId } : {}),
+    ...(outfits ? { outfits } : {}),
+    images: normalizeImageList(raw.images, outfitIdSet),
     ...(renderHeightIsDefault(renderHeight) ? {} : { renderHeight }),
     updatedAt:
       typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0,

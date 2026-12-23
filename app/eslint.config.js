@@ -12,7 +12,17 @@ import tseslint from 'typescript-eslint';
  * or Tauri) without rewriting game logic.
  */
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'playwright-report', 'test-results', 'node_modules'] },
+  {
+    ignores: [
+      'dist',
+      'coverage',
+      'playwright-report',
+      'test-results',
+      'node_modules',
+      'Data',
+      'Saves',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

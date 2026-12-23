@@ -32,7 +32,10 @@ import {
   generationOpeningSystemPrompt,
   generationPlacesSystemPrompt,
 } from '@/wizard/generationPass';
-import { imageGenWorkshopSystemPrompt } from '@/characters/imageGenWorkshop';
+import {
+  spriteAppearanceTagsSystemPrompt,
+  spriteOutfitTagsSystemPrompt,
+} from '@/characters/spriteTags';
 import { sceneContextSystemPrompt } from '@/scene/contextSelection';
 import { sceneEndSystemPrompt } from '@/scene/endScene';
 import { sceneNewPlaceSystemPrompt } from '@/scene/newPlace';
@@ -80,7 +83,8 @@ describe('config folder: prompts and settings', () => {
       sceneStartSystemPrompt(),
       sceneNextSystemPrompt(),
       sceneEndSystemPrompt(),
-      imageGenWorkshopSystemPrompt(),
+      spriteAppearanceTagsSystemPrompt(),
+      spriteOutfitTagsSystemPrompt(),
     ];
     for (const prompt of prompts) {
       expect(prompt.length).toBeGreaterThan(40);
@@ -165,8 +169,9 @@ describe('config folder: prompts and settings', () => {
       'directional relationship changes strictly between present major characters',
     );
     expect(sceneEndSystemPrompt()).toContain('{{city}}');
-    expect(imageGenWorkshopSystemPrompt()).toContain('"appearance"');
-    expect(imageGenWorkshopSystemPrompt()).toContain('"outfit4"');
+    expect(spriteAppearanceTagsSystemPrompt()).toContain('"appearance"');
+    expect(spriteOutfitTagsSystemPrompt()).toContain('"outfit"');
+    expect(spriteOutfitTagsSystemPrompt()).toContain('outfit description');
     expect(sceneEndSystemPrompt()).toContain(PROMPTS.sceneStart.contentRules.pg13);
     expect(sceneEndSystemPrompt()).not.toContain(PROMPTS.sceneStart.contentRules.mature);
     expect(sceneEndSystemPrompt({ nsfw: true })).toContain(PROMPTS.sceneStart.contentRules.mature);

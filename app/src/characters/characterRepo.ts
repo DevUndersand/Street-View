@@ -14,18 +14,26 @@ import {
   type CharacterFolderStore,
 } from '@/platform';
 import {
+  DEFAULT_OUTFIT_ID,
   cloneBible,
+  defaultOutfitId,
   enforceImageSlots,
   imageSlotKey,
   isMoodId,
+  isOutfitId,
+  normalizeAppearanceTags,
   normalizeBible,
+  normalizeOutfits,
   normalizeRenderHeight,
+  normalizeSpritePoseId,
+  normalizeSpriteSeed,
   parseCharacterJson,
   renderHeightIsDefault,
   serializeCharacter,
   type CharacterBible,
   type CharacterImage,
   type CharacterImageKind,
+  type CharacterOutfit,
   type CharacterRecord,
   type CharacterRenderHeight,
   type MoodId,
@@ -35,6 +43,8 @@ export interface PendingImage {
   kind: CharacterImageKind;
   /** Required for `kind: 'mood'` images. */
   mood?: MoodId;
+  /** Outfit the mood sprite belongs to (omitted = default outfit). */
+  outfitId?: string;
   name: string;
   mime: string;
   blob: Blob;
@@ -43,6 +53,14 @@ export interface PendingImage {
 export interface SaveCharacterPayload {
   id: string;
   bible: CharacterBible;
+  /** Saved booru-style appearance tags used for sprite generation. */
+  appearanceTags?: string;
+  /** Consistent sprite-generation seed reused across every outfit. */
+  spriteSeed?: number;
+  /** Pose preset id used for sprite generation. */
+  spritePoseId?: string;
+  /** Named outfits on this character (omitted = keep/derive from image outfits). */
+  outfits?: CharacterOutfit[];
   /** Existing images that stay in the folder (one per slot). */
   keptImages: CharacterImage[];
   /** New images to write into images/ (one per slot; extra slots are ignored). */
@@ -92,7 +110,12 @@ function extensionFor(mime: string, name: string): string {
   return 'png';
 }
 
-function fileBaseFor(kind: CharacterImageKind, mood: MoodId | undefined, name: string): string {
+function fileBaseFor(
+  kind: CharacterImageKind,
+  mood: MoodId | undefined,
+  name: string,
+  outfitId: string | undefined,
+): string {
   const stem = name
     .replace(/\.[^.]+$/, '')
     .toLowerCase()
@@ -100,7 +123,9 @@ function fileBaseFor(kind: CharacterImageKind, mood: MoodId | undefined, name: s
     .replace(/^-+|-+$/g, '')
     .slice(0, 32);
   if (stem) return stem;
-  return kind === 'home' ? 'home-background' : `${mood ?? 'mood'}-sprite`;
+  if (kind === 'home') return 'home-background';
+  const prefix = outfitId && outfitId !== DEFAULT_OUTFIT_ID ? `${outfitId}-` : '';
+  return `${prefix}${mood ?? 'mood'}-sprite`;
 }
 
 function uniqueFileName(
@@ -109,8 +134,9 @@ function uniqueFileName(
   name: string,
   mime: string,
   taken: Set<string>,
+  outfitId: string | undefined,
 ): string {
-  const base = fileBaseFor(kind, mood, name);
+  const base = fileBaseFor(kind, mood, name, outfitId);
   const ext = extensionFor(mime, name);
   let candidate = `${base}.${ext}`;
   for (let n = 2; taken.has(candidate); n += 1) candidate = `${base}-${n}.${ext}`;
@@ -194,28 +220,56 @@ export async function saveCharacterToFolder(
   const takenNames = new Set(existingFiles);
   const takenIds = new Set(payload.keptImages.map((image) => image.id));
 
+  const extraOutfitIds = [
+    ...payload.keptImages.filter((image) => image.kind === 'mood').map((image) => image.outfitId),
+    ...payload.pendingImages
+      .filter((image) => image.kind === 'mood')
+      .map((image) => image.outfitId),
+  ];
+  const outfits = normalizeOutfits(payload.outfits, extraOutfitIds);
+  const outfitIds = new Set(outfits.map((outfit) => outfit.id));
+  const fallbackOutfitId = defaultOutfitId(outfits);
+  const resolveOutfit = (requested: string | undefined): string =>
+    typeof requested === 'string' && isOutfitId(requested) && outfitIds.has(requested)
+      ? requested
+      : fallbackOutfitId;
+  const storedOutfitId = (outfitId: string): string | undefined =>
+    outfitId === DEFAULT_OUTFIT_ID ? undefined : outfitId;
+
   const images: CharacterImage[] = enforceImageSlots(
     payload.keptImages
       .filter((image) => image.kind === 'home' || (image.kind === 'mood' && isMoodId(image.mood)))
-      .map((image) => ({ ...image, name: image.name.slice(0, 120) })),
+      .map((image) => {
+        const { outfitId: rawOutfitId, ...rest } = image;
+        const copy: CharacterImage = { ...rest, name: rest.name.slice(0, 120) };
+        if (copy.kind !== 'mood') return copy;
+        const resolved = storedOutfitId(resolveOutfit(rawOutfitId));
+        return resolved ? { ...copy, outfitId: resolved } : copy;
+      }),
   );
   const usedSlots = new Set(images.map((image) => imageSlotKey(image)));
 
   for (const pending of payload.pendingImages) {
     const mood = pending.kind === 'mood' && isMoodId(pending.mood) ? pending.mood : undefined;
     if (pending.kind === 'mood' && !mood) continue;
-    const slotKey = pending.kind === 'mood' ? `mood:${mood}` : 'home';
-    if (usedSlots.has(slotKey)) continue; // one image per mood / home background
+    const outfitId =
+      pending.kind === 'mood' ? resolveOutfit(pending.outfitId ?? fallbackOutfitId) : undefined;
+    const slotKey = imageSlotKey(
+      pending.kind === 'mood' ? { kind: 'mood', mood, outfitId } : { kind: 'home' },
+    );
+    if (usedSlots.has(slotKey)) continue; // one image per mood per outfit / home background
     const mime = (pending.mime || pending.blob.type || 'image/png').trim() || 'image/png';
     if (!mime.toLowerCase().startsWith('image/')) continue;
     const rawName = pending.name.trim().slice(0, 120);
-    const file = uniqueFileName(pending.kind, mood, rawName, mime, takenNames);
+    const file = uniqueFileName(pending.kind, mood, rawName, mime, takenNames, outfitId);
     await fs.writeImage(id, file, pending.blob);
     usedSlots.add(slotKey);
+    const storedOutfit = outfitId ? storedOutfitId(outfitId) : undefined;
     images.push({
       id: makeImageId(takenIds),
       kind: pending.kind,
       ...(mood ? { mood } : {}),
+      ...(storedOutfit ? { outfitId: storedOutfit } : {}),
       file,
       name: rawName || file,
       mime,
@@ -231,9 +285,16 @@ export async function saveCharacterToFolder(
   }
 
   const renderHeight = normalizeRenderHeight(payload.renderHeight);
+  const appearanceTags = normalizeAppearanceTags(payload.appearanceTags);
+  const spriteSeed = normalizeSpriteSeed(payload.spriteSeed);
+  const spritePoseId = normalizeSpritePoseId(payload.spritePoseId);
   const record: CharacterRecord = {
     id,
     bible: normalizeBible(payload.bible),
+    ...(appearanceTags ? { appearanceTags } : {}),
+    ...(spriteSeed !== undefined ? { spriteSeed } : {}),
+    ...(spritePoseId ? { spritePoseId } : {}),
+    outfits,
     images,
     ...(renderHeightIsDefault(renderHeight) ? {} : { renderHeight }),
     updatedAt: now,

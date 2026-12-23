@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { normalizeConnections } from '@/engine/connections';
 import appSettings from '../../config/settings.json';
+import comfyUiConfig from '../../config/comfyui.json';
 
 /** Bounds and steps for the numeric engine settings (shown in Settings → Engine). */
 export const TEMPERATURE_RANGE = {
@@ -52,9 +53,14 @@ export const EngineConnectionSchema = z.object({
  * `activeConnectionId` (null = not connected). Sampling and role-play flags are
  * global preferences.
  */
+export const ComfyUiSettingsSchema = z.object({
+  baseUrl: z.string().default(comfyUiConfig.baseUrl),
+});
+
 export const SettingsSchema = z.object({
   connections: z.array(EngineConnectionSchema),
   activeConnectionId: z.string().nullable(),
+  comfyui: ComfyUiSettingsSchema.default({ baseUrl: comfyUiConfig.baseUrl }),
   temperature: z
     .number()
     .min(TEMPERATURE_RANGE.min)
@@ -129,9 +135,15 @@ export function normalizeSettings(raw: unknown): Settings {
     src.activeConnectionId,
     { baseUrl: src.baseUrl, model: src.model, apiKey: src.apiKey },
   );
+  const rawComfy = isRecord(src.comfyui) ? src.comfyui : {};
+  const comfyBaseUrl =
+    typeof rawComfy.baseUrl === 'string' && rawComfy.baseUrl.trim()
+      ? rawComfy.baseUrl.trim()
+      : comfyUiConfig.baseUrl;
   return {
     connections,
     activeConnectionId,
+    comfyui: { baseUrl: comfyBaseUrl },
     temperature: clampNumber(
       src.temperature,
       TEMPERATURE_RANGE.fallback,

@@ -22,6 +22,7 @@ describe('settings schema + normalisation', () => {
     expect(DEFAULT_SETTINGS.nsfw).toBe(false);
     expect(DEFAULT_SETTINGS.suggestedReplies).toBe(true);
     expect(DEFAULT_SETTINGS.previewSummaries).toBe(false);
+    expect(DEFAULT_SETTINGS.comfyui).toEqual({ baseUrl: 'http://127.0.0.1:8188' });
     expect('baseUrl' in DEFAULT_SETTINGS).toBe(false);
   });
 

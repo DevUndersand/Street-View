@@ -234,6 +234,7 @@ export async function importCharactersFromArchive(
     const record: CharacterRecord = {
       id,
       bible: parsed.bible,
+      ...(parsed.outfits ? { outfits: parsed.outfits } : {}),
       images: availableImages,
       ...(parsed.renderHeight ? { renderHeight: parsed.renderHeight } : {}),
       updatedAt: parsed.updatedAt || Date.now(),

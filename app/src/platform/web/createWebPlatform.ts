@@ -20,6 +20,7 @@ import {
   createResolvingPlaceFolders,
 } from './cityFileStores';
 import { createHttpDebugLog, createMemoryDebugLog } from './debugLogStore';
+import { createHttpComfyUi } from './httpComfyUi';
 import { createKvSaveFolders, createResolvingSaveFolders } from './saveFolders';
 import { createIdbCharacterFolders } from './idbCharacterFolders';
 import { createMemoryCharacterFolders } from './memoryCharacterFolders';
@@ -280,6 +281,7 @@ export function createWebPlatform(): PlatformAdapter {
     city: canProbeFiles ? createResolvingCityStore(localCity) : localCity,
     places: canProbeFiles ? createResolvingPlaceFolders(localPlaces) : localPlaces,
     saves: canProbeFiles ? createResolvingSaveFolders(localSaves) : localSaves,
+    comfyui: createHttpComfyUi(),
     resolveAsset(path: string): string {
       const base = new URL(import.meta.env.BASE_URL || './', document.baseURI);
       return new URL(path.replace(/^\/+/, ''), base).toString();

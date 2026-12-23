@@ -135,7 +135,7 @@ describe('SettingsModal', () => {
       within(tablist)
         .getAllByRole('tab')
         .map((t) => t.textContent?.trim()),
-    ).toEqual(['Engine', 'Role-play', 'Appearance', 'Placeholders', 'Utilities']);
+    ).toEqual(['Engine', 'Role-play', 'Appearance', 'ComfyUI', 'Placeholders', 'Utilities']);
     expect(screen.getByRole('tab', { name: 'Engine' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Role-play' })).toHaveAttribute(
       'aria-selected',
@@ -1545,5 +1545,36 @@ describe('SettingsModal', () => {
     expect(screen.getByRole('tabpanel', { name: 'Engine' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(/No connection is selected/);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('opens the ComfyUI setup tab and saves the ComfyUI URL with the settings', async () => {
+    const statusSpy = vi.spyOn(platform.comfyui, 'status').mockResolvedValue({
+      baseUrl: 'http://127.0.0.1:8188',
+      connected: false,
+      connectionError: 'fetch failed',
+      serverVersion: null,
+      installed: false,
+      installDir: 'Data/ComfyUI',
+      launcher: null,
+      installTask: null,
+      models: [],
+      modelsTask: null,
+      customNodes: [],
+      customNodesTask: null,
+      updatedAt: 1,
+    });
+    const { open } = setup();
+    open();
+    selectTab('ComfyUI');
+    const panel = screen.getByRole('tabpanel', { name: 'ComfyUI' });
+    expect(panel).toHaveTextContent('Download & install ComfyUI');
+    await waitFor(() => expect(statusSpy).toHaveBeenCalledWith('http://127.0.0.1:8188'));
+    expect(await within(panel).findByText('Not connected')).toBeInTheDocument();
+    fireEvent.change(within(panel).getByLabelText('ComfyUI URL'), {
+      target: { value: 'http://127.0.0.1:9001' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(persistedSettings().comfyui.baseUrl).toBe('http://127.0.0.1:9001');
   });
 });

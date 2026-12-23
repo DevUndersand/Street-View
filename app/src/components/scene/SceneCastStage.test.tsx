@@ -5,13 +5,13 @@ import { createEmptyBible, serializeCharacter } from '@/characters/bible';
 import { platform } from '@/platform';
 import { useUI } from '@/store/uiStore';
 import { createDefaultUiSettings } from '@/ui/uiSettings';
-import { buildGameSave } from '@/repositories/saveRepo';
+import { buildGameSave, type GameSave } from '@/repositories/saveRepo';
 import { createActiveScene } from '@/scene/activeScene';
 import { buildSceneStartPrompt } from '@/scene/startScene';
 import { buildNewGameSnapshot, createSetupDraft } from '@/wizard/setup';
 import { SceneCastStage } from './SceneCastStage';
 
-function makeScene() {
+function makeStageData(): { scene: ReturnType<typeof createActiveScene>; save: GameSave } {
   const city = createDefaultCity(1);
   const base = createSetupDraft(
     city,
@@ -44,7 +44,7 @@ function makeScene() {
     },
     { suggestedReplies: true, nsfw: false },
   );
-  return createActiveScene(
+  const scene = createActiveScene(
     prompt,
     {
       messages: [
@@ -77,6 +77,11 @@ function makeScene() {
     },
     '#e0a066',
   );
+  return { scene, save };
+}
+
+function makeScene() {
+  return makeStageData().scene;
 }
 
 beforeEach(async () => {
@@ -179,6 +184,82 @@ describe('SceneCastStage character placeholder', () => {
     expect(img).not.toHaveAttribute('data-placeholder');
     // Saved renderHeight scales the scene sprite and offsets it vertically.
     expect(img.style.transform).toBe('translateY(5%) scale(1.1)');
+  });
+
+  it('renders the outfit selected in the save cast state and switches when it changes', async () => {
+    const { scene, save } = makeStageData();
+    const characterJson = serializeCharacter({
+      id: 'maya_chen',
+      bible: { ...createEmptyBible(), name: 'Maya Chen', accentColor: '#e0a066' },
+      outfits: [
+        { id: 'default', name: 'Everyday' },
+        { id: 'formal', name: 'Formal' },
+      ],
+      images: [
+        {
+          id: 'img_default_warm',
+          kind: 'mood',
+          mood: 'warm',
+          file: 'default-warm.png',
+          name: 'default-warm.png',
+          mime: 'image/png',
+          size: 1,
+          addedAt: 1,
+        },
+        {
+          id: 'img_formal_warm',
+          kind: 'mood',
+          mood: 'warm',
+          outfitId: 'formal',
+          file: 'formal-warm.png',
+          name: 'formal-warm.png',
+          mime: 'image/png',
+          size: 1,
+          addedAt: 2,
+        },
+      ],
+      updatedAt: 1,
+    });
+    vi.spyOn(platform.characters, 'readJson').mockImplementation(async (id) =>
+      id === 'maya_chen' ? characterJson : null,
+    );
+    vi.spyOn(platform.characters, 'readImage').mockImplementation(
+      async (_id, name) => new Blob([name], { type: 'image/png' }),
+    );
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => `blob:${(blob as Blob).size}`);
+
+    save.snapshot.cast.maya_chen!.outfitId = 'formal';
+    const { rerender } = render(
+      <SceneCastStage scene={scene} cityName="Lantern City" messageIndex={1} save={save} />,
+    );
+    const actor = (): HTMLElement =>
+      screen
+        .getByRole('group', { name: 'Present cast' })
+        .querySelector('[data-speaker="cast:maya_chen"]') as HTMLElement;
+    await waitFor(() => expect(actor()).toHaveAttribute('data-outfit', 'formal'));
+    const img = await screen.findByRole('img', { name: 'Maya Chen' });
+    await waitFor(() => expect(img).toHaveAttribute('src', `blob:${'formal-warm.png'.length}`));
+
+    const updatedSave: GameSave = {
+      ...save,
+      snapshot: {
+        ...save.snapshot,
+        cast: {
+          ...save.snapshot.cast,
+          maya_chen: { ...save.snapshot.cast.maya_chen!, outfitId: 'default' },
+        },
+      },
+    };
+    rerender(
+      <SceneCastStage scene={scene} cityName="Lantern City" messageIndex={1} save={updatedSave} />,
+    );
+    await waitFor(() => expect(actor()).toHaveAttribute('data-outfit', 'default'));
+    await waitFor(() =>
+      expect(screen.getByRole('img', { name: 'Maya Chen' })).toHaveAttribute(
+        'src',
+        `blob:${'default-warm.png'.length}`,
+      ),
+    );
   });
 
   it('draws the debug border around the stage only when the Utilities toggle is on', async () => {
