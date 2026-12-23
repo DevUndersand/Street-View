@@ -5,6 +5,8 @@ import styles from './Modal.module.css';
 interface ModalProps {
   /** id of the element that names the dialog (usually its heading). */
   labelledBy: string;
+  /** Dialog ARIA role; defaults to 'dialog'. */
+  role?: 'dialog' | 'alertdialog';
   /** Called for Esc, backdrop click and the close button. */
   onClose: () => void;
   header: ReactNode;
@@ -29,6 +31,7 @@ const FOCUSABLE =
  */
 export function Modal({
   labelledBy,
+  role = 'dialog',
   onClose,
   header,
   footer,
@@ -48,7 +51,13 @@ export function Modal({
     document.body.style.overflow = 'hidden';
     dialogRef.current?.focus();
 
+    const isTopmostModal = () => {
+      const modals = document.querySelectorAll('[data-modal-dialog="true"]');
+      return modals.length === 0 || modals[modals.length - 1] === dialogRef.current;
+    };
+
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (!isTopmostModal()) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         closeRef.current();
@@ -58,7 +67,7 @@ export function Modal({
       const dialog = dialogRef.current;
       if (!dialog) return;
       const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-        (el) => !el.closest('[hidden]') && el.getAttribute('aria-hidden') !== 'true',
+        (el) => !el.closest('[hidden]') && !el.closest('[aria-hidden="true"]'),
       );
       if (focusables.length === 0) {
         event.preventDefault();
@@ -96,8 +105,9 @@ export function Modal({
     >
       <div
         ref={dialogRef}
+        data-modal-dialog="true"
         className={`${styles.dialog} ${wide ? styles.wide : ''} ${fixedHeight ? styles.fixed : ''} ${className ?? ''}`}
-        role="dialog"
+        role={role}
         aria-modal="true"
         aria-labelledby={labelledBy}
         tabIndex={-1}

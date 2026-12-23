@@ -51,6 +51,7 @@ import {
 } from './HomeApps';
 import { HomeWindow } from './HomeWindow';
 import { PhoneWidget } from './PhoneWidget';
+import { formatEmblemDate, formatSlot, runDate } from './hubFormat';
 import { HUB_WINDOW_DEFS, HUB_WINDOW_IDS, type HubWindowId, type PhoneAppId } from './hubTypes';
 import styles from './HomeScreen.module.css';
 
@@ -63,9 +64,9 @@ interface HubWindowState {
 }
 
 function createInitialWindows(): Record<HubWindowId, HubWindowState> {
-  const closed: HubWindowState = { open: false, collapsed: false, left: null, top: null, z: 2 };
+  const closed: HubWindowState = { open: false, collapsed: false, left: null, top: null, z: 10 };
   return {
-    calendar: { open: true, collapsed: false, left: null, top: null, z: 2 },
+    calendar: { open: true, collapsed: false, left: null, top: null, z: 10 },
     inspector: { ...closed },
     saves: { ...closed },
     profile: { ...closed },
@@ -265,7 +266,7 @@ export function HomeScreen() {
   const endAbortRef = useRef<AbortController | null>(null);
   const endApplyRetryRef = useRef<SceneEndResponse | null>(null);
   const homeCheckInAbortRef = useRef<AbortController | null>(null);
-  const zCounter = useRef(10);
+  const zCounter = useRef(12);
   const spawnSeq = useRef(0);
   const nextZ = (): number => {
     zCounter.current += 1;
@@ -781,8 +782,10 @@ export function HomeScreen() {
     if (id !== 'calendar' && left === null) {
       const n = spawnSeq.current;
       spawnSeq.current += 1;
-      left = 46 + (n % 5) * 30;
-      top = 108 + (n % 4) * 24;
+      const deskWidth = deskRef.current?.clientWidth ?? 960;
+      const deskHeight = deskRef.current?.clientHeight ?? 680;
+      left = Math.min(Math.max(12, deskWidth - 360), 46 + (n % 5) * 30);
+      top = Math.min(Math.max(12, deskHeight - 280), 108 + (n % 4) * 24);
     }
     setWindows((prev) => ({
       ...prev,
@@ -876,11 +879,24 @@ export function HomeScreen() {
   const placeDescription = currentSceneLocation
     ? resolveCityTag(currentSceneLocation.summary || currentSceneLocation.description, cityName)
     : homeSummary || homeDescription;
+  const emblemDate = formatEmblemDate(runDate(snapshot.startDate, save.clock.day));
+  const emblemSlot = formatSlot(backdropSlot).toUpperCase();
+  const dayNumber = String(Math.max(1, Math.trunc(save.clock.day))).padStart(2, '0');
+  const openWindowIds = HUB_WINDOW_IDS.filter((id) => windows[id].open);
+  let focusedWindowId: HubWindowId | null = null;
+  let maxWindowZ = -1;
+  for (const id of openWindowIds) {
+    if (windows[id].z >= maxWindowZ) {
+      maxWindowZ = windows[id].z;
+      focusedWindowId = id;
+    }
+  }
 
   return (
     <main
       ref={workspaceRef}
       className={styles.workspace}
+      data-slot={backdropSlot}
       aria-label={activeScene ? 'Scene' : 'Home hub'}
     >
       <div
@@ -896,6 +912,19 @@ export function HomeScreen() {
         <HomeBackdrop place={backdropPlace} slot={backdropSlot} />
 
         <div className={styles.sceneCaption}>
+          <div className={styles.dateEmblem} aria-hidden="true">
+            <div className={styles.dateBox}>
+              <span className={styles.dateNum}>{emblemDate.day}</span>
+              <span className={styles.dateSub}>
+                <span>{emblemDate.month}</span>
+                <small>{emblemDate.weekday}</small>
+              </span>
+            </div>
+            <div className={styles.slotWing}>
+              <strong>{emblemSlot}</strong>
+              <span>{activeScene ? `DAY ${dayNumber} · IN SCENE` : `DAY ${dayNumber}`}</span>
+            </div>
+          </div>
           <div className={styles.placeBlock}>
             <h1 className={styles.placeName}>{placeName}</h1>
             {placeDescription && <span className={styles.placeDesc}>{placeDescription}</span>}
@@ -906,6 +935,8 @@ export function HomeScreen() {
           save={save}
           deskRef={deskRef}
           visible={phoneVisible}
+          openWindowIds={openWindowIds}
+          focusedWindowId={focusedWindowId}
           onOpenApp={handleOpenApp}
           nextZ={nextZ}
         />
@@ -923,6 +954,7 @@ export function HomeScreen() {
               top={win.top}
               zIndex={win.z}
               collapsed={win.collapsed}
+              focused={id === focusedWindowId}
               anchoredDefault={id === 'calendar'}
               deskRef={deskRef}
               onRaise={() => raiseWindow(id)}

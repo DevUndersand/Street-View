@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { deriveThemeTokens, type UiColors, type UiSettings } from './theme';
+import {
+  KINETIC_COLORS,
+  LANTERN_COLORS,
+  defaultActionAccent,
+  defaultSecondaryAccent,
+  deriveThemeTokens,
+  type UiColors,
+  type UiSettings,
+} from './theme';
 
 /**
  * Keeps the inline theme bootstrap in index.html in sync with src/ui/theme.ts:
@@ -29,7 +37,7 @@ function runBootstrap(stored: string | null): Record<string, string> {
 
 function storedSettings(
   activeId: string,
-  colors: UiColors,
+  colors: Partial<UiColors>,
   extra: Partial<UiSettings> = {},
 ): string {
   return JSON.stringify({
@@ -41,21 +49,48 @@ function storedSettings(
 }
 
 describe('index.html theme bootstrap', () => {
-  it('derives exactly the same tokens as theme.ts for Lantern', () => {
-    const writes = runBootstrap(
-      storedSettings('lantern', { primary: '#0b1014', accent: '#e0a066', text: '#f1e9dd' }),
+  it('derives exactly the same tokens as theme.ts for Kinetic and Lantern', () => {
+    expect(runBootstrap(storedSettings('kinetic', KINETIC_COLORS))).toEqual(
+      deriveThemeTokens(KINETIC_COLORS),
     );
-    expect(writes).toEqual(
-      deriveThemeTokens({ primary: '#0b1014', accent: '#e0a066', text: '#f1e9dd' }),
+    expect(runBootstrap(storedSettings('lantern', LANTERN_COLORS))).toEqual(
+      deriveThemeTokens(LANTERN_COLORS),
     );
   });
 
-  it('matches theme.ts for a dark custom profile and a light profile', () => {
-    const ocean: UiColors = { primary: '#06202b', accent: '#38bdf8', text: '#e6f4fb' };
+  it('matches theme.ts for a dark custom profile, a light profile, and legacy 3-color profiles', () => {
+    const ocean: UiColors = {
+      primary: '#06202b',
+      accent: '#38bdf8',
+      secondaryAccent: '#f472b6',
+      actionAccent: '#34d399',
+      text: '#e6f4fb',
+    };
     expect(runBootstrap(storedSettings('p1', ocean))).toEqual(deriveThemeTokens(ocean));
 
-    const paper: UiColors = { primary: '#f4efe6', accent: '#b4531f', text: '#1c1712' };
+    const paper: UiColors = {
+      primary: '#f4efe6',
+      accent: '#b4531f',
+      secondaryAccent: '#be185d',
+      actionAccent: '#15803d',
+      text: '#1c1712',
+    };
     expect(runBootstrap(storedSettings('p2', paper))).toEqual(deriveThemeTokens(paper));
+
+    // Legacy 3-color profile without secondaryAccent / actionAccent.
+    expect(
+      runBootstrap(
+        storedSettings('p3', { primary: '#0b1014', accent: '#e0a066', text: '#f1e9dd' }),
+      ),
+    ).toEqual(
+      deriveThemeTokens({
+        primary: '#0b1014',
+        accent: '#e0a066',
+        secondaryAccent: defaultSecondaryAccent('#0b1014'),
+        actionAccent: defaultActionAccent('#0b1014'),
+        text: '#f1e9dd',
+      }),
+    );
   });
 
   it('writes nothing when storage is missing, malformed or points at a missing profile', () => {

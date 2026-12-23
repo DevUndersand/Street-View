@@ -10,20 +10,20 @@ import {
   IconUsers,
 } from '@/components/icons';
 import { SaveCard } from '@/components/save-card/SaveCard';
+import { formatMoney, timeAgo } from '@/lib/format';
 import { clearSetupSession, loadSetupSession } from '@/repositories/setupSessionRepo';
 import { useGame } from '@/store/gameStore';
 import { useUI } from '@/store/uiStore';
 import styles from './MainMenu.module.css';
 
-/** The rail shows at most this many recent saves. */
+/** The recent-saves tray shows at most this many recent saves. */
 const RECENT_SAVE_LIMIT = 3;
 
 /**
- * Main Menu — entry point and library hub.
- * Layout follows GDD §04: primary actions (Continue, New Game), secondary menus
- * (Load Game with count, City, Characters, Codex, Settings with engine dot) and a
- * right rail with library stats + up to three recent-save cards (or an empty state).
- * Actions are wired to screens in a later step; for now they are presentational.
+ * Main Menu — Kinetic JRPG HUD × Modular Bento layout.
+ * Top telemetry ticker, bento brand cell + oversized Continue hero block,
+ * 5-module horizontal navigation dock, and a 3-column recent-saves tray.
+ * Every surface and accent derives from the active UI color profile tokens.
  */
 export function MainMenu() {
   const library = useGame((s) => s.library);
@@ -69,178 +69,255 @@ export function MainMenu() {
         <CityBackdrop />
       </div>
       <div className={styles.veil} aria-hidden="true" />
+      <div className={styles.speedlines} aria-hidden="true" />
 
-      <div className={styles.layout}>
-        <section className={styles.left}>
-          <div className={styles.hero}>
-            <h1 className={styles.title}>
-              Street <em>View</em>
-            </h1>
-
-            <div className={styles.heroActions}>
-              <button
-                type="button"
-                className={styles.btnPrimary}
-                disabled={!continueSaveId || busy}
-                title={continueSaveId ? undefined : 'No saved games yet'}
-                onClick={continueGame}
-              >
-                <IconContinue />
-                Continue
-              </button>
-              <button
-                type="button"
-                className={styles.btnSecondary}
-                disabled={busy}
-                onClick={startNewGame}
-              >
-                <IconPlus />
-                New Game
-              </button>
-              {hasSavedSetup && (
-                <button
-                  type="button"
-                  className={styles.btnSecondary}
-                  disabled={busy}
-                  onClick={() => setScreen('setup')}
-                >
-                  <IconContinue />
-                  Resume New Game
-                </button>
-              )}
-            </div>
-
-            <nav className={styles.menuPanel} aria-label="Game menus">
-              <button
-                type="button"
-                className={styles.menuRow}
-                disabled={busy}
-                aria-label={`Load Game (${saveCount} ${saveWord})`}
-                onClick={() => setScreen('load')}
-              >
-                <IconFolder />
-                <span className={styles.menuLabel}>Load Game</span>
-                <span className={styles.menuMeta}>
-                  <span className={`${styles.countBadge} ${hasSaves ? styles.countBadgeOn : ''}`}>
-                    {saveCount}
-                  </span>
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className={styles.menuRow}
-                disabled={busy}
-                onClick={() => setScreen('authoringCity')}
-              >
-                <IconPin />
-                <span className={styles.menuLabel}>City</span>
-                <span className={styles.chev} aria-hidden="true">
-                  ›
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className={styles.menuRow}
-                disabled={busy}
-                onClick={() => setScreen('authoringCharacters')}
-              >
-                <IconUsers />
-                <span className={styles.menuLabel}>Characters</span>
-                <span className={styles.chev} aria-hidden="true">
-                  ›
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className={styles.menuRow}
-                disabled={busy}
-                aria-label="Codex (reserved)"
-              >
-                <IconBook />
-                <span className={styles.menuLabel}>Codex</span>
-                <span className={styles.soon}>Reserved</span>
-                <span className={styles.chev} aria-hidden="true">
-                  ›
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className={styles.menuRow}
-                disabled={busy}
-                aria-label={`Settings (${engineConnected ? 'engine connected' : 'engine not connected'})`}
-                onClick={openSettings}
-              >
-                <IconGear />
-                <span className={styles.menuLabel}>Settings</span>
-                <span className={styles.menuMeta}>
-                  <span
-                    className={`${styles.dot} ${engineConnected ? styles.dotOn : ''}`}
-                    aria-hidden="true"
-                  />
-                  <span>{engineConnected ? 'Connected' : 'Not connected'}</span>
-                </span>
-              </button>
-            </nav>
-          </div>
-
-          <footer className={styles.foot}>
-            <span className={styles.footBrand}>
-              {APP_INFO.name} <span className={styles.footVer}>v{APP_INFO.version}</span>
+      <div className={styles.wrap}>
+        {/* 1. Telemetry ticker header */}
+        <header className={styles.ticker}>
+          <div className={styles.tickerLeft}>
+            <span className={styles.brandTag}>
+              <span>
+                {APP_INFO.name} // v{APP_INFO.version}
+              </span>
             </span>
-            {busy && (
+            <span className={styles.cityLabel}>{APP_INFO.cityName}</span>
+            <span className={styles.liveBadge}>
+              <span
+                className={`${styles.led} ${engineConnected ? styles.ledOn : ''}`}
+                aria-hidden="true"
+              />
+              <span>{engineConnected ? 'Engine Ready' : 'Engine Offline'}</span>
+            </span>
+          </div>
+          <div className={styles.tickerRight}>
+            {busy ? (
               <span className={styles.busy} role="status">
                 <span className={styles.spinner} aria-hidden="true" />
                 Working…
               </span>
-            )}
-          </footer>
-        </section>
-
-        <aside className={styles.rail} aria-label="Recent saves and library">
-          <div className={styles.railPanel}>
-            <div className={styles.railHead}>
-              <h2 className={styles.railTitle}>Recent saves</h2>
-              <span className={styles.railSub}>
-                {hasSaves ? `Latest ${recent.length} played` : 'Library'}
-              </span>
-            </div>
-
-            <div className={styles.stats}>
-              <div className={styles.stat}>
-                <span className={styles.statNum}>{library.places}</span>
-                <span className={styles.statLabel}>Places</span>
-              </div>
-              <div className={styles.stat}>
-                <span className={styles.statNum}>{library.characters}</span>
-                <span className={styles.statLabel}>Characters</span>
-              </div>
-            </div>
-
-            {recent.length > 0 ? (
-              <div className={styles.saves}>
-                {recent.map((save) => (
-                  <SaveCard
-                    key={save.id}
-                    save={save}
-                    disabled={busy}
-                    onContinue={() => continueSave(save.id)}
-                  />
-                ))}
-              </div>
             ) : (
-              <div className={styles.empty}>
-                <p className={styles.emptyTitle}>No saved stories yet</p>
-                <p className={styles.emptyText}>
-                  Start a new game and your saves will appear here — where you are, who is with you,
-                  and how much is left in your pocket.
-                </p>
-              </div>
+              <span className={styles.archiveTag}>Local archive</span>
             )}
           </div>
+        </header>
+
+        {/* 2. Top bento row: Brand cell + Oversized Continue hero */}
+        <section className={styles.bentoTop}>
+          <div className={styles.brandCell}>
+            <div className={styles.brandSlash} aria-hidden="true" />
+            <div className={styles.brandContent}>
+              <div className={styles.brandEyebrow}>
+                <span>Character-driven city RPG</span>
+                <span className={styles.wardPill}>
+                  <span>{APP_INFO.cityName}</span>
+                </span>
+              </div>
+
+              <h1 className={styles.title}>
+                Street <em>View</em>
+              </h1>
+
+              <div className={styles.brandFoot}>
+                <p className={styles.tagline}>
+                  Move in, build a life one scene at a time, and keep up with the city from your
+                  apartment hub.
+                </p>
+                <div className={styles.statPair} aria-label="Library stats">
+                  <div className={styles.statBox}>
+                    <span className={styles.statNum}>{library.places}</span>
+                    <span className={styles.statLabel}>Places</span>
+                  </div>
+                  <div className={styles.statBox}>
+                    <span className={styles.statNum}>{library.characters}</span>
+                    <span className={styles.statLabel}>Characters</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.actionCell}>
+            <button
+              type="button"
+              className={styles.continueBlock}
+              disabled={!continueSaveId || busy}
+              aria-label="Continue"
+              title={continueSaveId ? undefined : 'No saved games yet'}
+              onClick={continueGame}
+            >
+              <div className={styles.cbTop}>
+                <span>Primary action // Latest save</span>
+                <span>{mostRecentSave ? timeAgo(mostRecentSave.updatedAt) : 'No saves'}</span>
+              </div>
+              <div className={styles.cbMain}>
+                <span className={styles.cbTitle}>
+                  <IconContinue />
+                  Continue
+                </span>
+                <span className={styles.cbArrow} aria-hidden="true">
+                  →
+                </span>
+              </div>
+              <div className={styles.cbPreview}>
+                {mostRecentSave
+                  ? `${mostRecentSave.title} — ${mostRecentSave.protagonist} at ${mostRecentSave.place} · ${formatMoney(mostRecentSave.cash)}`
+                  : 'No saved games yet — start a new game to move into the city.'}
+              </div>
+            </button>
+
+            <div className={`${styles.secondaryActions} ${hasSavedSetup ? styles.two : ''}`}>
+              <button
+                type="button"
+                className={styles.btnBlock}
+                disabled={busy}
+                aria-label="New Game"
+                onClick={startNewGame}
+              >
+                <span className={styles.btnBlockInner}>
+                  <IconPlus />
+                  <span>New Game</span>
+                </span>
+                <span aria-hidden="true">↗</span>
+              </button>
+              {hasSavedSetup && (
+                <button
+                  type="button"
+                  className={`${styles.btnBlock} ${styles.btnBlockDraft}`}
+                  disabled={busy}
+                  aria-label="Resume New Game"
+                  onClick={() => setScreen('setup')}
+                >
+                  <span className={styles.btnBlockInner}>
+                    <IconContinue />
+                    <span>Resume New Game</span>
+                  </span>
+                  <span aria-hidden="true">↺</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* 3. Horizontal 5-module navigation dock */}
+        <nav className={styles.navDock} aria-label="Game menus">
+          <button
+            type="button"
+            className={styles.dockItem}
+            disabled={busy}
+            aria-label={`Load Game (${saveCount} ${saveWord})`}
+            onClick={() => setScreen('load')}
+          >
+            <div className={styles.dockTop}>
+              <span className={styles.dockCode}>
+                <IconFolder />
+                01 / Slots
+              </span>
+              <span className={`${styles.dockTag} ${hasSaves ? styles.dockTagHot : ''}`}>
+                {saveCount}
+              </span>
+            </div>
+            <span className={styles.dockLabel}>Load Game</span>
+          </button>
+
+          <button
+            type="button"
+            className={styles.dockItem}
+            disabled={busy}
+            aria-label="City"
+            onClick={() => setScreen('authoringCity')}
+          >
+            <div className={styles.dockTop}>
+              <span className={styles.dockCode}>
+                <IconPin />
+                02 / Atlas
+              </span>
+              <span className={styles.dockTag}>{library.places} loc</span>
+            </div>
+            <span className={styles.dockLabel}>City</span>
+          </button>
+
+          <button
+            type="button"
+            className={styles.dockItem}
+            disabled={busy}
+            aria-label="Characters"
+            onClick={() => setScreen('authoringCharacters')}
+          >
+            <div className={styles.dockTop}>
+              <span className={styles.dockCode}>
+                <IconUsers />
+                03 / Roster
+              </span>
+              <span className={styles.dockTag}>{library.characters} cast</span>
+            </div>
+            <span className={styles.dockLabel}>Characters</span>
+          </button>
+
+          <button type="button" className={styles.dockItem} disabled aria-label="Codex (reserved)">
+            <div className={styles.dockTop}>
+              <span className={styles.dockCode}>
+                <IconBook />
+                04 / Archive
+              </span>
+              <span className={styles.dockTagMuted}>Reserved</span>
+            </div>
+            <span className={styles.dockLabel}>Codex</span>
+          </button>
+
+          <button
+            type="button"
+            className={styles.dockItem}
+            disabled={busy}
+            aria-label={`Settings (${engineConnected ? 'engine connected' : 'engine not connected'})`}
+            onClick={openSettings}
+          >
+            <div className={styles.dockTop}>
+              <span className={styles.dockCode}>
+                <IconGear />
+                05 / Config
+              </span>
+              <span className={`${styles.dockTag} ${engineConnected ? styles.dockTagAction : ''}`}>
+                <span
+                  className={`${styles.dot} ${engineConnected ? styles.dotOn : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{engineConnected ? 'Connected' : 'Not connected'}</span>
+              </span>
+            </div>
+            <span className={styles.dockLabel}>Settings</span>
+          </button>
+        </nav>
+
+        {/* 4. Bottom 3-column recent saves tray */}
+        <aside className={styles.tray} aria-label="Recent saves and library">
+          <div className={styles.trayHead}>
+            <h2 className={styles.trayTitle}>Recent saves</h2>
+            <span className={styles.traySub}>
+              {hasSaves ? `Latest ${recent.length} played` : 'Library'}
+            </span>
+          </div>
+
+          {recent.length > 0 ? (
+            <div className={styles.savesGrid}>
+              {recent.map((save, index) => (
+                <SaveCard
+                  key={save.id}
+                  save={save}
+                  slotIndex={index + 1}
+                  disabled={busy}
+                  onContinue={() => continueSave(save.id)}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className={styles.empty}>
+              <p className={styles.emptyTitle}>No saved stories yet</p>
+              <p className={styles.emptyText}>
+                Start a new game and your saves will appear here — where you are, who is with you,
+                and how much is left in your pocket.
+              </p>
+            </div>
+          )}
         </aside>
       </div>
     </main>

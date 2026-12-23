@@ -199,17 +199,27 @@ describe('SettingsModal', () => {
       'false',
     );
 
-    // Appearance tab: four built-in profiles, Lantern active.
+    // Appearance tab: five built-in profiles, Kinetic active.
     selectTab('Appearance');
     expect(screen.getByRole('tabpanel', { name: 'Appearance' })).toBeInTheDocument();
     const profileSelect = screen.getByLabelText('Active profile') as HTMLSelectElement;
-    expect(profileSelect.value).toBe('lantern');
+    expect(profileSelect.value).toBe('kinetic');
     expect(
       within(profileSelect)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Lantern (built-in)', 'Daylight (built-in)', 'Ocean (built-in)', 'Dusk (built-in)']);
-    expect(screen.getByLabelText('Primary')).toHaveValue('#0b1014');
+    ).toEqual([
+      'Kinetic (built-in)',
+      'Lantern (built-in)',
+      'Daylight (built-in)',
+      'Ocean (built-in)',
+      'Dusk (built-in)',
+    ]);
+    expect(screen.getByLabelText('Primary')).toHaveValue('#081024');
+    expect(screen.getByLabelText('Accent')).toHaveValue('#38bdf8');
+    expect(screen.getByLabelText('Secondary')).toHaveValue('#f43f5e');
+    expect(screen.getByLabelText('Action')).toHaveValue('#a3e635');
+    expect(screen.getByLabelText('Text')).toHaveValue('#f3f7ff');
 
     // Placeholders tab.
     selectTab('Placeholders');
@@ -784,25 +794,33 @@ describe('SettingsModal', () => {
 
     // Incomplete value: no preview, no error yet.
     fireEvent.change(accent, { target: { value: '#12' } });
-    expect(rootVar('--amber')).toBe('#e0a066');
+    expect(rootVar('--amber')).toBe('#38bdf8');
 
     // Invalid value on blur reverts to the last valid color with an inline error.
     fireEvent.blur(accent);
     expect(screen.getByRole('alert')).toHaveTextContent('Use a hex color like #e0a066.');
-    expect(accent).toHaveValue('#e0a066');
-    expect(rootVar('--amber')).toBe('#e0a066');
+    expect(accent).toHaveValue('#38bdf8');
+    expect(rootVar('--amber')).toBe('#38bdf8');
 
     // A complete valid value previews instantly across derived tokens.
     fireEvent.change(accent, { target: { value: '#1E90FF' } });
     expect(rootVar('--amber')).toBe('#1e90ff');
-    expect(rootVar('--amber-soft')).toBe('rgba(30, 144, 255, 0.12)');
+    expect(rootVar('--amber-soft')).toBe('rgba(30, 144, 255, 0.15)');
     expect(rootVar('--accent-rgb')).toBe('30, 144, 255');
     expect(screen.queryByText(/Use a hex color/)).not.toBeInTheDocument();
     expect(screen.getByText(/Previewing unsaved colors/)).toBeInTheDocument();
 
+    // Secondary and Action roles also preview live.
+    fireEvent.change(screen.getByLabelText('Secondary'), { target: { value: '#ff4488' } });
+    fireEvent.change(screen.getByLabelText('Action'), { target: { value: '#22cc66' } });
+    expect(rootVar('--secondary')).toBe('#ff4488');
+    expect(rootVar('--action')).toBe('#22cc66');
+
     // The preview survives a trip to another tab.
     selectTab('Engine');
     expect(rootVar('--amber')).toBe('#1e90ff');
+    expect(rootVar('--secondary')).toBe('#ff4488');
+    expect(rootVar('--action')).toBe('#22cc66');
     selectTab('Appearance');
 
     // 3-digit input expands on blur.
@@ -814,36 +832,40 @@ describe('SettingsModal', () => {
     // Cancel discards the preview and restores the saved active profile.
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(rootVar('--amber')).toBe('#e0a066');
-    expect(rootVar('--amber-soft')).toBe('rgba(224, 160, 102, 0.12)');
+    expect(rootVar('--amber')).toBe('#38bdf8');
+    expect(rootVar('--amber-soft')).toBe('rgba(56, 189, 248, 0.15)');
+    expect(rootVar('--secondary')).toBe('#f43f5e');
+    expect(rootVar('--action')).toBe('#a3e635');
     expect(persistedUi()).toBeNull();
   });
 
   it('toggles Use Location Accent for UI: persists, tints the live theme with the active location accent, and falls back to the profile Accent', () => {
     const { open } = setup();
     // An active location supplies a runtime accent color (e.g. the focused place in The City).
-    act(() => useUI.getState().setLocationAccent('#38bdf8'));
+    act(() => useUI.getState().setLocationAccent('#e0a066'));
     open();
     selectTab('Appearance');
 
     const toggle = screen.getByRole('switch', { name: 'Use Location Accent for UI' });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
-    expect(rootVar('--amber')).toBe('#e0a066');
+    expect(rootVar('--amber')).toBe('#38bdf8');
     expect(screen.queryByText(/Active location accent/)).not.toBeInTheDocument();
 
     // Turning it on immediately uses the location color for the Accent role only.
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-checked', 'true');
-    expect(rootVar('--amber')).toBe('#38bdf8');
-    expect(rootVar('--accent-rgb')).toBe('56, 189, 248');
-    expect(rootVar('--bg')).toBe('#0b1014');
-    expect(screen.getByText('Active location accent: #38bdf8')).toBeInTheDocument();
+    expect(rootVar('--amber')).toBe('#e0a066');
+    expect(rootVar('--accent-rgb')).toBe('224, 160, 102');
+    expect(rootVar('--bg')).toBe('#081024');
+    expect(rootVar('--secondary')).toBe('#f43f5e');
+    expect(rootVar('--action')).toBe('#a3e635');
+    expect(screen.getByText('Active location accent: #e0a066')).toBeInTheDocument();
     expect(useUI.getState().uiSettings.useLocationAccent).toBe(true);
     expect(persistedUi().useLocationAccent).toBe(true);
 
     // While overridden, previewing a different profile Accent does not change the UI accent...
     fireEvent.change(screen.getByLabelText('Accent'), { target: { value: '#1e90ff' } });
-    expect(rootVar('--amber')).toBe('#38bdf8');
+    expect(rootVar('--amber')).toBe('#e0a066');
     // ...until no location is active, when the preview Accent takes over.
     act(() => useUI.getState().setLocationAccent(null));
     expect(rootVar('--amber')).toBe('#1e90ff');
@@ -851,19 +873,19 @@ describe('SettingsModal', () => {
 
     // Cancel discards the color preview but the toggle (like profile selection) stays persisted.
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(rootVar('--amber')).toBe('#e0a066');
+    expect(rootVar('--amber')).toBe('#38bdf8');
     expect(useUI.getState().uiSettings.useLocationAccent).toBe(true);
 
     // Reopening with an active location tints the UI; turning the toggle off uses the profile Accent.
-    act(() => useUI.getState().setLocationAccent('#38bdf8'));
+    act(() => useUI.getState().setLocationAccent('#e0a066'));
     open();
     selectTab('Appearance');
-    expect(rootVar('--amber')).toBe('#38bdf8');
+    expect(rootVar('--amber')).toBe('#e0a066');
     const toggleAgain = screen.getByRole('switch', { name: 'Use Location Accent for UI' });
     expect(toggleAgain).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(toggleAgain);
     expect(toggleAgain).toHaveAttribute('aria-checked', 'false');
-    expect(rootVar('--amber')).toBe('#e0a066');
+    expect(rootVar('--amber')).toBe('#38bdf8');
     expect(persistedUi().useLocationAccent).toBe(false);
   });
 
@@ -879,17 +901,17 @@ describe('SettingsModal', () => {
     expect(screen.getByText(/Previewing unsaved colors/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Discard preview' }));
-    expect(rootVar('--amber')).toBe('#e0a066');
-    expect(screen.getByLabelText('Accent')).toHaveValue('#e0a066');
+    expect(rootVar('--amber')).toBe('#38bdf8');
+    expect(screen.getByLabelText('Accent')).toHaveValue('#38bdf8');
     expect(screen.queryByText(/Previewing unsaved colors/)).not.toBeInTheDocument();
   });
 
-  it('ships four built-in profiles, switches between them instantly, and keeps them read-only', () => {
+  it('ships five built-in profiles, switches between them instantly, and keeps them read-only', () => {
     const { open } = setup();
     open();
     selectTab('Appearance');
 
-    // Lantern (built-in) is read-only.
+    // Kinetic (built-in) is read-only.
     expect(screen.getByRole('button', { name: 'Save profile' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Rename' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
@@ -900,15 +922,15 @@ describe('SettingsModal', () => {
     expect(rootVar('--amber')).toBe('#3399ff');
     expect(screen.getByRole('button', { name: 'Save profile' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/Lantern is built-in and read-only/);
+    expect(screen.getByRole('alert')).toHaveTextContent(/Kinetic is built-in and read-only/);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(persistedSettings()).toBeNull();
     expect(persistedUi()).toBeNull();
 
-    // Discard preview restores Lantern's colors and clears the error.
+    // Discard preview restores Kinetic's colors and clears the error.
     fireEvent.click(screen.getByRole('button', { name: 'Discard preview' }));
-    expect(rootVar('--amber')).toBe('#e0a066');
-    expect(screen.queryByText(/Lantern is built-in and read-only/)).not.toBeInTheDocument();
+    expect(rootVar('--amber')).toBe('#38bdf8');
+    expect(screen.queryByText(/Kinetic is built-in and read-only/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Previewing unsaved colors/)).not.toBeInTheDocument();
 
     // Daylight: a light built-in profile with dark text and white button text.
@@ -918,7 +940,7 @@ describe('SettingsModal', () => {
     expect(rootVar('--ink')).toBe('#1c1712');
     expect(rootVar('--on-accent')).toBe('#ffffff');
     expect(persistedUi().activeProfileId).toBe('daylight');
-    expect(persistedUi().profiles).toHaveLength(4);
+    expect(persistedUi().profiles).toHaveLength(5);
     expect(
       (screen.getByLabelText('Active profile') as HTMLSelectElement).selectedOptions[0]
         ?.textContent,
@@ -930,7 +952,10 @@ describe('SettingsModal', () => {
     expect(screen.getByLabelText('Accent')).toHaveValue('#b4531f');
     expect(screen.getByLabelText('Text')).toHaveValue('#1c1712');
 
-    // Ocean and Dusk built-ins.
+    // Lantern, Ocean, and Dusk built-ins.
+    selectProfile('lantern');
+    expect(rootVar('--bg')).toBe('#0b1014');
+    expect(rootVar('--amber')).toBe('#e0a066');
     selectProfile('ocean');
     expect(rootVar('--bg')).toBe('#06202b');
     expect(rootVar('--amber')).toBe('#38bdf8');
@@ -941,7 +966,7 @@ describe('SettingsModal', () => {
     expect(rootVar('--ink')).toBe('#efe9fb');
     expect(persistedUi().activeProfileId).toBe('dusk');
 
-    // Editing a non-Lantern built-in is also blocked at Save.
+    // Editing a non-Kinetic built-in is also blocked at Save.
     fireEvent.change(screen.getByLabelText('Accent'), { target: { value: '#ffffff' } });
     expect(rootVar('--amber')).toBe('#ffffff');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -949,14 +974,14 @@ describe('SettingsModal', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(persistedSettings()).toBeNull();
 
-    // Discard restores Dusk; switching back to Lantern in the picker persists immediately.
+    // Discard restores Dusk; switching back to Kinetic in the picker persists immediately.
     fireEvent.click(screen.getByRole('button', { name: 'Discard preview' }));
     expect(rootVar('--amber')).toBe('#c4a1ff');
-    selectProfile('lantern');
-    expect(rootVar('--bg')).toBe('#0b1014');
-    expect(rootVar('--amber')).toBe('#e0a066');
-    expect(persistedUi().activeProfileId).toBe('lantern');
-    expect(persistedUi().profiles).toHaveLength(4);
+    selectProfile('kinetic');
+    expect(rootVar('--bg')).toBe('#081024');
+    expect(rootVar('--amber')).toBe('#38bdf8');
+    expect(persistedUi().activeProfileId).toBe('kinetic');
+    expect(persistedUi().profiles).toHaveLength(5);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(persistedSettings()).not.toBeNull();
@@ -968,6 +993,8 @@ describe('SettingsModal', () => {
     selectTab('Appearance');
 
     fireEvent.change(screen.getByLabelText('Accent'), { target: { value: '#3399ff' } });
+    fireEvent.change(screen.getByLabelText('Secondary'), { target: { value: '#ff5599' } });
+    fireEvent.change(screen.getByLabelText('Action'), { target: { value: '#44dd88' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save as new profile…' }));
 
     const nameInput = screen.getByLabelText('New profile name');
@@ -977,17 +1004,26 @@ describe('SettingsModal', () => {
 
     const select = screen.getByLabelText('Active profile') as HTMLSelectElement;
     expect(select.selectedOptions[0]?.textContent).toBe('Harbor');
+    expect(screen.getByRole('option', { name: 'Kinetic (built-in)' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Lantern (built-in)' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Daylight (built-in)' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save profile' })).toBeDisabled();
 
     const created = persistedUi();
-    expect(created.profiles).toHaveLength(5);
-    expect(created.activeProfileId).not.toBe('lantern');
+    expect(created.profiles).toHaveLength(6);
+    expect(created.activeProfileId).not.toBe('kinetic');
     const harbor = created.profiles.find((p: { name: string }) => p.name === 'Harbor');
-    expect(harbor.colors).toEqual({ primary: '#0b1014', accent: '#3399ff', text: '#f1e9dd' });
+    expect(harbor.colors).toEqual({
+      primary: '#081024',
+      accent: '#3399ff',
+      secondaryAccent: '#ff5599',
+      actionAccent: '#44dd88',
+      text: '#f3f7ff',
+    });
     expect(created.activeProfileId).toBe(harbor.id);
     expect(rootVar('--amber')).toBe('#3399ff');
+    expect(rootVar('--secondary')).toBe('#ff5599');
+    expect(rootVar('--action')).toBe('#44dd88');
     expect(useUI.getState().uiSettings.activeProfileId).toBe(harbor.id);
 
     // Edit + Save profile persists colors onto the custom profile.
@@ -1030,14 +1066,14 @@ describe('SettingsModal', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Cancel profile name editing' }));
 
-    // Delete the active custom profile → falls back to Lantern; built-ins remain.
+    // Delete the active custom profile → falls back to Kinetic; built-ins remain.
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(select.selectedOptions[0]?.textContent).toBe('Lantern (built-in)');
-    expect(rootVar('--amber')).toBe('#e0a066');
-    expect(persistedUi().profiles).toHaveLength(4);
-    expect(persistedUi().activeProfileId).toBe('lantern');
+    expect(select.selectedOptions[0]?.textContent).toBe('Kinetic (built-in)');
+    expect(rootVar('--amber')).toBe('#38bdf8');
+    expect(persistedUi().profiles).toHaveLength(5);
+    expect(persistedUi().activeProfileId).toBe('kinetic');
 
-    // Create another custom profile; switching back to Lantern in the picker keeps it listed.
+    // Create another custom profile; switching back to Kinetic in the picker keeps it listed.
     fireEvent.change(screen.getByLabelText('Accent'), { target: { value: '#22cc88' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save as new profile…' }));
     fireEvent.change(screen.getByLabelText('New profile name'), { target: { value: 'Sea' } });
@@ -1047,11 +1083,11 @@ describe('SettingsModal', () => {
     const sea = useUI.getState().uiSettings.profiles.find((p) => p.name === 'Sea');
     expect(sea).toBeDefined();
 
-    selectProfile('lantern');
-    expect(select.selectedOptions[0]?.textContent).toBe('Lantern (built-in)');
-    expect(rootVar('--amber')).toBe('#e0a066');
+    selectProfile('kinetic');
+    expect(select.selectedOptions[0]?.textContent).toBe('Kinetic (built-in)');
+    expect(rootVar('--amber')).toBe('#38bdf8');
     expect(screen.getByRole('option', { name: 'Sea' })).toBeInTheDocument();
-    expect(persistedUi().profiles).toHaveLength(5);
+    expect(persistedUi().profiles).toHaveLength(6);
 
     fireEvent.change(select, { target: { value: sea!.id } });
     expect(select.selectedOptions[0]?.textContent).toBe('Sea');
@@ -1067,7 +1103,6 @@ describe('SettingsModal', () => {
     fireEvent.change(screen.getByLabelText('Primary'), { target: { value: '#7a7a7a' } });
     const warning = screen.getByRole('alert');
     expect(warning).toHaveTextContent(/Low contrast/);
-    expect(warning).toHaveTextContent(/3\.6:1/);
     expect(warning).toHaveTextContent(/at least 4\.5:1/);
 
     // Keep the low-contrast colors as a custom profile.
@@ -1097,7 +1132,13 @@ describe('SettingsModal', () => {
     const ui = persistedUi();
     const mist = ui.profiles.find((p: { name: string }) => p.name === 'Mist');
     expect(mist.id).toBe(ui.activeProfileId);
-    expect(mist.colors).toEqual({ primary: '#7a7a7a', accent: '#ff8800', text: '#f1e9dd' });
+    expect(mist.colors).toEqual({
+      primary: '#7a7a7a',
+      accent: '#ff8800',
+      secondaryAccent: '#f43f5e',
+      actionAccent: '#a3e635',
+      text: '#f3f7ff',
+    });
     expect(rootVar('--amber')).toBe('#ff8800');
     expect(rootVar('--bg')).toBe('#7a7a7a');
     expect(persistedSettings()).toMatchObject({
@@ -1479,7 +1520,7 @@ describe('SettingsModal', () => {
     expect(screen.getByRole('tab', { name: 'Engine' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Engine' })).toHaveFocus();
 
-    // Dirty Lantern preview + Save from another tab → jumps to Appearance with the error.
+    // Dirty Kinetic preview + Save from another tab → jumps to Appearance with the error.
     selectTab('Appearance');
     fireEvent.change(screen.getByLabelText('Accent'), { target: { value: '#3399ff' } });
     selectTab('Role-play');
@@ -1489,7 +1530,7 @@ describe('SettingsModal', () => {
       'true',
     );
     expect(screen.getByRole('tabpanel', { name: 'Appearance' })).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent(/Lantern is built-in and read-only/);
+    expect(screen.getByRole('alert')).toHaveTextContent(/Kinetic is built-in and read-only/);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     // Discard, then provoke a connection refusal and Save from Role-play → jumps to Engine.

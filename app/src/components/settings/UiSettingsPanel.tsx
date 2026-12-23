@@ -1,7 +1,13 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useUI } from '@/store/uiStore';
 import { Toggle } from '@/components/ui/Toggle';
-import { MIN_CONTRAST_RATIO, contrastRatio, type UiColors, type UiProfile } from '@/ui/theme';
+import {
+  MIN_ACCENT_CONTRAST_RATIO,
+  MIN_CONTRAST_RATIO,
+  contrastRatio,
+  type UiColors,
+  type UiProfile,
+} from '@/ui/theme';
 import {
   PROFILE_NAME_MAX,
   UiProfileError,
@@ -58,7 +64,15 @@ export function UiSettingsPanel({
   const builtIn = isBuiltInProfile(active);
   const dirty = !colorsEqual(preview, active.colors);
   const ratio = contrastRatio(preview.text, preview.primary);
-  const lowContrast = ratio < MIN_CONTRAST_RATIO;
+  const accentRatio = contrastRatio(preview.accent, preview.primary);
+  const secondaryRatio = contrastRatio(preview.secondaryAccent, preview.primary);
+  const actionRatio = contrastRatio(preview.actionAccent, preview.primary);
+  const lowTextContrast = ratio < MIN_CONTRAST_RATIO;
+  const lowAccentContrast = accentRatio < MIN_ACCENT_CONTRAST_RATIO;
+  const lowSecondaryContrast = secondaryRatio < MIN_ACCENT_CONTRAST_RATIO;
+  const lowActionContrast = actionRatio < MIN_ACCENT_CONTRAST_RATIO;
+  const lowContrast =
+    lowTextContrast || lowAccentContrast || lowSecondaryContrast || lowActionContrast;
 
   const run = (action: () => void) => {
     try {
@@ -287,9 +301,23 @@ export function UiSettingsPanel({
         <ColorField
           id="ui-accent"
           label="Accent"
-          hint="Highlights & buttons"
+          hint="HUD borders & highlights"
           value={preview.accent}
           onPreview={(hex) => patchPreview({ accent: hex })}
+        />
+        <ColorField
+          id="ui-secondary"
+          label="Secondary"
+          hint="Alerts, badges & focus"
+          value={preview.secondaryAccent}
+          onPreview={(hex) => patchPreview({ secondaryAccent: hex })}
+        />
+        <ColorField
+          id="ui-action"
+          label="Action"
+          hint="Continue, cash & send"
+          value={preview.actionAccent}
+          onPreview={(hex) => patchPreview({ actionAccent: hex })}
         />
         <ColorField
           id="ui-text"
@@ -307,12 +335,26 @@ export function UiSettingsPanel({
         <span className={styles.contrastDot} aria-hidden="true" />
         {lowContrast ? (
           <span>
-            <strong>Low contrast.</strong> Text on Primary is {ratio.toFixed(1)}:1 — WCAG AA wants
-            at least {MIN_CONTRAST_RATIO}:1. Try a lighter Text or a darker Primary. You can still
-            save.
+            <strong>Low contrast.</strong>{' '}
+            {lowTextContrast
+              ? `Text on Primary is ${ratio.toFixed(1)}:1 — WCAG AA wants at least ${MIN_CONTRAST_RATIO}:1. `
+              : ''}
+            {lowAccentContrast
+              ? `Accent on Primary is ${accentRatio.toFixed(1)}:1 — icons and headings want at least ${MIN_ACCENT_CONTRAST_RATIO}:1. `
+              : ''}
+            {lowSecondaryContrast
+              ? `Secondary on Primary is ${secondaryRatio.toFixed(1)}:1 — wants at least ${MIN_ACCENT_CONTRAST_RATIO}:1. `
+              : ''}
+            {lowActionContrast
+              ? `Action on Primary is ${actionRatio.toFixed(1)}:1 — wants at least ${MIN_ACCENT_CONTRAST_RATIO}:1. `
+              : ''}
+            You can still save.
           </span>
         ) : (
-          <span>Text on Primary contrast: {ratio.toFixed(1)}:1</span>
+          <span>
+            Text on Primary contrast: {ratio.toFixed(1)}:1 · Accent: {accentRatio.toFixed(1)}:1 ·
+            Secondary: {secondaryRatio.toFixed(1)}:1 · Action: {actionRatio.toFixed(1)}:1
+          </span>
         )}
       </div>
 

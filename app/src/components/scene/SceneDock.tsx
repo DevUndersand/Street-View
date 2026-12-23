@@ -40,10 +40,11 @@ interface SceneDockProps {
   advanceSignal?: number;
 }
 
-const FALLBACK_ACCENT = '#e0a066';
+const FALLBACK_ACCENT = '#38bdf8';
 
 function accentStyle(color: string): CSSProperties {
-  return { color: normalizeHex(color) ?? FALLBACK_ACCENT };
+  const hex = normalizeHex(color) ?? FALLBACK_ACCENT;
+  return { color: hex, borderColor: hex };
 }
 
 function speakerColor(scene: ActiveScene, speaker: string): string {
@@ -276,6 +277,33 @@ export function SceneDock({
   return (
     <section ref={dockRef} className={styles.sceneDock} aria-label="Scene panel" aria-busy={busy}>
       <div className={styles.sceneHead}>
+        <div className={styles.stepNav}>
+          <span className={styles.beatCounter}>
+            {String(safeIndex + 1).padStart(2, '0')} /{' '}
+            {String(Math.max(1, scene.messages.length)).padStart(2, '0')}
+          </span>
+          <button
+            type="button"
+            className={styles.stepBtn}
+            aria-label="Previous line"
+            disabled={busy || !canGoBack}
+            onClick={() => {
+              setHint(null);
+              onRetreatMessage();
+            }}
+          >
+            <span aria-hidden="true">‹</span>
+          </button>
+          <button
+            type="button"
+            className={styles.stepBtn}
+            aria-label="Next line"
+            disabled={busy || !canContinue}
+            onClick={advance}
+          >
+            <span aria-hidden="true">›</span>
+          </button>
+        </div>
         <span className={styles.sceneTime}>
           {dateLabel} · {slotLabel}
         </span>
@@ -285,7 +313,8 @@ export function SceneDock({
         className={`${styles.script} ${canContinue ? styles.scriptClickable : ''}`}
         ref={scriptRef}
         role="button"
-        tabIndex={0}
+        tabIndex={canContinue ? 0 : -1}
+        aria-disabled={!canContinue || undefined}
         aria-label={`Scene script (${safeIndex + 1} of ${scene.messages.length})${
           canContinue ? ' — click to continue' : ''
         }`}
@@ -407,7 +436,7 @@ export function SceneDock({
           {ending ? 'Ending the scene…' : pending ? 'Writing the next beat…' : (hint ?? '')}
         </span>
         <button type="button" className={styles.endScene} disabled={busy} onClick={onEndScene}>
-          End scene
+          <span>End scene</span>
         </button>
       </div>
     </section>

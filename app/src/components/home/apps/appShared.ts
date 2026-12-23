@@ -1,7 +1,7 @@
-import type { CSSProperties } from 'react';
 import type { GameSave } from '@/repositories/saveRepo';
-import { mix, normalizeHex, relativeLuminance } from '@/ui/theme';
 import { statQuality, type Stats } from '@/wizard/setup';
+
+export { avatarStyle } from '@/ui/avatarStyle';
 
 export interface AppProps {
   save: GameSave;
@@ -28,12 +28,4 @@ const QUALITY_LABELS: Record<string, string> = {
 export function qualityLabel(value: number): string {
   const quality = statQuality(value);
   return QUALITY_LABELS[quality] ?? quality;
-}
-
-export function avatarStyle(accentColor: string): CSSProperties {
-  const base = normalizeHex(accentColor) ?? '#e0a066';
-  return {
-    background: `linear-gradient(155deg, ${mix(base, '#ffffff', 0.18)}, ${mix(base, '#000000', 0.3)})`,
-    color: relativeLuminance(base) > 0.46 ? '#0d1217' : '#f7efe4',
-  };
 }

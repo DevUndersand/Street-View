@@ -93,6 +93,7 @@ export function EngineSection({
   const [testState, setTestState] = useState<TestState>(IDLE);
   const [modelsState, setModelsState] = useState<ModelsState>(IDLE_MODELS);
   const [modelsAttempt, setModelsAttempt] = useState(0);
+  const [manualModel, setManualModel] = useState(false);
   const [showKey, setShowKey] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [nameEditor, setNameEditor] = useState<NameEditor | null>(null);
@@ -512,29 +513,42 @@ export function EngineSection({
             Model
           </label>
           <div className={styles.modelWrap}>
-            <select
-              id="set-model"
-              className={styles.modelSelect}
-              value={fields.model}
-              disabled={modelsLoading}
-              aria-busy={modelsLoading}
-              aria-describedby={modelsState.status === 'error' ? 'set-model-error' : undefined}
-              onChange={handleModel}
-            >
-              {fields.model.trim() === '' && (
-                <option value="" disabled>
-                  {modelPlaceholder}
-                </option>
-              )}
-              {modelOptions.map((model) => (
-                <option key={model} value={model}>
-                  {model}
-                </option>
-              ))}
-            </select>
-            <span className={styles.modelChevron} aria-hidden="true">
-              ▾
-            </span>
+            {manualModel ? (
+              <input
+                id="set-model"
+                type="text"
+                className={styles.input}
+                placeholder="e.g. gpt-4o-mini or llama-3.3-70b"
+                value={fields.model}
+                onChange={(event) => editFields({ model: event.target.value })}
+              />
+            ) : (
+              <>
+                <select
+                  id="set-model"
+                  className={styles.modelSelect}
+                  value={fields.model}
+                  disabled={modelsLoading}
+                  aria-busy={modelsLoading}
+                  aria-describedby={modelsState.status === 'error' ? 'set-model-error' : undefined}
+                  onChange={handleModel}
+                >
+                  {fields.model.trim() === '' && (
+                    <option value="" disabled>
+                      {modelPlaceholder}
+                    </option>
+                  )}
+                  {modelOptions.map((model) => (
+                    <option key={model} value={model}>
+                      {model}
+                    </option>
+                  ))}
+                </select>
+                <span className={styles.modelChevron} aria-hidden="true">
+                  ▾
+                </span>
+              </>
+            )}
           </div>
           {modelsLoading && fields.model.trim() !== '' && (
             <p className={styles.fieldHint} role="status">
@@ -551,8 +565,39 @@ export function EngineSection({
               >
                 Retry
               </button>
+              {' · '}
+              <button
+                type="button"
+                className={styles.retryLink}
+                onClick={() => setManualModel((prev) => !prev)}
+              >
+                {manualModel ? 'Use model list' : 'Enter manually'}
+              </button>
             </p>
           )}
+          {modelsState.status !== 'error' &&
+            (modelsState.status === 'ok' && modelOptions.length === 0 ? (
+              <p className={styles.fieldHint}>
+                No models returned.{' '}
+                <button
+                  type="button"
+                  className={styles.retryLink}
+                  onClick={() => setManualModel((prev) => !prev)}
+                >
+                  {manualModel ? 'Use model list' : 'Enter manually'}
+                </button>
+              </p>
+            ) : manualModel ? (
+              <p className={styles.fieldHint}>
+                <button
+                  type="button"
+                  className={styles.retryLink}
+                  onClick={() => setManualModel(false)}
+                >
+                  Use model list
+                </button>
+              </p>
+            ) : null)}
         </div>
 
         <div className={styles.field}>

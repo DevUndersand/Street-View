@@ -191,6 +191,11 @@
   background: rgba(var(--bg-rgb), 0.55);
 }
 
+.footerHint {
+  color: var(--ink-faint);
+  font-size: 11.5px;
+}
+
 .footerActions {
   display: flex;
   align-items: center;

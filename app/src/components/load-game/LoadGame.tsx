@@ -293,7 +293,12 @@ export function LoadGame() {
     <main className={styles.screen} aria-label="Load game">
       <header className={styles.topBar}>
         <div className={styles.topLeft}>
-          <button type="button" className={styles.backBtn} onClick={() => setScreen('mainMenu')}>
+          <button
+            type="button"
+            className={styles.backBtn}
+            disabled={busy}
+            onClick={() => setScreen('mainMenu')}
+          >
             <span aria-hidden="true">←</span> Main Menu
           </button>
           <div className={styles.headings}>

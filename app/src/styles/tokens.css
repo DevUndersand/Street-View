@@ -1,43 +1,65 @@
 /* ============================================================ design tokens
-   Default "Lantern" palette (from the Street View GDD, TDD §13 and mockups).
-   Every profile-dependent value below is re-derived from the three color roles
-   (Primary, Accent, Text) by src/ui/theme.ts and written as inline custom
-   properties on :root — these rules are the Lantern defaults for first paint
-   and the fallback if no profile is stored. Keep in sync with theme.ts. */
+   Default "Kinetic" palette (Kinetic JRPG HUD redesign).
+   Every profile-dependent value below is re-derived from the five color roles
+   (Primary, Accent, Secondary, Action, Text) by src/ui/theme.ts and written as
+   inline custom properties on :root — these rules are the Kinetic defaults for
+   first paint and the fallback if no profile is stored. Keep in sync with
+   theme.ts. */
 :root {
   color-scheme: dark;
 
   /* Raw color roles */
-  --color-primary: #0b1014;
-  --color-accent: #e0a066;
-  --color-text: #f1e9dd;
+  --color-primary: #081024;
+  --color-accent: #38bdf8;
+  --color-secondary: #f43f5e;
+  --color-action: #a3e635;
+  --color-text: #f3f7ff;
 
   /* Surfaces */
-  --bg: #0b1014;
-  --bg-rgb: 11, 16, 20;
-  --bg-elevated: #12171a;
-  --panel: #171b1e;
-  --panel-2: #1d2124;
-  --panel-rgb: 23, 27, 30;
+  --bg: #081024;
+  --bg-rgb: 8, 16, 36;
+  --bg-elevated: #0f172b;
+  --panel: #141c2f;
+  --panel-2: #1b2336;
+  --panel-rgb: 20, 28, 47;
+  --surface-sunken: #060b1a;
 
   /* Text */
-  --ink: #f1e9dd;
-  --ink-rgb: 241, 233, 221;
-  --ink-dim: #b5b1a9;
-  --ink-faint: #8c8a85;
+  --ink: #f3f7ff;
+  --ink-rgb: 243, 247, 255;
+  --ink-dim: #b6bbc6;
+  --ink-faint: #8c919e;
 
-  /* Accent family */
-  --amber: #e0a066;
-  --accent-rgb: 224, 160, 102;
-  --amber-strong: #e6ba90;
-  --amber-soft: rgba(224, 160, 102, 0.12);
-  --amber-line: rgba(224, 160, 102, 0.32);
-  --on-accent: #140c05;
+  /* Primary accent family (cyan in Kinetic) */
+  --amber: #38bdf8;
+  --accent-rgb: 56, 189, 248;
+  --amber-strong: #7ad1fa;
+  --amber-soft: rgba(56, 189, 248, 0.15);
+  --amber-line: rgba(56, 189, 248, 0.4);
+  --on-accent: #07111e;
+
+  /* Secondary accent family (magenta in Kinetic — alerts, badges, sleep/end) */
+  --secondary: #f43f5e;
+  --secondary-rgb: 244, 63, 94;
+  --secondary-strong: #f4768e;
+  --secondary-soft: rgba(244, 63, 94, 0.16);
+  --secondary-line: rgba(244, 63, 94, 0.42);
+  --on-secondary: #ffffff;
+
+  /* Action accent family (lime in Kinetic — primary CTA, cash, go/send) */
+  --action: #a3e635;
+  --action-rgb: 163, 230, 53;
+  --action-strong: #b9eb6e;
+  --action-soft: rgba(163, 230, 53, 0.15);
+  --action-line: rgba(163, 230, 53, 0.44);
+  --on-action: #07111e;
 
   /* Lines and elevation */
-  --line: rgba(241, 233, 221, 0.14);
-  --line-strong: rgba(241, 233, 221, 0.25);
-  --shadow: 0 24px 60px rgba(4, 6, 8, 0.45);
+  --line: rgba(243, 247, 255, 0.18);
+  --line-strong: rgba(243, 247, 255, 0.3);
+  --shadow: 0 24px 60px rgba(3, 6, 14, 0.52);
+  --shadow-sm: 0 10px 28px rgba(3, 6, 14, 0.4);
+  --overlay: rgba(4, 8, 22, 0.76);
 
   /* Fixed semantic colors (not user-configurable; always paired with text labels) */
   --teal: #8fc4dd;
@@ -46,37 +68,40 @@
   --green: #8fe0b4;
   --green-soft: rgba(143, 224, 180, 0.1);
   --red: #e29b88;
+  --red-rgb: 226, 155, 136;
   --red-soft: rgba(226, 155, 136, 0.1);
+  --red-line: rgba(226, 155, 136, 0.35);
   --purple: #b99bd9;
 
   /* Decorative city backdrop (CityBackdrop SVG) */
-  --bd-sky-0: #070a0d;
-  --bd-sky-1: #161718;
-  --bd-sky-2: #2b2620;
-  --bd-sky-3: #4b3b2d;
-  --bd-sky-4: #27231f;
-  --bd-glow-0: #f1d4ba;
-  --bd-glow-1: #e5ae7d;
-  --bd-glow-2: #e0a066;
-  --bd-sun: #f6e3d1;
-  --bd-bld-far: #29241f;
-  --bd-bld-mid: #1a1a1a;
-  --bd-bld-near: #06090b;
-  --bd-tower: #080c0e;
-  --bd-window: #e7b588;
-  --bd-window-2: #edc8a6;
-  --bd-lantern: #f8eadd;
-  --bd-ground-0: #070a0c;
-  --bd-ground-1: #040608;
-  --bd-ground-2: #020304;
-  --bd-star: #f1e9dd;
+  --bd-sky-0: #050a17;
+  --bd-sky-1: #0a192f;
+  --bd-sky-2: #0f2a44;
+  --bd-sky-3: #164463;
+  --bd-sky-4: #0e2740;
+  --bd-glow-0: #a6e1fc;
+  --bd-glow-1: #56c7f9;
+  --bd-glow-2: #38bdf8;
+  --bd-sun: #c3ebfd;
+  --bd-bld-far: #0f2842;
+  --bd-bld-mid: #0b1c33;
+  --bd-bld-near: #040914;
+  --bd-tower: #060c1a;
+  --bd-window: #64ccf9;
+  --bd-window-2: #8cd9fb;
+  --bd-lantern: #d3f1fe;
+  --bd-ground-0: #050a16;
+  --bd-ground-1: #03060e;
+  --bd-ground-2: #020307;
+  --bd-star: #f3f7ff;
 
   /* Type, radii */
+  --font-display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
   --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --font-sans: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
 
-  --radius-sm: 10px;
-  --radius: 14px;
-  --radius-lg: 22px;
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 8px;
 }

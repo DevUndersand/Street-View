@@ -11,7 +11,7 @@
 .formError {
   margin: 0;
   padding: 9px 12px;
-  border: 1px solid rgba(226, 155, 136, 0.4);
+  border: 1px solid var(--red-line);
   border-radius: var(--radius-sm);
   background: var(--red-soft);
   color: var(--red);
@@ -148,7 +148,7 @@
 }
 
 .btnDanger:hover:not(:disabled) {
-  border-color: rgba(226, 155, 136, 0.5);
+  border-color: var(--red-line);
   background: var(--red-soft);
   color: var(--red);
 }
@@ -215,7 +215,7 @@
 
 .colorGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   gap: 12px 14px;
   padding-top: 2px;
 }
@@ -248,7 +248,7 @@
 }
 
 .contrastLow {
-  border-color: rgba(226, 155, 136, 0.45);
+  border-color: var(--red-line);
   background: var(--red-soft);
   color: var(--ink);
 }

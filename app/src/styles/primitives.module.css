@@ -1,0 +1,229 @@
+/* ============================================================ shared UI primitives
+   Token-driven building blocks that screen CSS modules can `composes:` from
+   or components can import directly. Keeps buttons, inputs, scrollbars,
+   notices, and modal chrome consistent across themes (including Daylight). */
+
+.scrollThin {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--amber-line) transparent;
+}
+
+.scrollThin::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.scrollThin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollThin::-webkit-scrollbar-thumb {
+  background: var(--amber-line);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+.scrollThin::-webkit-scrollbar-thumb:hover {
+  background: var(--amber);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.12s ease;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+}
+
+.btnPrimary {
+  composes: btn;
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.btnPrimary:hover:not(:disabled) {
+  background: var(--amber-strong);
+  border-color: var(--amber-strong);
+}
+
+.btnGhost {
+  composes: btn;
+  background: rgba(var(--ink-rgb), 0.04);
+  color: var(--ink);
+}
+
+.btnGhost:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: rgba(var(--ink-rgb), 0.09);
+}
+
+.btnOutline {
+  composes: btn;
+  background: var(--amber-soft);
+  border-color: var(--amber-line);
+  color: var(--amber-strong);
+}
+
+.btnOutline:hover:not(:disabled) {
+  border-color: var(--amber);
+  background: rgba(var(--accent-rgb), 0.2);
+}
+
+.btnDanger {
+  composes: btn;
+  background: var(--red-soft);
+  border-color: var(--red-line);
+  color: var(--red);
+}
+
+.btnDanger:hover:not(:disabled) {
+  border-color: var(--red);
+  background: rgba(var(--red-rgb), 0.18);
+}
+
+.btnDangerSolid {
+  composes: btn;
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.btnDangerSolid:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.btnSmall {
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+/* Form controls */
+.input,
+.textarea,
+.select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font-size: 13.5px;
+  transition: border-color 0.15s ease;
+}
+
+.input:focus,
+.textarea:focus,
+.select:focus {
+  border-color: var(--amber);
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--ink-faint);
+}
+
+.invalid {
+  border-color: var(--red-line) !important;
+}
+
+/* Cards & notices */
+.card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(var(--panel-rgb), 0.85);
+}
+
+.notice {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.noticeError {
+  composes: notice;
+  border-color: var(--red-line);
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.noticeOk {
+  composes: notice;
+  border-color: rgba(var(--accent-rgb), 0.28);
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.noticeWarn {
+  composes: notice;
+  border-color: var(--amber-line);
+  background: var(--amber-soft);
+  color: var(--ink);
+}
+
+/* Modal chrome */
+.dialogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dialogTitle {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.dialogClose {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  color: var(--ink-dim);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.dialogClose:hover {
+  background: rgba(var(--ink-rgb), 0.08);
+  color: var(--ink);
+}
+
+.dialogFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px 18px;
+  border-top: 1px solid var(--line);
+}

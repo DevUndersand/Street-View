@@ -47,15 +47,15 @@ function prefsOf(settings: EnginePrefs): EnginePrefs {
 }
 
 /**
- * Settings modal — reachable from the Main Menu (and later the phone's Settings app).
- * Four tabs share one footer: Engine (saved connections like Appearance profiles,
- * sampling, Test connection) · Role-play · Appearance (built-in + custom color
- * profiles with live preview) · Utilities (Reset window layout).
+ * Settings modal — reachable from the Main Menu and the phone's Settings app.
+ * Five tabs share one footer: Engine (saved connections, sampling, Test
+ * connection) · Role-play · Appearance (built-in + custom color profiles with
+ * live preview) · Placeholders · Utilities (Reset window layout, stage border).
  *
- * Connection selection/creation/rename/delete and UI profile operations persist
- * immediately. Field, sampling, role-play and color edits stay draft until
- * "Save connection" / the modal's Save; Cancel/Esc/backdrop discards drafts and
- * restores the active color profile. A refused Save switches to the relevant tab.
+ * Connection selection/creation/rename/delete, UI profile, placeholder, and
+ * utility operations persist immediately. Field, sampling, role-play and color
+ * preview edits stay draft until "Save connection" / the modal's Save;
+ * Cancel/Esc/backdrop discards drafts and restores the active color profile.
  */
 export function SettingsModal() {
   const closeSettings = useUI((s) => s.closeSettings);
@@ -303,6 +303,9 @@ export function SettingsModal() {
       }
       footer={
         <footer className={styles.footer}>
+          <span className={styles.footerHint}>
+            Profile, placeholder &amp; utility actions apply immediately.
+          </span>
           <div className={styles.footerActions}>
             <button type="button" className={styles.btnGhost} onClick={cancel}>
               Cancel

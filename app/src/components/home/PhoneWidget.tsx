@@ -15,7 +15,7 @@ import {
   runDate,
   weekdayForDate,
 } from './hubFormat';
-import type { PhoneAppId } from './hubTypes';
+import type { HubWindowId, PhoneAppId } from './hubTypes';
 import { useDeskDrag } from './useDeskDrag';
 import styles from './HomeScreen.module.css';
 
@@ -144,23 +144,33 @@ interface PhoneWidgetProps {
   save: GameSave;
   deskRef: RefObject<HTMLDivElement>;
   visible: boolean;
+  openWindowIds?: readonly HubWindowId[];
+  focusedWindowId?: HubWindowId | null;
   onOpenApp: (app: PhoneAppId) => void;
   nextZ: () => number;
 }
 
 /**
- * Phone-device widget floating over the desk: status row, home widget
- * (date/time, home, cash, rent), notifications, 3 x 3 app grid and home
- * indicator. Dragged by the device body; clamped to the desk.
+ * Kinetic HUD command dock floating on the right edge of the desk: status row,
+ * live notifications, app launcher ribbon with open-window indicators, and
+ * drag support clamped to the desk.
  */
-export function PhoneWidget({ save, deskRef, visible, onOpenApp, nextZ }: PhoneWidgetProps) {
+export function PhoneWidget({
+  save,
+  deskRef,
+  visible,
+  openWindowIds = [],
+  focusedWindowId = null,
+  onOpenApp,
+  nextZ,
+}: PhoneWidgetProps) {
   const engineConnected = useUI((s) => s.engineConnected);
   const [screenHeight, setScreenHeight] = useState<number | null>(null);
   const [placement, setPlacement] = useState<{
     left: number | null;
     top: number | null;
     z: number;
-  }>({ left: null, top: null, z: 3 });
+  }>({ left: null, top: null, z: 11 });
 
   const { elementRef, dragging, startDrag } = useDeskDrag({
     deskRef,
@@ -279,35 +289,42 @@ export function PhoneWidget({ save, deskRef, visible, onOpenApp, nextZ }: PhoneW
           </div>
 
           <div className={styles.hpApps}>
-            {PHONE_APPS.map((app) => (
-              <button
-                key={app.id}
-                type="button"
-                className={styles.pmApp}
-                data-unread-app={app.id === 'messaging' && unreadMessages ? 'true' : undefined}
-                onClick={() => onOpenApp(app.id)}
-              >
-                <span className={`${styles.pmIcon} ${styles[`icon_${app.tint}`] ?? ''}`}>
-                  <HubIcon name={app.icon} />
-                  {app.id === 'messaging' && unreadMessages && (
-                    <span
-                      className={styles.pmUnreadDot}
-                      data-unread-dot="true"
-                      aria-hidden="true"
-                    />
-                  )}
-                  {app.id === 'contacts' && metContactCount > 0 && (
-                    <span
-                      className={styles.pmBadge}
-                      aria-label={`${metContactCount} met ${metContactCount === 1 ? 'contact' : 'contacts'}`}
-                    >
-                      {metContactCount}
-                    </span>
-                  )}
-                </span>
-                {app.label}
-              </button>
-            ))}
+            {PHONE_APPS.map((app) => {
+              const isOpen = openWindowIds.includes(app.id as HubWindowId);
+              const isFocused = focusedWindowId === app.id;
+              return (
+                <button
+                  key={app.id}
+                  type="button"
+                  className={`${styles.pmApp} ${isOpen ? styles.pmAppOpen : ''} ${
+                    isFocused ? styles.pmAppFocused : ''
+                  }`}
+                  data-unread-app={app.id === 'messaging' && unreadMessages ? 'true' : undefined}
+                  onClick={() => onOpenApp(app.id)}
+                >
+                  <span className={`${styles.pmIcon} ${styles[`icon_${app.tint}`] ?? ''}`}>
+                    <HubIcon name={app.icon} />
+                    {app.id === 'messaging' && unreadMessages && (
+                      <span
+                        className={styles.pmUnreadDot}
+                        data-unread-dot="true"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {app.id === 'contacts' && metContactCount > 0 && (
+                      <span
+                        className={styles.pmBadge}
+                        aria-label={`${metContactCount} met ${metContactCount === 1 ? 'contact' : 'contacts'}`}
+                      >
+                        {metContactCount}
+                      </span>
+                    )}
+                  </span>
+                  <span className={styles.pmAppLabel}>{app.label}</span>
+                  {isOpen && <span className={styles.pmOpenPip} aria-hidden="true" />}
+                </button>
+              );
+            })}
           </div>
 
           <div className={styles.hpHomeIndicator} aria-hidden="true">

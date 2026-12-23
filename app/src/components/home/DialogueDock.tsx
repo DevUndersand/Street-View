@@ -325,15 +325,40 @@ export function DialogueDock({
     })();
   }
 
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent): void => {
+      if (scenePending) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const index = Number(event.key) - 1;
+      if (index < 0 || index >= homeSuggestions.length) return;
+      event.preventDefault();
+      runSceneAction(resolveCityTag(homeSuggestions[index]!, cityName));
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  });
+
   return (
     <section className={styles.dialogueDock} aria-label="Dialogue panel">
       <div className={styles.hubHead}>
         <div className={styles.hubPrompt} aria-label="You · at home · What are you doing?">
-          <span className={styles.you}>You</span>
+          <span className={styles.you}>
+            <span>You</span>
+          </span>
           <span className={styles.sep} aria-hidden="true">
             ·
           </span>
-          <span>at home</span>
+          <span className={styles.atHome}>at home</span>
           <span className={styles.sep} aria-hidden="true">
             ·
           </span>
@@ -349,7 +374,7 @@ export function DialogueDock({
               disabled={laterSlots.length === 0 || scenePending}
               onClick={() => setWaitMenuOpen((open) => !open)}
             >
-              Wait until...
+              <span>Wait until...</span>
             </button>
             {waitMenuOpen && laterSlots.length > 0 && (
               <div className={styles.waitMenu} role="menu" aria-label="Wait until later today">
@@ -372,14 +397,14 @@ export function DialogueDock({
           </div>
           <button
             type="button"
-            className={styles.ghost}
+            className={`${styles.ghost} ${styles.sleepBtn}`}
             disabled={scenePending}
             onClick={() => {
               setWaitMenuOpen(false);
               onSleep?.();
             }}
           >
-            Sleep
+            <span>Sleep</span>
           </button>
         </div>
       </div>
@@ -410,7 +435,8 @@ export function DialogueDock({
               ref={openingStageRef}
               className={`${styles.openingStage} ${canAdvanceOpening ? styles.openingClickable : ''}`}
               role="button"
-              tabIndex={0}
+              tabIndex={canAdvanceOpening ? 0 : -1}
+              aria-disabled={!canAdvanceOpening || undefined}
               aria-label={`First morning narration (${safeOpeningIndex + 1} of ${firstMorningMessages.length})${
                 canAdvanceOpening ? ' — click to continue' : ''
               }`}
@@ -474,7 +500,7 @@ export function DialogueDock({
               )}
             </>
           ) : (
-            'Suggested outings and at-home activities will appear here with role-play.'
+            "No suggested actions yet. Type what you'd like to do below."
           )}
         </div>
       )}

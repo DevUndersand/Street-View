@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BUILT_IN_PROFILES, LANTERN_COLORS, type UiColors } from './theme';
+import {
+  BUILT_IN_PROFILES,
+  KINETIC_COLORS,
+  LANTERN_COLORS,
+  defaultActionAccent,
+  defaultSecondaryAccent,
+  type UiColors,
+} from './theme';
 import {
   UiProfileError,
   colorsEqual,
@@ -18,52 +25,69 @@ import {
   validateProfileName,
 } from './uiSettings';
 
-const HARBOR: UiColors = { primary: '#06202b', accent: '#38bdf8', text: '#e6f4fb' };
-const BUILT_IN_NAMES = ['Lantern', 'Daylight', 'Ocean', 'Dusk'];
+const HARBOR: UiColors = {
+  primary: '#06202b',
+  accent: '#38bdf8',
+  secondaryAccent: '#f472b6',
+  actionAccent: '#34d399',
+  text: '#e6f4fb',
+};
+const BUILT_IN_NAMES = ['Kinetic', 'Lantern', 'Daylight', 'Ocean', 'Dusk'];
+const BUILT_IN_IDS = ['kinetic', 'lantern', 'daylight', 'ocean', 'dusk'];
 
 function withHarbor() {
   const base = createDefaultUiSettings();
   const next = createProfile(base, 'Harbor', HARBOR, 100);
-  const harbor = next.profiles[4]!;
+  const harbor = next.profiles[5]!;
   return { settings: next, harborId: harbor.id };
 }
 
 describe('uiSettings profile operations', () => {
-  it('ships four built-in profiles and defaults to Lantern', () => {
+  it('ships five built-in profiles and defaults to Kinetic', () => {
     const settings = createDefaultUiSettings();
     expect(settings.schemaVersion).toBe(1);
-    expect(settings.activeProfileId).toBe('lantern');
+    expect(settings.activeProfileId).toBe('kinetic');
     expect(settings.useLocationAccent).toBe(false);
     expect(settings.showSceneStageBorder).toBe(false);
     expect(settings.profiles.map((p) => p.name)).toEqual(BUILT_IN_NAMES);
-    expect(settings.profiles.map((p) => p.id)).toEqual(['lantern', 'daylight', 'ocean', 'dusk']);
+    expect(settings.profiles.map((p) => p.id)).toEqual(BUILT_IN_IDS);
     expect(settings.profiles.every((p) => p.builtIn === true && isBuiltInProfile(p))).toBe(true);
-    expect(BUILT_IN_PROFILES).toHaveLength(4);
-    expect(settings.profiles[0]!.colors).toEqual(LANTERN_COLORS);
-    expect(settings.profiles[1]!.colors).toEqual({
+    expect(BUILT_IN_PROFILES).toHaveLength(5);
+    expect(settings.profiles[0]!.colors).toEqual(KINETIC_COLORS);
+    expect(settings.profiles[1]!.colors).toEqual(LANTERN_COLORS);
+    expect(settings.profiles[2]!.colors).toEqual({
       primary: '#f4efe6',
       accent: '#b4531f',
+      secondaryAccent: '#be185d',
+      actionAccent: '#15803d',
       text: '#1c1712',
     });
-    expect(settings.profiles[2]!.colors).toEqual(HARBOR);
-    expect(settings.profiles[3]!.colors).toEqual({
+    expect(settings.profiles[3]!.colors).toEqual(HARBOR);
+    expect(settings.profiles[4]!.colors).toEqual({
       primary: '#130f1f',
       accent: '#c4a1ff',
+      secondaryAccent: '#f472b6',
+      actionAccent: '#86efac',
       text: '#efe9fb',
     });
-    expect(getActiveProfile(settings).id).toBe('lantern');
+    expect(getActiveProfile(settings).id).toBe('kinetic');
   });
 
-  it('normalizes stored data: bad shapes fall back to Lantern, built-ins stay canonical, bad customs are dropped', () => {
-    expect(normalizeUiSettings(null).profiles).toHaveLength(4);
-    expect(normalizeUiSettings('garbage').activeProfileId).toBe('lantern');
-    expect(normalizeUiSettings({ profiles: 'nope' }).profiles).toHaveLength(4);
+  it('normalizes stored data: bad shapes fall back to Kinetic, built-ins stay canonical, legacy 3-color customs migrate cleanly', () => {
+    expect(normalizeUiSettings(null).profiles).toHaveLength(5);
+    expect(normalizeUiSettings('garbage').activeProfileId).toBe('kinetic');
+    expect(normalizeUiSettings({ profiles: 'nope' }).profiles).toHaveLength(5);
 
     const normalized = normalizeUiSettings({
       schemaVersion: 1,
       activeProfileId: 'missing',
       profiles: [
         // Forged built-in entries are ignored in favour of the canonical built-ins.
+        {
+          id: 'kinetic',
+          name: 'Hacked Kinetic',
+          colors: { primary: '#ffffff', accent: '#000000', text: '#000000' },
+        },
         {
           id: 'lantern',
           name: 'Hacked',
@@ -74,6 +98,7 @@ describe('uiSettings profile operations', () => {
           name: 'My Daylight',
           colors: { primary: '#000000', accent: '#000000', text: '#000000' },
         },
+        // Legacy 3-color stored custom profile migrates with sensible Secondary & Action defaults.
         {
           id: 'p1',
           name: 'Harbor',
@@ -90,16 +115,18 @@ describe('uiSettings profile operations', () => {
       ],
     });
     expect(normalized.profiles.map((p) => p.name)).toEqual([...BUILT_IN_NAMES, 'Harbor']);
-    expect(normalized.profiles.slice(0, 4).map((p) => p.colors)).toEqual(
+    expect(normalized.profiles.slice(0, 5).map((p) => p.colors)).toEqual(
       BUILT_IN_PROFILES.map((p) => p.colors),
     );
-    expect(normalized.profiles[4]!.colors).toEqual({
+    expect(normalized.profiles[5]!.colors).toEqual({
       primary: '#06202b',
       accent: '#38bdf8',
+      secondaryAccent: defaultSecondaryAccent('#06202b'),
+      actionAccent: defaultActionAccent('#06202b'),
       text: '#e6f4fb',
     });
-    expect(normalized.profiles[4]!.updatedAt).toBe(5);
-    expect(normalized.activeProfileId).toBe('lantern');
+    expect(normalized.profiles[5]!.updatedAt).toBe(5);
+    expect(normalized.activeProfileId).toBe('kinetic');
   });
 
   it('keeps valid active built-in and custom profiles when normalizing', () => {
@@ -118,21 +145,21 @@ describe('uiSettings profile operations', () => {
     });
     expect(custom.activeProfileId).toBe('p1');
     expect(getActiveProfile(custom).name).toBe('Harbor');
-    expect(custom.profiles).toHaveLength(5);
+    expect(custom.profiles).toHaveLength(6);
   });
 
   it('creates a custom profile from previewed colors and activates it', () => {
     const next = createProfile(createDefaultUiSettings(), '  Harbor  ', HARBOR, 123);
-    expect(next.profiles).toHaveLength(5);
-    const created = next.profiles[4]!;
-    expect(created.id).not.toBe('lantern');
+    expect(next.profiles).toHaveLength(6);
+    const created = next.profiles[5]!;
+    expect(created.id).not.toBe('kinetic');
     expect(created.name).toBe('Harbor');
     expect(created.updatedAt).toBe(123);
     expect(created.builtIn).toBeUndefined();
     expect(next.activeProfileId).toBe(created.id);
     expect(getActiveProfile(next).colors).toEqual(HARBOR);
     // Original settings are not mutated.
-    expect(createDefaultUiSettings().profiles).toHaveLength(4);
+    expect(createDefaultUiSettings().profiles).toHaveLength(5);
   });
 
   it('validates names: trimmed, 1–24 chars, case-insensitively unique (built-ins included)', () => {
@@ -141,7 +168,7 @@ describe('uiSettings profile operations', () => {
     expect(validateProfileName(base, 'a'.repeat(24))).toBe('a'.repeat(24));
     expect(() => validateProfileName(base, '   ')).toThrow(UiProfileError);
     expect(() => validateProfileName(base, 'a'.repeat(25))).toThrow(/at most 24 characters/);
-    for (const name of ['lantern', 'Daylight', 'OCEAN', 'dusk']) {
+    for (const name of ['kinetic', 'lantern', 'Daylight', 'OCEAN', 'dusk']) {
       expect(() => validateProfileName(base, name)).toThrow(/already exists/);
     }
 
@@ -169,18 +196,30 @@ describe('uiSettings profile operations', () => {
 
   it('saves colors only onto a custom profile', () => {
     const { settings, harborId } = withHarbor();
-    const updated: UiColors = { primary: '#000000', accent: '#ff00aa', text: '#ffffff' };
+    const updated: UiColors = {
+      primary: '#000000',
+      accent: '#ff00aa',
+      secondaryAccent: '#f97316',
+      actionAccent: '#22c55e',
+      text: '#ffffff',
+    };
     const next = saveProfileColors(settings, harborId, updated, 200);
     expect(next.profiles.find((p) => p.id === harborId)).toMatchObject({
       colors: updated,
       updatedAt: 200,
     });
-    expect(next.profiles.slice(0, 4).map((p) => p.colors)).toEqual(
+    expect(next.profiles.slice(0, 5).map((p) => p.colors)).toEqual(
       BUILT_IN_PROFILES.map((p) => p.colors),
     );
     expect(next.activeProfileId).toBe(harborId);
     expect(() =>
-      saveProfileColors(settings, harborId, { primary: 'nope', accent: '#fff', text: '#000' }),
+      saveProfileColors(settings, harborId, {
+        primary: 'nope',
+        accent: '#fff',
+        secondaryAccent: '#f43f5e',
+        actionAccent: '#a3e635',
+        text: '#000',
+      }),
     ).toThrow(UiProfileError);
     expect(() => saveProfileColors(settings, 'missing', HARBOR)).toThrow(/no longer exists/);
   });
@@ -189,43 +228,46 @@ describe('uiSettings profile operations', () => {
     const { settings, harborId } = withHarbor();
     const next = renameProfile(settings, harborId, '  Lagoon  ');
     expect(next.profiles.find((p) => p.id === harborId)!.name).toBe('Lagoon');
+    expect(() => renameProfile(settings, harborId, 'Kinetic')).toThrow(/already exists/);
     expect(() => renameProfile(settings, harborId, 'Lantern')).toThrow(/already exists/);
     expect(() => renameProfile(settings, harborId, 'Dusk')).toThrow(/already exists/);
     expect(() => renameProfile(settings, harborId, '')).toThrow(UiProfileError);
   });
 
-  it('deletes a custom profile and falls back to Lantern when the active one is deleted', () => {
+  it('deletes a custom profile and falls back to Kinetic when the active one is deleted', () => {
     const { settings, harborId } = withHarbor();
     const afterActive = deleteProfile(settings, harborId);
-    expect(afterActive.profiles.map((p) => p.id)).toEqual(['lantern', 'daylight', 'ocean', 'dusk']);
-    expect(afterActive.activeProfileId).toBe('lantern');
+    expect(afterActive.profiles.map((p) => p.id)).toEqual(BUILT_IN_IDS);
+    expect(afterActive.activeProfileId).toBe('kinetic');
 
     const second = createProfile(settings, 'Lagoon', {
       primary: '#1a1a1a',
       accent: '#f0a',
+      secondaryAccent: '#fb7185',
+      actionAccent: '#4ade80',
       text: '#fff',
     });
-    expect(second.profiles).toHaveLength(6);
+    expect(second.profiles).toHaveLength(7);
     // Deleting an inactive custom profile keeps the active profile.
     const afterInactive = deleteProfile(second, harborId);
     expect(afterInactive.activeProfileId).toBe(second.activeProfileId);
-    expect(afterInactive.profiles).toHaveLength(5);
+    expect(afterInactive.profiles).toHaveLength(6);
   });
 
-  it('switches between built-in and custom profiles and resets to Lantern while keeping customs', () => {
+  it('switches between built-in and custom profiles and resets to Kinetic while keeping customs', () => {
     const { settings, harborId } = withHarbor();
     const toDaylight = setActiveProfile(settings, 'daylight');
     expect(toDaylight.activeProfileId).toBe('daylight');
-    expect(getActiveProfile(toDaylight).colors).toEqual(BUILT_IN_PROFILES[1]!.colors);
-    expect(toDaylight.profiles).toHaveLength(5);
+    expect(getActiveProfile(toDaylight).colors).toEqual(BUILT_IN_PROFILES[2]!.colors);
+    expect(toDaylight.profiles).toHaveLength(6);
 
     const toHarbor = setActiveProfile(toDaylight, harborId);
     expect(toHarbor.activeProfileId).toBe(harborId);
     expect(() => setActiveProfile(settings, 'nope')).toThrow(/no longer exists/);
 
     const reset = resetToLantern(settings);
-    expect(reset.activeProfileId).toBe('lantern');
-    expect(reset.profiles).toHaveLength(5);
+    expect(reset.activeProfileId).toBe('kinetic');
+    expect(reset.profiles).toHaveLength(6);
   });
 
   it('carries the Use Location Accent toggle through normalization and every profile operation', () => {
@@ -275,8 +317,10 @@ describe('uiSettings profile operations', () => {
     expect(resetToLantern(onSettings).showSceneStageBorder).toBe(true);
   });
 
-  it('compares color sets', () => {
+  it('compares color sets across all five roles', () => {
     expect(colorsEqual(HARBOR, { ...HARBOR })).toBe(true);
     expect(colorsEqual(HARBOR, { ...HARBOR, accent: '#ffffff' })).toBe(false);
+    expect(colorsEqual(HARBOR, { ...HARBOR, secondaryAccent: '#ffffff' })).toBe(false);
+    expect(colorsEqual(HARBOR, { ...HARBOR, actionAccent: '#ffffff' })).toBe(false);
   });
 });

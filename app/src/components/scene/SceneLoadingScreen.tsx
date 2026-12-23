@@ -1,8 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useModalFocusTrap } from '@/components/ui/useModalFocusTrap';
 import styles from './SceneLoadingScreen.module.css';
 
 const EXIT_MS = 320;
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
 
 export interface SceneLoadingError {
   message: string;
@@ -26,6 +35,8 @@ interface SceneLoadingScreenProps {
  */
 export function SceneLoadingScreen({ label, error = null }: SceneLoadingScreenProps) {
   const [lastShownLabel, setLastShownLabel] = useState<string | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+  useModalFocusTrap(errorRef, Boolean(error), error?.onBack);
 
   useEffect(() => {
     if (error) {
@@ -37,6 +48,10 @@ export function SceneLoadingScreen({ label, error = null }: SceneLoadingScreenPr
       return;
     }
     if (lastShownLabel === null) return;
+    if (prefersReducedMotion()) {
+      setLastShownLabel(null);
+      return;
+    }
     const timer = window.setTimeout(() => setLastShownLabel(null), EXIT_MS);
     return () => window.clearTimeout(timer);
   }, [label, error, lastShownLabel]);
@@ -48,6 +63,9 @@ export function SceneLoadingScreen({ label, error = null }: SceneLoadingScreenPr
   if (error) {
     return createPortal(
       <div
+        ref={errorRef}
+        data-modal-dialog="true"
+        tabIndex={-1}
         className={`${styles.overlay} ${styles.errorOverlay} ${styles.opening}`}
         role="alertdialog"
         aria-modal="true"

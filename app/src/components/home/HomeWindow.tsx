@@ -10,6 +10,8 @@ interface HomeWindowProps {
   top: number | null;
   zIndex: number;
   collapsed: boolean;
+  /** True for the topmost open window so the Kinetic titlebar highlights it. */
+  focused?: boolean;
   /** Calendar uses the default top-right anchoring until dragged. */
   anchoredDefault?: boolean;
   deskRef: RefObject<HTMLDivElement>;
@@ -31,6 +33,7 @@ export function HomeWindow({
   top,
   zIndex,
   collapsed,
+  focused = false,
   anchoredDefault = false,
   deskRef,
   onRaise,
@@ -58,6 +61,7 @@ export function HomeWindow({
     styles.win,
     anchoredDefault ? styles.calWin : styles.appWin,
     collapsed ? styles.collapsed : '',
+    focused ? styles.winFocused : '',
     dragging ? styles.dragging : '',
   ]
     .filter(Boolean)
@@ -88,7 +92,7 @@ export function HomeWindow({
           </button>
           <button
             type="button"
-            className={styles.tool}
+            className={`${styles.tool} ${styles.toolClose}`}
             aria-label="Close window"
             title="Close"
             onClick={onClose}

@@ -9,6 +9,12 @@
       content="Street View — a text-first, character-driven visual novel about moving to Lantern City and building a life there one scene at a time."
     />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <title>Street View</title>
     <script>
       // Theme bootstrap: apply the saved UI color profile before first paint (no flash).
@@ -83,10 +89,34 @@
             var l2 = lum(y);
             return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
           }
+          function pickOn(c) {
+            return contrast(c, '07111e') >= contrast(c, 'ffffff') ? '#07111e' : '#ffffff';
+          }
+          var light = lum(p) > 0.35;
+          var s =
+            active.colors.secondaryAccent === undefined
+              ? light
+                ? 'be185d'
+                : 'f43f5e'
+              : hex(active.colors.secondaryAccent);
+          var act =
+            active.colors.actionAccent === undefined
+              ? light
+                ? '15803d'
+                : 'a3e635'
+              : hex(active.colors.actionAccent);
+          if (!s || !act) return;
+
           var panel = mix(p, t, 0.05);
+          var red = light ? '#b5382a' : '#e29b88';
+          var teal = light ? '#0e6b8a' : '#8fc4dd';
+          var green = light ? '#18794e' : '#8fe0b4';
+          var purple = light ? '#6b42a3' : '#b99bd9';
           var vars = {
             '--color-primary': '#' + p,
             '--color-accent': '#' + a,
+            '--color-secondary': '#' + s,
+            '--color-action': '#' + act,
             '--color-text': '#' + t,
             '--bg': '#' + p,
             '--bg-rgb': triplet(p),
@@ -94,19 +124,48 @@
             '--panel': panel,
             '--panel-2': mix(p, t, 0.08),
             '--panel-rgb': triplet(panel),
+            '--surface-sunken': light ? mix(p, '000000', 0.05) : mix(p, '000000', 0.28),
             '--ink': '#' + t,
             '--ink-rgb': triplet(t),
-            '--ink-dim': mix(t, p, 0.26),
-            '--ink-faint': mix(t, p, 0.44),
+            '--ink-dim': mix(t, p, light ? 0.2 : 0.26),
+            '--ink-faint': mix(t, p, light ? 0.3 : 0.44),
             '--amber': '#' + a,
             '--accent-rgb': triplet(a),
             '--amber-strong': mix(a, t, 0.35),
-            '--amber-soft': alpha(a, 0.12),
-            '--amber-line': alpha(a, 0.32),
-            '--on-accent': contrast(a, '140c05') >= contrast(a, 'ffffff') ? '#140c05' : '#ffffff',
-            '--line': alpha(t, 0.14),
-            '--line-strong': alpha(t, 0.25),
-            '--shadow': '0 24px 60px ' + alpha(mix(p, '000000', 0.6), 0.45),
+            '--amber-soft': alpha(a, light ? 0.14 : 0.15),
+            '--amber-line': alpha(a, light ? 0.38 : 0.4),
+            '--on-accent': pickOn(a),
+            '--secondary': '#' + s,
+            '--secondary-rgb': triplet(s),
+            '--secondary-strong': mix(s, t, 0.3),
+            '--secondary-soft': alpha(s, light ? 0.14 : 0.16),
+            '--secondary-line': alpha(s, light ? 0.4 : 0.42),
+            '--on-secondary': pickOn(s),
+            '--action': '#' + act,
+            '--action-rgb': triplet(act),
+            '--action-strong': mix(act, t, 0.28),
+            '--action-soft': alpha(act, light ? 0.14 : 0.15),
+            '--action-line': alpha(act, light ? 0.4 : 0.44),
+            '--on-action': pickOn(act),
+            '--line': alpha(t, light ? 0.16 : 0.18),
+            '--line-strong': alpha(t, light ? 0.28 : 0.3),
+            '--shadow': light
+              ? '0 18px 44px ' + alpha(t, 0.14)
+              : '0 24px 60px ' + alpha(mix(p, '000000', 0.6), 0.52),
+            '--shadow-sm': light
+              ? '0 8px 20px ' + alpha(t, 0.1)
+              : '0 10px 28px ' + alpha(mix(p, '000000', 0.6), 0.4),
+            '--overlay': light ? alpha(t, 0.42) : 'rgba(4, 8, 22, 0.76)',
+            '--teal': teal,
+            '--teal-soft': alpha(teal, light ? 0.1 : 0.08),
+            '--teal-line': alpha(teal, 0.32),
+            '--green': green,
+            '--green-soft': alpha(green, 0.1),
+            '--red': red,
+            '--red-rgb': triplet(red),
+            '--red-soft': alpha(red, 0.1),
+            '--red-line': alpha(red, 0.35),
+            '--purple': purple,
             '--bd-sky-0': mix(p, '000000', 0.35),
             '--bd-sky-1': mix(p, a, 0.05),
             '--bd-sky-2': mix(p, a, 0.15),
@@ -129,9 +188,10 @@
             '--bd-star': '#' + t,
           };
           var root = document.documentElement.style;
+          root.colorScheme = light ? 'light' : 'dark';
           for (var k in vars) root.setProperty(k, vars[k]);
         } catch (e) {
-          /* fall back to the Lantern defaults in tokens.css */
+          /* fall back to the Kinetic defaults in tokens.css */
         }
       })();
     </script>
