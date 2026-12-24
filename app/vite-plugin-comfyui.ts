@@ -8,7 +8,7 @@
  */
 import { spawn } from 'node:child_process';
 import { randomInt } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
@@ -35,6 +35,9 @@ export const COMFYUI_API_BASE = '/__sv/comfyui';
 const DEFAULT_BASE_URL = 'http://127.0.0.1:8188';
 const DEFAULT_INSTALL_DIR = 'Data/ComfyUI';
 const DEFAULT_LAUNCHERS = ['run_nvidia_gpu.bat', 'run_cpu.bat'];
+const DEFAULT_IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+const DEFAULT_STARTUP_TIMEOUT_MS = 90 * 1000;
+const DEFAULT_STARTUP_POLL_MS = 1000;
 const DEFAULT_PORTABLE_URL =
   'https://github.com/Comfy-Org/ComfyUI/releases/latest/download/ComfyUI_windows_portable_nvidia.7z';
 const ACTIVE_PHASES: readonly ComfyTaskPhase[] = ['queued', 'downloading', 'extracting'];
@@ -67,6 +70,7 @@ const WORKFLOW_OUTPUTS = {
   guarded: '120',
   aroused: '128',
 } as const;
+const BASE_FRAME_NODE = '70';
 type SpriteMood = keyof typeof WORKFLOW_OUTPUTS;
 
 export interface ComfyUiPortableConfig {
@@ -83,6 +87,11 @@ export interface ComfyUiConfigFile {
   customNodes: ComfyCustomNodeConfig[];
 }
 
+export interface ManagedLauncherHandle {
+  kill(): void;
+  onExit?: (listener: () => void) => void;
+}
+
 export interface ComfyUiServiceOptions {
   /** App root folder (contains config/ and Data/). */
   rootDir: string;
@@ -92,7 +101,7 @@ export interface ComfyUiServiceOptions {
   config?: Partial<ComfyUiConfigFile>;
   fetchImpl?: typeof fetch;
   extractArchive?: (archivePath: string, destination: string, archiveName: string) => Promise<void>;
-  spawnLauncher?: (launcherPath: string, cwd: string) => void;
+  spawnLauncher?: (launcherPath: string, cwd: string) => ManagedLauncherHandle | void;
   installCustomNode?: (
     node: ComfyCustomNodeConfig,
     targetDir: string,
@@ -103,6 +112,12 @@ export interface ComfyUiServiceOptions {
   workflowPath?: string;
   generationPollMs?: number;
   probeTimeoutMs?: number;
+  /** How long an auto-started ComfyUI stays running after the last job (default 5 min). */
+  idleTimeoutMs?: number;
+  /** Max time to wait for ComfyUI to come online after auto-starting it (default 90s). */
+  startupTimeoutMs?: number;
+  /** Poll interval while waiting for ComfyUI to finish booting (default 1s). */
+  startupPollMs?: number;
 }
 
 export type ComfyUiPluginOptions = Omit<ComfyUiServiceOptions, 'rootDir'> & { rootDir?: string };
@@ -525,16 +540,87 @@ async function defaultExtractArchive(
   await extract7z(archivePath, destination);
 }
 
-function defaultSpawnLauncher(launcherPath: string, cwd: string): void {
-  const child = spawn(launcherPath, [], {
-    cwd,
-    detached: true,
-    stdio: 'ignore',
-    shell: true,
-    windowsHide: true,
-  });
+function killProcessTree(pid: number | undefined, fallbackKill: () => void): void {
+  if (process.platform === 'win32' && typeof pid === 'number' && pid > 0) {
+    try {
+      const killer = spawn('taskkill', ['/pid', String(pid), '/t', '/f'], {
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+      killer.on('error', () => {
+        try {
+          fallbackKill();
+        } catch {
+          /* ignore */
+        }
+      });
+      killer.unref();
+      return;
+    } catch {
+      /* fall through */
+    }
+  }
+  try {
+    fallbackKill();
+  } catch {
+    /* ignore */
+  }
+}
+
+function findPortableRoot(startDir: string): string | null {
+  let dir = startDir;
+  for (let depth = 0; depth < 3; depth += 1) {
+    if (
+      existsSync(path.join(dir, 'python_embeded', 'python.exe')) &&
+      existsSync(path.join(dir, 'ComfyUI', 'main.py'))
+    ) {
+      return dir;
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return null;
+}
+
+function defaultSpawnLauncher(launcherPath: string, cwd: string): ManagedLauncherHandle {
+  // Prefer launching portable ComfyUI's python.exe directly so Windows never pops up
+  // a cmd.exe console window or stalls on the .bat file's trailing `pause`.
+  const portableRoot = findPortableRoot(cwd);
+  let child;
+  if (portableRoot) {
+    const pythonExe = path.join(portableRoot, 'python_embeded', 'python.exe');
+    const isCpu = path.basename(launcherPath).toLowerCase().includes('cpu');
+    const args = ['-s', path.join('ComfyUI', 'main.py')];
+    if (isCpu) args.push('--cpu');
+    args.push('--windows-standalone-build', '--disable-auto-launch');
+    child = spawn(pythonExe, args, {
+      cwd: portableRoot,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+  } else if (process.platform === 'win32' && /\.(bat|cmd)$/i.test(launcherPath)) {
+    child = spawn('cmd.exe', ['/d', '/c', launcherPath], {
+      cwd,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+  } else {
+    child = spawn(launcherPath, [], {
+      cwd,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+  }
   child.on('error', () => undefined);
   child.unref();
+  return {
+    kill: () => killProcessTree(child.pid, () => child.kill()),
+    onExit: (listener) => {
+      child.once('exit', listener);
+      child.once('error', listener);
+    },
+  };
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
@@ -600,7 +686,10 @@ export class ComfyUiService {
   private readonly posesDir: string;
   private readonly fetchImpl: typeof fetch;
   private readonly extractArchive: typeof defaultExtractArchive;
-  private readonly spawnLauncher: (launcherPath: string, cwd: string) => void;
+  private readonly spawnLauncher: (
+    launcherPath: string,
+    cwd: string,
+  ) => ManagedLauncherHandle | void;
   private readonly installCustomNode: (
     node: ComfyCustomNodeConfig,
     targetDir: string,
@@ -610,6 +699,13 @@ export class ComfyUiService {
   private readonly workflowPath: string;
   private readonly generationPollMs: number;
   private readonly probeTimeoutMs: number;
+  private readonly idleTimeoutMs: number;
+  private readonly startupTimeoutMs: number;
+  private readonly startupPollMs: number;
+
+  private managedProcess: ManagedLauncherHandle | null = null;
+  private idleTimer: ReturnType<typeof setTimeout> | null = null;
+  private launchPromise: Promise<void> | null = null;
 
   private installTask: ComfyTaskState | null = null;
   private installRunning = false;
@@ -665,6 +761,9 @@ export class ComfyUiService {
       );
     this.generationPollMs = options.generationPollMs ?? 1000;
     this.probeTimeoutMs = options.probeTimeoutMs ?? 1500;
+    this.idleTimeoutMs = options.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS;
+    this.startupTimeoutMs = options.startupTimeoutMs ?? DEFAULT_STARTUP_TIMEOUT_MS;
+    this.startupPollMs = options.startupPollMs ?? DEFAULT_STARTUP_POLL_MS;
   }
 
   private async findInstalled(): Promise<{ launcher: string; portableRoot: string } | null> {
@@ -931,14 +1030,110 @@ export class ComfyUiService {
     }
   }
 
+  private hasRunningGeneration(): boolean {
+    for (const job of this.generationJobs.values()) {
+      if (job.phase === 'running') return true;
+    }
+    return false;
+  }
+
+  private clearIdleTimer(): void {
+    if (this.idleTimer !== null) {
+      clearTimeout(this.idleTimer);
+      this.idleTimer = null;
+    }
+  }
+
+  private resetIdleTimer(): void {
+    this.clearIdleTimer();
+    if (!this.managedProcess) return;
+    this.idleTimer = setTimeout(() => {
+      this.idleTimer = null;
+      if (this.hasRunningGeneration()) {
+        this.resetIdleTimer();
+        return;
+      }
+      this.stopManagedProcess();
+    }, this.idleTimeoutMs);
+    this.idleTimer.unref?.();
+  }
+
+  stopManagedProcess(): void {
+    this.clearIdleTimer();
+    const proc = this.managedProcess;
+    this.managedProcess = null;
+    if (!proc) return;
+    try {
+      proc.kill();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  private spawnManaged(launcherPath: string): void {
+    if (this.managedProcess) {
+      this.resetIdleTimer();
+      return;
+    }
+    const handle = this.spawnLauncher(launcherPath, path.dirname(launcherPath));
+    if (handle) {
+      this.managedProcess = handle;
+      handle.onExit?.(() => {
+        if (this.managedProcess === handle) {
+          this.managedProcess = null;
+          this.clearIdleTimer();
+        }
+      });
+      this.resetIdleTimer();
+    }
+  }
+
+  private async ensureConnected(baseUrl: string): Promise<void> {
+    const initial = await this.probe(baseUrl);
+    if (initial.connected) {
+      this.resetIdleTimer();
+      return;
+    }
+    const installed = await this.findInstalled();
+    if (!installed) {
+      throw new ComfyUiHttpError(
+        409,
+        'ComfyUI is not running and is not installed. Install it from Settings → ComfyUI first.',
+      );
+    }
+    if (!this.launchPromise) {
+      this.launchPromise = (async () => {
+        this.spawnManaged(installed.launcher);
+        const started = Date.now();
+        while (Date.now() - started < this.startupTimeoutMs) {
+          await delay(this.startupPollMs);
+          const probe = await this.probe(baseUrl);
+          if (probe.connected) {
+            this.resetIdleTimer();
+            return;
+          }
+        }
+        throw new Error(
+          'ComfyUI did not finish starting in time. Check Settings → ComfyUI or your GPU drivers.',
+        );
+      })().finally(() => {
+        this.launchPromise = null;
+      });
+    }
+    await this.launchPromise;
+  }
+
   async launch(): Promise<ComfyUiStatus> {
     const installed = await this.findInstalled();
     if (!installed) {
       throw new ComfyUiHttpError(409, 'Install ComfyUI before launching it.');
     }
     const current = await this.status();
-    if (current.connected) return current;
-    this.spawnLauncher(installed.launcher, path.dirname(installed.launcher));
+    if (current.connected) {
+      this.resetIdleTimer();
+      return current;
+    }
+    this.spawnManaged(installed.launcher);
     return this.status();
   }
 
@@ -1278,6 +1473,8 @@ export class ComfyUiService {
         ? Math.trunc(input.seed)
         : randomInt(1, 2_147_483_647);
 
+    await this.ensureConnected(baseUrl);
+
     let infoRes: Response;
     try {
       infoRes = await fetchWithTimeout(this.fetchImpl, `${baseUrl}/object_info`, 30000);
@@ -1353,7 +1550,8 @@ export class ComfyUiService {
       const oldest = this.generationJobs.keys().next().value;
       if (oldest && oldest !== job.id) this.generationJobs.delete(oldest);
     }
-    void this.runGenerationJob(job, baseUrl, promptBody.prompt_id);
+    this.resetIdleTimer();
+    void this.runGenerationJob(job, baseUrl, promptBody.prompt_id, characterId, outfitId);
     return this.generationJobSummary(job);
   }
 
@@ -1404,10 +1602,55 @@ export class ComfyUiService {
     return { filename, mime, bytes };
   }
 
+  private async saveBaseFrame(
+    characterId: string,
+    outfitId: string,
+    output: GenerationOutputBuffer,
+  ): Promise<void> {
+    const dir = path.join(this.installDir, 'bases', characterId);
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, `${outfitId}.png`), output.bytes);
+  }
+
+  async readBaseFrame(
+    rawCharacterId: string,
+    rawOutfitId: string,
+  ): Promise<{ mime: string; bytes: Buffer } | null> {
+    const characterId = safeOutputPart(rawCharacterId, '');
+    const outfitId = safeOutputPart(rawOutfitId, '');
+    if (!characterId || !outfitId) return null;
+
+    // 1. Saved base frame captured on generation.
+    const savedPath = path.join(this.installDir, 'bases', characterId, `${outfitId}.png`);
+    if (await pathExists(savedPath)) {
+      return { mime: 'image/png', bytes: await readFile(savedPath) };
+    }
+
+    // 2. Fallback: look in ComfyUI/output/StreetView/<characterId>/<outfitId>/ for base_*.png
+    const comfy = await this.findComfyDir();
+    if (!comfy) return null;
+    const outDir = path.join(comfy.comfyDir, 'output', 'StreetView', characterId, outfitId);
+    let entries: string[];
+    try {
+      entries = await readdir(outDir);
+    } catch {
+      return null;
+    }
+    const bases = entries
+      .filter((name) => /^base.*\.png$/i.test(name))
+      .sort()
+      .reverse();
+    if (bases.length === 0) return null;
+    const filePath = path.join(outDir, bases[0]!);
+    return { mime: 'image/png', bytes: await readFile(filePath) };
+  }
+
   private async runGenerationJob(
     job: GenerationJobState,
     baseUrl: string,
     promptId: string,
+    characterId?: string,
+    outfitId?: string,
   ): Promise<void> {
     try {
       const started = Date.now();
@@ -1445,6 +1688,16 @@ export class ComfyUiService {
               outputs[WORKFLOW_OUTPUTS[key]],
             );
           }
+          // Best-effort: save the un-masked base frame (node 70) so the Sprite Studio
+          // Mask Touch-Up Restore brush can un-erase anything BiRefNet over-removed.
+          if (characterId && outfitId && isRecord(outputs[BASE_FRAME_NODE])) {
+            try {
+              const baseOutput = await this.fetchGenerationImage(baseUrl, outputs[BASE_FRAME_NODE]);
+              await this.saveBaseFrame(characterId, outfitId, baseOutput);
+            } catch {
+              /* optional — don't fail sprite generation if base frame isn't available */
+            }
+          }
           job.phase = 'done';
           job.message = 'Sprites generated.';
           job.error = null;
@@ -1459,6 +1712,8 @@ export class ComfyUiService {
       job.phase = 'error';
       job.message = 'Sprite generation failed.';
       job.error = errorMessage(error);
+    } finally {
+      this.resetIdleTimer();
     }
   }
 
@@ -1786,6 +2041,24 @@ export async function handleComfyUiRequest(
         return;
       }
       sendJson(res, 405, { error: 'Method not allowed' });
+      return;
+    }
+    if (parts.length === 1 && parts[0] === 'base-frame') {
+      if (method !== 'GET') {
+        sendJson(res, 405, { error: 'Method not allowed' });
+        return;
+      }
+      const characterId = url.searchParams.get('characterId') ?? '';
+      const outfitId = url.searchParams.get('outfitId') ?? '';
+      const frame = await service.readBaseFrame(characterId, outfitId);
+      if (!frame) {
+        sendJson(res, 404, { error: 'No un-masked base frame found for this outfit.' });
+        return;
+      }
+      res.statusCode = 200;
+      res.setHeader('Content-Type', frame.mime);
+      res.setHeader('Cache-Control', 'no-store');
+      res.end(frame.bytes);
       return;
     }
     if (parts.length === 1 && parts[0] === 'open-folder') {

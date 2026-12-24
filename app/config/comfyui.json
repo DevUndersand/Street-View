@@ -53,10 +53,10 @@
     },
     {
       "id": "birefnet",
-      "label": "BiRefNet background removal",
+      "label": "BiRefNet v2 HRSOD background removal",
       "directory": "background_removal",
-      "filename": "birefnet.safetensors",
-      "url": "https://huggingface.co/Comfy-Org/BiRefNet/resolve/main/background_removal/birefnet.safetensors"
+      "filename": "birefnet_v2_hrsod_bf16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/BiRefNet-v2/resolve/main/background_removal/birefnet_v2_hrsod_bf16.safetensors"
     }
   ],
   "customNodes": [

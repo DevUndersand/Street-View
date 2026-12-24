@@ -1,0 +1,839 @@
+/* ============================================================================
+   Redesigned 3-column Sprite Studio modal (Kinetic JRPG HUD palette)
+   ============================================================================ */
+
+div.dialog {
+  width: min(1600px, calc(100vw - 32px));
+  height: min(1040px, calc(100dvh - 32px));
+  max-height: calc(100dvh - 32px);
+  border-top: 3px solid var(--char-accent, var(--amber));
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+/* ---------------------------------------------------------------- header */
+
+.header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(var(--bg-rgb), 0.82);
+}
+
+.headLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.charChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid color-mix(in srgb, var(--char-accent, var(--amber)) 50%, transparent);
+  background: color-mix(in srgb, var(--char-accent, var(--amber)) 14%, transparent);
+  color: var(--char-accent, var(--amber));
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: skewX(-8deg);
+  max-width: 240px;
+  overflow: hidden;
+}
+
+.charChip > span {
+  transform: skewX(8deg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headRight {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+}
+
+.comfyPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  background: rgba(var(--panel-rgb), 0.8);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+.comfyOnline {
+  border-color: color-mix(in srgb, var(--green) 48%, transparent);
+  color: var(--green);
+}
+
+.comfyStandby {
+  border-color: color-mix(in srgb, var(--char-accent, var(--amber)) 48%, transparent);
+  background: color-mix(in srgb, var(--char-accent, var(--amber)) 12%, transparent);
+  color: var(--char-accent, var(--amber));
+}
+
+.comfyOffline {
+  border-color: var(--secondary-line);
+  background: var(--secondary-soft);
+  color: #fda4af;
+}
+
+.comfyDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.headBtn {
+  appearance: none;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: rgba(var(--panel-rgb), 0.72);
+  color: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color 0.14s ease,
+    color 0.14s ease,
+    background 0.14s ease;
+}
+
+.headBtn:hover:not(:disabled) {
+  border-color: var(--char-accent, var(--amber));
+  color: var(--ink);
+}
+
+.headBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.headBtn:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.headBtnDanger:hover:not(:disabled) {
+  border-color: var(--secondary);
+  background: var(--secondary-soft);
+  color: #fff;
+}
+
+/* ----------------------------------------------------- slim offline strip */
+
+.offlineBanner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--secondary-soft);
+  border-bottom: 1px solid var(--secondary-line);
+  color: #fecdd3;
+  font-size: 12px;
+}
+
+.offlineBanner strong {
+  color: #fff;
+}
+
+.offlineBannerText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.offlineDetail {
+  color: rgba(254, 205, 211, 0.8);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+
+/* ---------------------------------------------------- 3-column workspace */
+
+.workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 204px minmax(0, 1fr) 368px;
+}
+
+/* --------------------------------------------------------- left outfit rail */
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: rgba(var(--bg-rgb), 0.62);
+}
+
+.railLabel {
+  padding: 12px 14px 6px;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.outfitList {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--amber-line) transparent;
+}
+
+.outfitItem {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  background: rgba(var(--panel-rgb), 0.45);
+  color: var(--ink-dim);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.outfitItem:hover {
+  background: rgba(var(--panel-rgb), 0.85);
+  color: var(--ink);
+}
+
+.outfitItemActive {
+  border-color: var(--line);
+  border-left-color: var(--char-accent, var(--amber));
+  background: color-mix(in srgb, var(--char-accent, var(--amber)) 13%, transparent);
+  color: var(--ink);
+}
+
+.outfitItem:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+}
+
+.outfitName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.countPill {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  background: rgba(var(--bg-rgb), 0.72);
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.countFull {
+  border-color: color-mix(in srgb, var(--green) 48%, transparent);
+  color: var(--green);
+}
+
+.countPartial {
+  border-color: color-mix(in srgb, var(--char-accent, var(--amber)) 48%, transparent);
+  color: var(--char-accent, var(--amber));
+}
+
+.countRunning {
+  border-color: var(--action-line);
+  color: var(--action);
+}
+
+.addOutfit {
+  appearance: none;
+  flex: none;
+  margin: 8px 10px 10px;
+  height: 32px;
+  border: 1px dashed color-mix(in srgb, var(--char-accent, var(--amber)) 55%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--char-accent, var(--amber));
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.addOutfit:hover {
+  background: color-mix(in srgb, var(--char-accent, var(--amber)) 12%, transparent);
+}
+
+.addOutfit:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.railBase {
+  flex: none;
+  padding: 10px;
+  border-top: 1px solid var(--line);
+  background: rgba(var(--panel-rgb), 0.55);
+}
+
+.baseCardBtn {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: rgba(var(--bg-rgb), 0.78);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.baseCardBtn:hover,
+.baseCardBtnOpen {
+  border-color: var(--char-accent, var(--amber));
+}
+
+.baseCardBtn:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.baseCardTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--char-accent, var(--amber));
+}
+
+.baseSet {
+  color: var(--green);
+}
+
+.baseNeeded {
+  color: #fda4af;
+}
+
+.baseCardSub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ------------------------------------------- center preview + 7-mood strip */
+
+.center {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background:
+    radial-gradient(
+      circle at 50% 42%,
+      color-mix(in srgb, var(--char-accent, var(--amber)) 9%, transparent),
+      transparent 56%
+    ),
+    linear-gradient(180deg, rgba(var(--panel-rgb), 0.4), rgba(var(--bg-rgb), 0.78));
+}
+
+.centerTop {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.outfitNameInput {
+  min-width: 0;
+  width: 240px;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.outfitNameInput:hover,
+.outfitNameInput:focus {
+  outline: none;
+  border-color: var(--line-strong);
+  background: rgba(var(--bg-rgb), 0.7);
+}
+
+.centerTools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.previewWrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  overflow: hidden;
+}
+
+.previewFrame {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 3 / 4;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(
+      -24deg,
+      rgba(var(--ink-rgb), 0.03) 0,
+      rgba(var(--ink-rgb), 0.03) 1px,
+      transparent 1px,
+      transparent 14px
+    ),
+    rgba(var(--bg-rgb), 0.8);
+}
+
+.previewImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.previewBadgeTop {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.moodPill {
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--char-accent, var(--amber)) 50%, transparent);
+  background: rgba(var(--bg-rgb), 0.86);
+  color: var(--char-accent, var(--amber));
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.fileChip {
+  max-width: 185px;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  background: rgba(var(--bg-rgb), 0.82);
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.previewActions {
+  position: absolute;
+  bottom: 10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.emptyStage {
+  max-width: 240px;
+  padding: 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.emptyStage strong {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.emptyStage p {
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.slotActionLabel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  background: rgba(var(--bg-rgb), 0.86);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.slotActionLabel:hover {
+  border-color: var(--char-accent, var(--amber));
+  color: var(--char-accent, var(--amber));
+}
+
+.slotActionBtn {
+  appearance: none;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--secondary-line);
+  border-radius: 0;
+  background: rgba(var(--bg-rgb), 0.86);
+  color: #fda4af;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.slotActionBtn:hover {
+  border-color: var(--secondary);
+  background: var(--secondary-soft);
+  color: #fff;
+}
+
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 25%,
+    color-mix(in srgb, var(--char-accent, var(--amber)) 16%, transparent) 50%,
+    transparent 75%
+  );
+  background-size: 220% 100%;
+  animation: spriteSweep 1.3s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes spriteSweep {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+/* ----------------------------------------------------- 7-mood filmstrip */
+
+.filmstrip {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--line);
+  background: rgba(var(--bg-rgb), 0.78);
+}
+
+.slotCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid var(--line);
+  background: rgba(var(--panel-rgb), 0.65);
+  transition:
+    border-color 0.12s ease,
+    transform 0.12s ease;
+}
+
+.slotCard:hover {
+  border-color: var(--char-accent, var(--amber));
+  transform: translateY(-1px);
+}
+
+.slotCardActive {
+  border-color: var(--char-accent, var(--amber));
+  box-shadow:
+    0 0 0 1px var(--char-accent, var(--amber)),
+    -2px 2px 0 color-mix(in srgb, var(--char-accent, var(--amber)) 28%, transparent);
+}
+
+.slotThumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border: 1px solid rgba(var(--ink-rgb), 0.08);
+  background: rgba(var(--bg-rgb), 0.85);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.slotThumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.slotEmpty {
+  color: var(--ink-faint);
+  font-size: 11px;
+}
+
+.slotCodeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-dim);
+}
+
+.slotDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  flex: none;
+}
+
+.slotDotOk {
+  background: var(--green);
+}
+
+.slotDotRun {
+  background: var(--action);
+  animation: slotPulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes slotPulse {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.slotFooter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.slotMiniBtn {
+  position: relative;
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  background: rgba(var(--bg-rgb), 0.72);
+  color: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.slotMiniBtn:hover {
+  border-color: var(--char-accent, var(--amber));
+  color: var(--ink);
+}
+
+/* ------------------------------------------- right generator drawer host */
+
+.drawerHost {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+  background: rgba(var(--panel-rgb), 0.85);
+}
+
+/* ------------------------------------------------- in-place height view */
+
+.heightView {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 22px 22px;
+  overflow-y: auto;
+}
+
+/* ------------------------------------------------------------ responsive */
+
+@media (max-width: 980px) {
+  div.dialog {
+    height: min(900px, calc(100dvh - 24px));
+  }
+
+  .workspace {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .rail {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .outfitList {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .outfitItem {
+    width: auto;
+  }
+
+  .drawerHost {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .previewWrap {
+    min-height: 280px;
+  }
+
+  .filmstrip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

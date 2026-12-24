@@ -276,7 +276,9 @@ describe('ComfyUiService local setup', () => {
       rootDir: tempDir,
       config: configFor(),
       fetchImpl: nodeFetch as typeof fetch,
-      spawnLauncher: (launcher, cwd) => spawned.push({ launcher, cwd }),
+      spawnLauncher: (launcher, cwd) => {
+        spawned.push({ launcher, cwd });
+      },
       installCustomNode: async (_node, targetDir) => {
         installedCustomNodes.push(targetDir);
         await mkdir(targetDir, { recursive: true });
@@ -627,5 +629,72 @@ describe('ComfyUiService local setup', () => {
     } finally {
       await new Promise<void>((resolve) => apiServer.close(() => resolve()));
     }
+  });
+
+  it('auto-starts ComfyUI silently on generate, waits until ready, and stops it after idle timeout', async () => {
+    healthy = false;
+    const launcherDir = path.join(tempDir, 'Data', 'ComfyUI', 'ComfyUI_windows_portable');
+    await mkdir(path.join(launcherDir, 'ComfyUI'), { recursive: true });
+    await writeFile(path.join(launcherDir, 'run_cpu.bat'), '@echo off');
+    await writeFile(path.join(launcherDir, 'ComfyUI', 'main.py'), 'print("comfy")');
+
+    const workflowPath = path.join(tempDir, 'workflow.json');
+    await writeFile(workflowPath, JSON.stringify(miniWorkflow));
+
+    let spawnedCount = 0;
+    let killedCount = 0;
+    const service = new ComfyUiService({
+      rootDir: tempDir,
+      config: { baseUrl },
+      fetchImpl: nodeFetch,
+      workflowPath,
+      generationPollMs: 10,
+      startupPollMs: 20,
+      startupTimeoutMs: 2000,
+      idleTimeoutMs: 120,
+      spawnLauncher: () => {
+        spawnedCount += 1;
+        setTimeout(() => {
+          healthy = true;
+        }, 30);
+        return {
+          kill: () => {
+            killedCount += 1;
+          },
+        };
+      },
+    });
+
+    await service.savePose({
+      name: 'Folded hands',
+      tag: 'own_hands_together',
+      image: {
+        name: 'pose.png',
+        mime: 'image/png',
+        dataUrl: `data:image/png;base64,${Buffer.from('pose').toString('base64')}`,
+      },
+    });
+
+    const job = await service.startSpriteGeneration({
+      characterId: 'maya',
+      appearanceTags: 'dark_hair',
+      outfitId: 'default',
+      outfitName: 'Default',
+      outfitTags: 'red_dress',
+      poseId: 'folded_hands',
+      seed: 12,
+    });
+    expect(spawnedCount).toBe(1);
+    expect(job.phase).toBe('running');
+
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      if (service.getGenerationJob(job.id)?.phase === 'done') break;
+      await delay(20);
+    }
+    expect(service.getGenerationJob(job.id)?.phase).toBe('done');
+    expect(killedCount).toBe(0);
+
+    await delay(220);
+    expect(killedCount).toBe(1);
   });
 });
