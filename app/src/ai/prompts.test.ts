@@ -106,10 +106,10 @@ describe('config folder: prompts and settings', () => {
     );
     expect(generationHomeSystemPrompt()).toContain('private residence');
     expect(generationCalendarSystemPrompt()).toContain('Calendar');
-    expect(generationCalendarSystemPrompt()).toContain('recurring');
+    expect(generationCalendarSystemPrompt()).toContain('schedule');
+    expect(generationCalendarSystemPrompt()).toContain('floating');
     expect(generationCalendarSystemPrompt()).toContain('once-off');
     expect(generationCalendarSystemPrompt()).toContain('summary');
-    expect(generationCalendarSystemPrompt()).toContain('Not every day of the week needs something');
     expect(generationCastSummarySystemPrompt()).toContain('short cast summary');
     expect(generationCastSummarySystemPrompt()).toContain('three sentences');
     expect(generationCastSummarySystemPrompt()).toContain('{{city}}');

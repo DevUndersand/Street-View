@@ -1,4 +1,9 @@
 import { useState } from 'react';
+import {
+  canSeeCharacterLiveLocation,
+  charactersAtLocation,
+  dateForRunDay,
+} from '@/characters/schedule';
 import { resolveCityTag } from '@/city/cityTag';
 import { formatMoney } from '@/lib/format';
 import { HubIcon } from '../HubIcon';
@@ -21,6 +26,10 @@ export function LocationsApp({ save, cityName }: AppProps) {
     );
     const selectedDescription = resolveCityTag(selected.description.trim(), cityName);
     const rentLine = selected.home ? `Rent ${formatMoney(snapshot.rent)} due ${rentDueShort}.` : '';
+    const todayDate = dateForRunDay(snapshot.startDate, save.clock.day);
+    const hereNow = charactersAtLocation(save, selected.id, todayDate, save.clock.slot).filter(
+      ({ member }) => member.metProtagonist && canSeeCharacterLiveLocation(member),
+    );
     return (
       <div className={`${styles.appScreen} ${styles.locationsScreen}`}>
         <div className={styles.profileEditHead}>
@@ -32,6 +41,18 @@ export function LocationsApp({ save, cityName }: AppProps) {
         <div className={styles.locationsDetail}>
           {rentLine && <p>{rentLine}</p>}
           {selectedDescription && <p>{selectedDescription}</p>}
+          {hereNow.length > 0 && (
+            <>
+              <div className={styles.appSectionTitle}>Here right now</div>
+              <ul>
+                {hereNow.map(({ characterId, member }) => (
+                  <li key={characterId}>
+                    {resolveCityTag(member.name.trim() || characterId, cityName)}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
       </div>
     );

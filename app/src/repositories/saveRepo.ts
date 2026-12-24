@@ -14,18 +14,24 @@
  * flags. Schema v4 adds the cast-only summary. Schema v5 adds relationship
  * details and defaults Unknown relationship summaries/details to
  * "<from> has not met <to> yet.". Schema v6 removes the protagonist
- * `background` field. Older records are migrated in place the first time they
- * are loaded.
+ * `background` field. Schema v7 adds a 21-slot weekly `schedule` to every cast
+ * member and migrates legacy `recurring` calendar events into `schedule` slots
+ * while keeping `calendar` strictly `once`-off. Older records are migrated in
+ * place the first time they are loaded.
  */
 import { platform } from '@/platform';
 import { normalizeBible } from '@/characters/bible';
 import {
   PROTAGONIST_CALENDAR_OWNER,
-  calendarFromLegacySchedule,
+  extractLegacyRecurringEvents,
   normalizeCalendar,
   reconcileCalendarMap,
   type CalendarOwnerMap,
 } from '@/characters/calendar';
+import {
+  normalizeWeeklySchedule,
+  weeklyScheduleFromLegacyEvents,
+} from '@/characters/schedule';
 import {
   characterHomeIsEmpty,
   characterHomePlaceId,
@@ -50,7 +56,7 @@ import {
   type PersistedActiveSceneState,
 } from '@/scene/persistedScene';
 
-export const SAVE_SCHEMA_VERSION = 6 as const;
+export const SAVE_SCHEMA_VERSION = 7 as const;
 export const SAVE_INDEX_KEY = 'lantern.saves.index.v1';
 export const SAVE_RECORD_PREFIX = 'lantern.save.v1:';
 export const SAVE_SLOTS_PREFIX = 'lantern.save.slots.v1:';
@@ -134,11 +140,11 @@ interface LegacyGameSaveV1 extends LegacyGameSaveBase {
   schemaVersion: 1;
 }
 
-interface LegacyGameSaveV2ToV5 extends LegacyGameSaveBase {
-  schemaVersion: 2 | 3 | 4 | 5;
+interface LegacyGameSaveV2ToV6 extends LegacyGameSaveBase {
+  schemaVersion: 2 | 3 | 4 | 5 | 6;
 }
 
-type LegacyGameSave = LegacyGameSaveV1 | LegacyGameSaveV2ToV5;
+type LegacyGameSave = LegacyGameSaveV1 | LegacyGameSaveV2ToV6;
 
 function hasCurrentCastFields(snapshot: Record<string, unknown>): boolean {
   if (!isRecord(snapshot.cast)) return false;
@@ -147,7 +153,8 @@ function hasCurrentCastFields(snapshot: Record<string, unknown>): boolean {
       isRecord(member) &&
       typeof member.metProtagonist === 'boolean' &&
       typeof member.gaveContactInfo === 'boolean' &&
-      typeof member.summary === 'string',
+      typeof member.summary === 'string' &&
+      isRecord(member.schedule),
   );
 }
 
@@ -227,13 +234,14 @@ function isLegacyGameSaveV1(raw: unknown): raw is LegacyGameSaveV1 {
   return hasBaseSnapshotFields(raw.snapshot) && isRecord(raw.snapshot.bibles);
 }
 
-function isLegacyGameSaveV2ToV5(raw: unknown): raw is LegacyGameSaveV2ToV5 {
+function isLegacyGameSaveV2ToV6(raw: unknown): raw is LegacyGameSaveV2ToV6 {
   if (
     !isRecord(raw) ||
     (raw.schemaVersion !== 2 &&
       raw.schemaVersion !== 3 &&
       raw.schemaVersion !== 4 &&
-      raw.schemaVersion !== 5) ||
+      raw.schemaVersion !== 5 &&
+      raw.schemaVersion !== 6) ||
     !hasCommonSaveFields(raw)
   ) {
     return false;
@@ -304,7 +312,8 @@ function migrateLegacySnapshot(rawSnapshot: Record<string, unknown>): NewGameSna
           : undefined,
       ),
       homeLocationId: null,
-      calendar: calendarFromLegacySchedule(legacySchedule),
+      schedule: weeklyScheduleFromLegacyEvents(legacySchedule),
+      calendar: [],
       summary: '',
       metProtagonist: false,
       gaveContactInfo: false,
@@ -346,17 +355,36 @@ function migrateLegacySnapshot(rawSnapshot: Record<string, unknown>): NewGameSna
 }
 
 /**
- * v2-v5 -> v6 base: keep existing flags/summary where present, otherwise default
+ * v2-v6 -> v7 base: keep existing flags/summary where present, otherwise default
  * cast flags to false and place discovery to home = true / destinations = false;
- * add the missing cast summary as an empty string.
+ * add the missing cast summary as an empty string; migrate legacy `recurring`
+ * calendar events into each cast member's 21-slot weekly `schedule` and keep
+ * `calendar` strictly `once`-off.
  */
-function migrateV2OrV3Snapshot(rawSnapshot: Record<string, unknown>): NewGameSnapshot {
+function migrateV2ToV6Snapshot(rawSnapshot: Record<string, unknown>): NewGameSnapshot {
   const snapshot = rawSnapshot as unknown as NewGameSnapshot;
+  const places = (snapshot.city.places ?? []).map((place) =>
+    addPlaceDiscoveryFlag(place as unknown as Record<string, unknown>),
+  );
+  const allowedPlaceIds = new Set(places.map((place) => place.id));
   const cast: Record<string, SnapshotCastMember> = {};
   for (const [id, member] of Object.entries(snapshot.cast ?? {})) {
     const rawMember = member as unknown as Record<string, unknown>;
+    const homeLocationId =
+      typeof rawMember.homeLocationId === 'string' && rawMember.homeLocationId.trim()
+        ? rawMember.homeLocationId.trim()
+        : null;
+    const legacyRecurring = extractLegacyRecurringEvents(rawMember.calendar);
+    const schedule = isRecord(rawMember.schedule)
+      ? normalizeWeeklySchedule(rawMember.schedule, { allowedPlaceIds, homeLocationId })
+      : weeklyScheduleFromLegacyEvents(legacyRecurring, { allowedPlaceIds, homeLocationId });
     cast[id] = {
       ...rawMember,
+      schedule,
+      calendar: normalizeCalendar(rawMember.calendar, {
+        ownerId: id,
+        startDate: snapshot.startDate,
+      }),
       summary: typeof rawMember.summary === 'string' ? rawMember.summary : '',
       metProtagonist:
         typeof rawMember.metProtagonist === 'boolean' ? rawMember.metProtagonist : false,
@@ -364,14 +392,20 @@ function migrateV2OrV3Snapshot(rawSnapshot: Record<string, unknown>): NewGameSna
         typeof rawMember.gaveContactInfo === 'boolean' ? rawMember.gaveContactInfo : false,
     } as unknown as SnapshotCastMember;
   }
+  const protagonist = {
+    ...snapshot.protagonist,
+    calendar: normalizeCalendar(snapshot.protagonist?.calendar, {
+      ownerId: PROTAGONIST_CALENDAR_OWNER,
+      startDate: snapshot.startDate,
+    }),
+  };
   return {
     ...snapshot,
     cast,
+    protagonist,
     city: {
       ...snapshot.city,
-      places: (snapshot.city.places ?? []).map((place) =>
-        addPlaceDiscoveryFlag(place as unknown as Record<string, unknown>),
-      ),
+      places,
     },
   };
 }
@@ -455,8 +489,14 @@ function withNormalizedSave(save: GameSave): GameSave {
         }
       }
     }
+    const legacyRecurring = extractLegacyRecurringEvents(rawMember.calendar);
+    const allowedPlaceIds = new Set(places.map((place) => place.id));
+    const schedule = isRecord(rawMember.schedule)
+      ? normalizeWeeklySchedule(rawMember.schedule, { allowedPlaceIds, homeLocationId })
+      : weeklyScheduleFromLegacyEvents(legacyRecurring, { allowedPlaceIds, homeLocationId });
     const nextMember = {
       ...member,
+      schedule,
       calendar: normalizeCalendar(member.calendar, {
         ownerId: id,
         startDate: snapshot.startDate,
@@ -524,7 +564,7 @@ function migrateLegacyGameSave(raw: LegacyGameSave): GameSave | null {
   const baseSnapshot =
     raw.schemaVersion === 1
       ? migrateLegacySnapshot(raw.snapshot)
-      : migrateV2OrV3Snapshot(raw.snapshot);
+      : migrateV2ToV6Snapshot(raw.snapshot);
   if (!baseSnapshot) return null;
   const snapshot = withoutProtagonistBackground(withRelationshipDetails(baseSnapshot));
   return withNormalizedSave({
@@ -777,7 +817,7 @@ export async function loadGameSave(id: string): Promise<GameSave | null> {
   if (!id) return null;
   const raw = await platform.saves.readRecord(id);
   if (isGameSave(raw) && raw.id === id) return withNormalizedSave(raw);
-  if ((isLegacyGameSaveV2ToV5(raw) || isLegacyGameSaveV1(raw)) && raw.id === id) {
+  if ((isLegacyGameSaveV2ToV6(raw) || isLegacyGameSaveV1(raw)) && raw.id === id) {
     const migrated = migrateLegacyGameSave(raw);
     if (migrated) {
       const normalized = withNormalizedSave(migrated);

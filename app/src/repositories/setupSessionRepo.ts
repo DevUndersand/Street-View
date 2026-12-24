@@ -1,11 +1,16 @@
 import type { CharacterBible } from '@/characters/bible';
 import {
   PROTAGONIST_CALENDAR_OWNER,
-  calendarFromLegacySchedule,
+  extractLegacyRecurringEvents,
   normalizeCalendar,
   reconcileCalendarMap,
   type CharacterCalendarEvent,
 } from '@/characters/calendar';
+import {
+  normalizeWeeklySchedule,
+  weeklyScheduleFromLegacyEvents,
+  type WeeklySchedule,
+} from '@/characters/schedule';
 import { platform } from '@/platform';
 import {
   WIZARD_STEPS,
@@ -89,7 +94,11 @@ export function loadSetupSession(): SetupSession | null {
   const rawSummaries = isRecord(rawDraft.characterSummaries)
     ? (rawDraft.characterSummaries as Record<string, unknown>)
     : {};
+  const rawSchedules = isRecord(rawDraft.characterSchedules)
+    ? (rawDraft.characterSchedules as Record<string, unknown>)
+    : {};
   const characterSummaries: Record<string, string> = {};
+  const characterSchedules: Record<string, WeeklySchedule> = {};
   const characterCalendars: Record<string, CharacterCalendarEvent[]> = {};
   const sessionStartDate = normalizeStartDate(
     typeof draft.startDate === 'string' ? draft.startDate : '',
@@ -103,6 +112,10 @@ export function loadSetupSession(): SetupSession | null {
   }
   for (const id of draft.characterIds) {
     if (Array.isArray(rawCalendars[id])) {
+      const legacyRecurring = extractLegacyRecurringEvents(rawCalendars[id]);
+      characterSchedules[id] = isRecord(rawSchedules[id])
+        ? normalizeWeeklySchedule(rawSchedules[id])
+        : weeklyScheduleFromLegacyEvents(legacyRecurring);
       characterCalendars[id] = normalizeCalendar(rawCalendars[id], {
         ownerId: id,
         startDate: sessionStartDate,
@@ -114,13 +127,10 @@ export function loadSetupSession(): SetupSession | null {
     const rawBible = isRecord(draft.characters[id])
       ? (draft.characters[id] as unknown as Record<string, unknown>)
       : null;
-    characterCalendars[id] = normalizeCalendar(
-      calendarFromLegacySchedule(rawBible?.schedule, {
-        ownerId: id,
-        startDate: sessionStartDate,
-        allowedAttendees: calendarOwners,
-      }),
-    );
+    characterSchedules[id] = isRecord(rawSchedules[id])
+      ? normalizeWeeklySchedule(rawSchedules[id])
+      : weeklyScheduleFromLegacyEvents(rawBible?.schedule);
+    characterCalendars[id] = [];
   }
   const rawSessionCalendars: Record<string, CharacterCalendarEvent[]> = {
     [PROTAGONIST_CALENDAR_OWNER]: Array.isArray(rawDraft.protagonistCalendar)
@@ -184,6 +194,7 @@ export function loadSetupSession(): SetupSession | null {
       relationships,
       allowOverStatMax: rawDraft.allowOverStatMax === true,
       openingMessages,
+      characterSchedules,
       characterCalendars,
       characterSummaries,
       protagonistCalendar,

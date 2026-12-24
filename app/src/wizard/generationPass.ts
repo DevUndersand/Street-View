@@ -46,7 +46,6 @@ import { CAST_SUMMARY_MAX, normalizeCastSummary } from '@/characters/castSummary
 import {
   CALENDAR_LIMITS,
   PROTAGONIST_CALENDAR_OWNER,
-  WEEKDAY_IDS,
   WEEKDAY_LABELS,
   calendarDateDiff,
   calendarDateWeekday,
@@ -57,8 +56,12 @@ import {
   shiftCalendarDate,
   type CharacterCalendarEvent,
   type OnceCalendarEvent,
-  type RecurringCalendarEvent,
 } from '@/characters/calendar';
+import {
+  normalizeWeeklySchedule,
+  weeklyScheduleFromLegacyEvents,
+  type WeeklySchedule,
+} from '@/characters/schedule';
 import { isTimeOfDayId } from '@/city/timeOfDay';
 import type { EngineConnection } from '@/engine/connections';
 import type { Settings } from '@/schemas';
@@ -95,7 +98,9 @@ export interface GeneratedDetails {
   places: Record<string, RunPlaceDraft>;
   /** Generated home place per selected cast member id. */
   homes: Record<string, CharacterHome>;
-  /** Generated personal Calendar per cast member id (replaces any existing calendar). */
+  /** Generated 21-slot weekly schedule per cast member id. */
+  schedules?: Record<string, WeeklySchedule>;
+  /** Generated personal once-off Calendar per cast member id (replaces any existing calendar). */
   calendars: Record<string, CharacterCalendarEvent[]>;
   /** Generated short cast-only summary per cast member id. */
   summaries: Record<string, string>;
@@ -119,6 +124,15 @@ export function applyGeneratedDetails(
     PROTAGONIST_CALENDAR_OWNER,
     ...[...new Set(draft.characterIds)].filter((id) => id !== PROTAGONIST_CALENDAR_OWNER),
   ];
+  const characterSchedules: Record<string, WeeklySchedule> = {
+    ...(draft.characterSchedules ?? {}),
+  };
+  for (const [id, schedule] of Object.entries(details.schedules ?? {})) {
+    characterSchedules[id] = normalizeWeeklySchedule(schedule, {
+      allowedPlaceIds: calendarAllowedLocationIds(draft),
+      homeLocationId: characterHomePlaceId(id),
+    });
+  }
   const characterCalendars: Record<string, CharacterCalendarEvent[]> = {
     ...(draft.characterCalendars ?? {}),
   };
@@ -168,6 +182,7 @@ export function applyGeneratedDetails(
   return syncCharacterHomePlaces({
     ...draft,
     places: { ...draft.places, ...(details.places ?? {}) },
+    characterSchedules,
     characterCalendars,
     protagonistCalendar,
     characterSummaries,
@@ -518,10 +533,11 @@ export function calendarAllowedLocationIds(draft: SetupDraft): string[] {
 }
 
 /**
- * Parse one character Calendar reply. Every event must be `recurring`
- * (valid weekday + time) or `once` (run day 1-7 + time, empty summary until the
- * event is done). Slots must be unique per kind, titles non-empty, the total
- * within the generation cap; text is city-tagged and clamped.
+ * Parse one character schedule + once-off calendar reply:
+ * - `schedule`: optional 21-slot weekly default map (weekday × time → placeId | 'floating' | { location, activity? })
+ * - `calendar`: optional array of strictly `once`-off plans in the opening week
+ *   (empty summary until the event is done). Legacy `recurring` entries in
+ *   `calendar` are folded into `schedule` if present.
  */
 export interface ParseCharacterCalendarOptions {
   /** Owner cast id; filtered out of attendees. */
@@ -530,27 +546,38 @@ export interface ParseCharacterCalendarOptions {
   startDate?: string;
   /** Allowed raw attendee ids (`protagonist` or cast ids). */
   allowedAttendeeIds?: readonly string[];
+  /** Character's home location id (resolves `'home'` shorthand in schedule). */
+  homeLocationId?: string | null;
 }
 
-export function parseCharacterCalendar(
+export interface ParsedCharacterScheduleAndCalendar {
+  schedule: WeeklySchedule;
+  calendar: CharacterCalendarEvent[];
+}
+
+export function parseCharacterScheduleAndCalendar(
   reply: string,
   cityName: string,
   allowedPlaceIds: readonly string[] = [],
   options: ParseCharacterCalendarOptions = {},
-): CharacterCalendarEvent[] {
+): ParsedCharacterScheduleAndCalendar {
   const record = parseRecord(reply);
-  if (!Array.isArray(record.calendar)) {
-    throw new Error('The reply must include a "calendar" array.');
+  const allowedPlaces = new Set(allowedPlaceIds);
+  const homeLocationId = options.homeLocationId ?? (options.ownerId ? characterHomePlaceId(options.ownerId) : null);
+  const schedule = normalizeWeeklySchedule(record.schedule, {
+    allowedPlaceIds: allowedPlaces,
+    homeLocationId,
+  });
+
+  if (record.calendar !== undefined && !Array.isArray(record.calendar)) {
+    throw new Error('"calendar" must be an array.');
   }
-  if (record.calendar.length < 1) {
-    throw new Error('calendar must include at least one event.');
-  }
-  if (record.calendar.length > CALENDAR_LIMITS.generatedMax) {
+  const rawCalendar = Array.isArray(record.calendar) ? record.calendar : [];
+  if (rawCalendar.length > CALENDAR_LIMITS.generatedMax) {
     throw new Error(`calendar can include at most ${CALENDAR_LIMITS.generatedMax} events.`);
   }
   const taken = new Set<string>();
   const usedSlots = new Set<string>();
-  const allowedPlaces = new Set(allowedPlaceIds);
   const parseLocation = (
     entry: Record<string, unknown>,
     label: string,
@@ -607,14 +634,19 @@ export function parseCharacterCalendar(
   };
   const startDate = normalizeCalendarDate(options.startDate);
   const out: CharacterCalendarEvent[] = [];
-  record.calendar.forEach((item, index) => {
+  const legacyRecurring: unknown[] = [];
+  rawCalendar.forEach((item, index) => {
     const label = `calendar[${index}]`;
     const entry = requireRecord(item, label);
-    const attendees = parseAttendees(entry, label);
-    const kind = typeof entry.kind === 'string' ? entry.kind.trim().toLowerCase() : '';
-    if (kind !== 'once' && kind !== 'recurring') {
-      throw new Error(`${label}.kind must be "once" or "recurring".`);
+    const kind = typeof entry.kind === 'string' ? entry.kind.trim().toLowerCase() : 'once';
+    if (kind === 'recurring') {
+      legacyRecurring.push(entry);
+      return;
     }
+    if (kind !== 'once') {
+      throw new Error(`${label}.kind must be "once".`);
+    }
+    const attendees = parseAttendees(entry, label);
     const time = typeof entry.time === 'string' ? entry.time.trim().toLowerCase() : '';
     if (!isTimeOfDayId(time)) {
       throw new Error(`${label}.time must be a valid time of day.`);
@@ -630,35 +662,6 @@ export function parseCharacterCalendar(
         throw new Error(`${label}.detail must be a string.`);
       }
       detail = tagAndClamp(entry.detail.trim(), cityName, CALENDAR_LIMITS.detail);
-    }
-    if (kind === 'recurring') {
-      const weekday = typeof entry.weekday === 'string' ? entry.weekday.trim().toLowerCase() : '';
-      if (!(WEEKDAY_IDS as readonly string[]).includes(weekday)) {
-        throw new Error(`${label}.weekday must be one of ${WEEKDAY_IDS.join(', ')}.`);
-      }
-      const slotKey = `recurring:${weekday}:${time}`;
-      if (usedSlots.has(slotKey)) {
-        throw new Error(`${label} duplicates the ${weekday} ${time} slot.`);
-      }
-      usedSlots.add(slotKey);
-      const locationFields = parseLocation(entry, label);
-      const event: RecurringCalendarEvent = {
-        id: createCalendarEventId(
-          'recurring',
-          { weekday: weekday as RecurringCalendarEvent['weekday'], time },
-          taken,
-        ),
-        kind: 'recurring',
-        weekday: weekday as RecurringCalendarEvent['weekday'],
-        time,
-        title,
-        detail,
-        attendees,
-        ...locationFields,
-      };
-      taken.add(event.id);
-      out.push(event);
-      return;
     }
 
     const date = normalizeCalendarDate(entry.date);
@@ -706,7 +709,26 @@ export function parseCharacterCalendar(
     taken.add(event.id);
     out.push(event);
   });
-  return out;
+
+  if (!record.schedule && legacyRecurring.length > 0) {
+    return {
+      schedule: weeklyScheduleFromLegacyEvents(legacyRecurring, {
+        allowedPlaceIds: allowedPlaces,
+        homeLocationId,
+      }),
+      calendar: out,
+    };
+  }
+  return { schedule, calendar: out };
+}
+
+export function parseCharacterCalendar(
+  reply: string,
+  cityName: string,
+  allowedPlaceIds: readonly string[] = [],
+  options: ParseCharacterCalendarOptions = {},
+): CharacterCalendarEvent[] {
+  return parseCharacterScheduleAndCalendar(reply, cityName, allowedPlaceIds, options).calendar;
 }
 
 /* ---------------------------------------------------------- cast summary */
@@ -1058,14 +1080,14 @@ async function requestCharacterCalendar(
   context: GenerationRequestContext,
   member: GenerationCastMember,
   cityName: string,
-): Promise<CharacterCalendarEvent[]> {
+): Promise<ParsedCharacterScheduleAndCalendar> {
   const { connection, settings, draft, signal } = context;
   const startDate = normalizeStartDate(draft.startDate);
   const allowedAttendeeIds = [
     PROTAGONIST_CALENDAR_OWNER,
     ...[...new Set(draft.characterIds)].filter((id) => id !== PROTAGONIST_CALENDAR_OWNER),
   ];
-  return requestStructured<CharacterCalendarEvent[]>({
+  return requestStructured<ParsedCharacterScheduleAndCalendar>({
     connection,
     settings,
     signal,
@@ -1074,10 +1096,11 @@ async function requestCharacterCalendar(
       generatedMax: CALENDAR_LIMITS.generatedMax,
     }),
     parse: (reply) =>
-      parseCharacterCalendar(reply, cityName, calendarAllowedLocationIds(draft), {
+      parseCharacterScheduleAndCalendar(reply, cityName, calendarAllowedLocationIds(draft), {
         ownerId: member.id,
         startDate,
         allowedAttendeeIds,
+        homeLocationId: characterHomePlaceId(member.id),
       }),
   });
 }
@@ -1165,8 +1188,14 @@ export async function runGenerationTask({
     if (characterHomeIsEmpty(home) || !home.name.trim()) {
       throw new Error(`Generate ${member.name}'s home before their calendar.`);
     }
-    const calendar = await requestCharacterCalendar(context, member, cityName);
-    return { taskId: task.id, details: { calendars: { [characterId]: calendar } } };
+    const generated = await requestCharacterCalendar(context, member, cityName);
+    return {
+      taskId: task.id,
+      details: {
+        schedules: { [characterId]: generated.schedule },
+        calendars: { [characterId]: generated.calendar },
+      },
+    };
   }
 
   if (task.stage === 'summaries') {
@@ -1192,6 +1221,7 @@ export async function runGenerationPass(
   const combined: GeneratedDetails = {
     places: {},
     homes: {},
+    schedules: {},
     calendars: {},
     summaries: {},
     openingMessages: [],
@@ -1202,6 +1232,9 @@ export async function runGenerationPass(
     const outcome = await runGenerationTask({ ...params, draft: workingDraft, task });
     if (outcome.details.places) Object.assign(combined.places, outcome.details.places);
     if (outcome.details.homes) Object.assign(combined.homes, outcome.details.homes);
+    if (outcome.details.schedules) {
+      combined.schedules = { ...combined.schedules, ...outcome.details.schedules };
+    }
     if (outcome.details.calendars) Object.assign(combined.calendars, outcome.details.calendars);
     if (outcome.details.summaries) Object.assign(combined.summaries, outcome.details.summaries);
     if (Array.isArray(outcome.details.openingMessages)) {

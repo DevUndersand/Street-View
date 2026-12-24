@@ -14,11 +14,13 @@ import { stripToJsonObject } from '@/ai/modelJson';
 import type { ChatMessage } from '@/ai/provider';
 import {
   PROTAGONIST_CALENDAR_OWNER,
-  WEEKDAY_IDS,
   shiftCalendarDate,
   type CharacterCalendarEvent,
-  type WeekdayId,
 } from '@/characters/calendar';
+import {
+  resolveCharacterLocation,
+  type LocationSource,
+} from '@/characters/schedule';
 import { resolveCityTag } from '@/city/cityTag';
 import { TIME_OF_DAY_IDS, type TimeOfDayId } from '@/city/timeOfDay';
 import type { EngineConnection } from '@/engine/connections';
@@ -28,7 +30,6 @@ import {
   normalizeStartDate,
   parseIsoDate,
   paceLabel,
-  startWeekdayId,
   toneLabel,
   type RelationshipStatus,
   type Stats,
@@ -79,6 +80,13 @@ export interface ScenePlayerContext {
   calendar: SceneCalendarEntry[];
 }
 
+export interface SceneCatalogueCastLocation {
+  locationId: string | null;
+  locationName: string;
+  source: LocationSource;
+  activity?: string;
+}
+
 export interface SceneCatalogueCastEntry {
   id: string;
   name: string;
@@ -86,7 +94,9 @@ export interface SceneCatalogueCastEntry {
   metProtagonist: boolean;
   gaveContactInfo: boolean;
   relationshipWithPlayer: { status: RelationshipStatus; summary: string; details: string };
-  /** This character's events in the current run day + time slot. */
+  /** Deterministic resolved location for this character in the current day + time slot. */
+  currentLocation: SceneCatalogueCastLocation;
+  /** This character's once-off calendar events in the current run day + time slot. */
   calendar: SceneCalendarEntry[];
 }
 
@@ -120,12 +130,6 @@ export interface SceneContextSelection {
 
 function text(value: string, cityName: string): string {
   return resolveCityTag(value.trim(), cityName);
-}
-
-function weekdayForRunDay(startDate: string, day: number): WeekdayId {
-  const startIndex = WEEKDAY_IDS.indexOf(startWeekdayId(startDate));
-  const runDay = Math.max(1, Math.trunc(day));
-  return WEEKDAY_IDS[(startIndex + runDay - 1) % WEEKDAY_IDS.length]!;
 }
 
 function runDateAt(startDate: string, day: number): Date {
@@ -195,9 +199,7 @@ function runDateKey(startDate: string, day: number): string {
 }
 
 /**
- * Calendar entries that are happening in the current run day and time slot:
- * recurring events whose weekday is today plus once-off events on today's run
- * day, both restricted to the current time slot.
+ * Once-off calendar entries happening in the current run day and time slot.
  */
 export function currentSlotCalendarEntries(
   events: readonly CharacterCalendarEvent[],
@@ -207,22 +209,19 @@ export function currentSlotCalendarEntries(
   places: readonly { id: string; name: string }[] = [],
   resolveAttendee: (id: string) => string = (id) => id,
 ): SceneCalendarEntry[] {
-  const weekday = weekdayForRunDay(startDate, clock.day);
   const date = runDateKey(startDate, clock.day);
   const result: SceneCalendarEntry[] = [];
   for (const entry of events) {
     if (entry.time !== clock.slot) continue;
-    const happening = entry.kind === 'once' ? entry.date === date : entry.weekday === weekday;
-    if (!happening) continue;
+    if (entry.kind !== 'once' || entry.date !== date) continue;
     result.push(calendarEntryItem(entry, cityName, places, resolveAttendee));
   }
   return result;
 }
 
 /**
- * Every calendar entry for the current run day regardless of time slot,
- * ordered Morning → Evening. Recurring events match today's weekday and once-off
- * events match today's run day.
+ * Every once-off calendar entry for the current run day regardless of time slot,
+ * ordered Morning → Evening.
  */
 export function currentDayCalendarEntries(
   events: readonly CharacterCalendarEvent[],
@@ -232,13 +231,11 @@ export function currentDayCalendarEntries(
   places: readonly { id: string; name: string }[] = [],
   resolveAttendee: (id: string) => string = (id) => id,
 ): SceneCalendarEntry[] {
-  const weekday = weekdayForRunDay(startDate, clock.day);
   const date = runDateKey(startDate, clock.day);
   const slotOrder = new Map(TIME_OF_DAY_IDS.map((slot, index) => [slot, index]));
   const happening: { item: SceneCalendarEntry; order: number; index: number }[] = [];
   events.forEach((entry, index) => {
-    const matchesDay = entry.kind === 'once' ? entry.date === date : entry.weekday === weekday;
-    if (!matchesDay) return;
+    if (entry.kind !== 'once' || entry.date !== date) return;
     happening.push({
       item: calendarEntryItem(entry, cityName, places, resolveAttendee),
       order: slotOrder.get(entry.time) ?? TIME_OF_DAY_IDS.length,
@@ -302,9 +299,11 @@ export function buildSceneContextCatalogue(save: GameSave): SceneContextCatalogu
   const snapshot = save.snapshot;
   const cityName = snapshot.city.cityName;
   const cast: SceneCatalogueCastEntry[] = [];
+  const date = runDateKey(snapshot.startDate, save.clock.day);
   for (const id of snapshot.castIds) {
     const member = snapshot.cast[id];
     if (!member) continue;
+    const resolved = resolveCharacterLocation(save, id, date, save.clock.slot);
     cast.push({
       id: `cast:${id}`,
       name: text(member.name.trim() || id, cityName),
@@ -315,6 +314,12 @@ export function buildSceneContextCatalogue(save: GameSave): SceneContextCatalogu
         status: member.protagonistRelationship.status,
         summary: text(member.protagonistRelationship.summary, cityName),
         details: text(member.protagonistRelationship.details, cityName),
+      },
+      currentLocation: {
+        locationId: resolved.locationId ? `place:${resolved.locationId}` : null,
+        locationName: resolved.placeName ?? 'Out in the city',
+        source: resolved.source,
+        ...(resolved.activity ? { activity: resolved.activity } : null),
       },
       calendar: currentSlotCalendarEntries(
         member.calendar ?? [],

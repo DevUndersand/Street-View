@@ -109,7 +109,6 @@ function makeFixture() {
         id: null,
         kind: 'once',
         date: '2026-12-18',
-        weekday: null,
         time: 'afternoon',
         title: 'Tea with Maya',
         detail: 'At the counter.',

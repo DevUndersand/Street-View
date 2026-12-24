@@ -58,34 +58,6 @@ function makeSave(): GameSave {
     characterCalendars: {
       maya_chen: [
         {
-          id: 'maya_thursday_morning',
-          kind: 'recurring',
-          attendees: [],
-          weekday: 'thursday',
-          time: 'morning',
-          title: 'Morning shift in {{city}}',
-          detail: 'Opens up.',
-          locationId: 'corner_cafe',
-        },
-        {
-          id: 'maya_thursday_afternoon',
-          kind: 'recurring',
-          attendees: [],
-          weekday: 'thursday',
-          time: 'afternoon',
-          title: 'Afternoon class',
-          detail: 'Wrong slot.',
-        },
-        {
-          id: 'maya_friday_morning',
-          kind: 'recurring',
-          attendees: [],
-          weekday: 'friday',
-          time: 'morning',
-          title: 'Friday market',
-          detail: 'Wrong day.',
-        },
-        {
           id: 'maya_once_today',
           kind: 'once',
           attendees: [],
@@ -109,15 +81,6 @@ function makeSave(): GameSave {
     },
     protagonistCalendar: [
       {
-        id: 'player_thursday_morning',
-        kind: 'recurring',
-        attendees: [],
-        weekday: 'thursday',
-        time: 'morning',
-        title: 'Tea at home',
-        detail: 'Quiet start.',
-      },
-      {
         id: 'player_today_morning',
         kind: 'once',
         attendees: [],
@@ -136,15 +99,6 @@ function makeSave(): GameSave {
         title: 'Evening walk',
         detail: 'Wrong slot.',
         summary: '',
-      },
-      {
-        id: 'player_friday_morning',
-        kind: 'recurring',
-        attendees: [],
-        weekday: 'friday',
-        time: 'morning',
-        title: 'Friday plan',
-        detail: 'Wrong day.',
       },
     ],
     relationships: {
@@ -224,15 +178,6 @@ describe('scene context selection payload', () => {
     expect(context.calendar).toEqual([
       {
         time: 'morning',
-        title: 'Tea at home',
-        detail: 'Quiet start.',
-        locationId: null,
-        newLocation: true,
-        locationName: 'New location',
-        attendees: [],
-      },
-      {
-        time: 'morning',
         title: 'Morning walk in Lantern City',
         detail: 'Down the block.',
         locationId: null,
@@ -258,16 +203,10 @@ describe('scene context selection payload', () => {
           summary: 'Trusts Wren in Lantern City.',
           details: 'Trusts Wren in Lantern City. Keeps the back door unlocked for her.',
         },
+        currentLocation: expect.objectContaining({
+          source: 'calendar',
+        }),
         calendar: [
-          {
-            time: 'morning',
-            title: 'Morning shift in Lantern City',
-            detail: 'Opens up.',
-            locationId: 'corner_cafe',
-            newLocation: false,
-            locationName: 'The Corner Café',
-            attendees: [],
-          },
           {
             time: 'morning',
             title: 'Morning errand',
@@ -324,6 +263,7 @@ function castEntry(id: string): SceneCatalogueCastEntry {
     metProtagonist: false,
     gaveContactInfo: false,
     relationshipWithPlayer: { status: 'Unknown', summary: '', details: '' },
+    currentLocation: { locationId: null, locationName: 'Out in the city', source: 'floating' },
     calendar: [],
   };
 }

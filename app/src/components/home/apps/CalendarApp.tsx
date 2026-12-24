@@ -11,7 +11,6 @@ import {
   formatMonthYear,
   formatSlot,
   runDate,
-  weekdayForDate,
 } from '../hubFormat';
 import styles from '../HomeScreen.module.css';
 import type { AppProps } from './appShared';
@@ -44,7 +43,6 @@ function eventsForDate(save: GameSave, date: Date): AgendaEvent[] {
   const snapshot = save.snapshot;
   const cityName = snapshot.city.cityName;
   const day = dayNumberForDate(snapshot.startDate, date);
-  const weekday = weekdayForDate(date);
   const key = dateKey(date);
   const homeName = resolveCityTag(snapshot.apartment.name.trim() || 'Apartment', cityName);
   const events: AgendaEvent[] = [];
@@ -61,33 +59,20 @@ function eventsForDate(save: GameSave, date: Date): AgendaEvent[] {
 
   if (day >= 1) {
     for (const entry of snapshot.protagonist.calendar ?? []) {
+      if (entry.kind !== 'once' || entry.date !== key) continue;
       const attendees = attendeeLabel(entry);
-      if (entry.kind === 'once') {
-        if (entry.date !== key) continue;
-        const summary = resolveCityTag(entry.summary, cityName).trim();
-        events.push({
-          id: entry.id,
-          slot: entry.time,
-          title: resolveCityTag(entry.title, cityName) || 'Scheduled',
-          detail: resolveCityTag(entry.detail, cityName).trim(),
-          location: calendarLocationLabel(save, entry, cityName),
-          badge: 'Once-off',
-          variant: 'meeting',
-          ...(attendees ? { attendees } : null),
-          ...(summary ? { summary } : null),
-        });
-      } else if (entry.weekday === weekday) {
-        events.push({
-          id: `${entry.id}_${key}`,
-          slot: entry.time,
-          title: resolveCityTag(entry.title, cityName) || 'Scheduled',
-          detail: resolveCityTag(entry.detail, cityName).trim(),
-          location: calendarLocationLabel(save, entry, cityName),
-          badge: 'Recurring',
-          variant: 'work',
-          ...(attendees ? { attendees } : null),
-        });
-      }
+      const summary = resolveCityTag(entry.summary, cityName).trim();
+      events.push({
+        id: entry.id,
+        slot: entry.time,
+        title: resolveCityTag(entry.title, cityName) || 'Scheduled',
+        detail: resolveCityTag(entry.detail, cityName).trim(),
+        location: calendarLocationLabel(save, entry, cityName),
+        badge: 'Once-off',
+        variant: 'meeting',
+        ...(attendees ? { attendees } : null),
+        ...(summary ? { summary } : null),
+      });
     }
   }
 

@@ -7,12 +7,11 @@ import {
   calendarDateDiff,
   calendarDateWeekday,
   calendarEqual,
-  calendarFromLegacySchedule,
   createCalendarEvent,
   createCalendarEventId,
+  extractLegacyRecurringEvents,
   isOnceEventDone,
   nextFreeOnceSlot,
-  nextFreeRecurringSlot,
   normalizeCalendar,
   normalizeCalendarDate,
   reconcileCalendarMap,
@@ -20,10 +19,9 @@ import {
   shiftCalendarDate,
   validateCalendar,
   type CharacterCalendarEvent,
-  type OnceCalendarEvent,
 } from './calendar';
 
-describe('character calendar model', () => {
+describe('character calendar model (strictly once-off)', () => {
   it('defines weekdays in Monday-first order with labels', () => {
     expect(WEEKDAY_IDS).toEqual([
       'monday',
@@ -55,27 +53,22 @@ describe('character calendar model', () => {
     expect(calendarDateDiff('2026-12-17', '2026-12-20')).toBe(3);
   });
 
-  it('creates unique recurring and once-off ids', () => {
-    expect(createCalendarEventId('recurring', { weekday: 'monday', time: 'morning' })).toBe(
-      'ce_recurring_monday_morning',
-    );
-    expect(
-      createCalendarEventId('recurring', { weekday: 'monday', time: 'morning' }, [
-        'ce_recurring_monday_morning',
-      ]),
-    ).toBe('ce_recurring_monday_morning_2');
+  it('creates unique once-off ids', () => {
     expect(createCalendarEventId('once', { date: '2026-12-19', time: 'evening' })).toBe(
       'ce_once_2026-12-19_evening',
     );
+    expect(
+      createCalendarEventId('once', { date: '2026-12-19', time: 'evening' }, [
+        'ce_once_2026-12-19_evening',
+      ]),
+    ).toBe('ce_once_2026-12-19_evening_2');
   });
 
-  it('finds the first free recurring and once-off date/time slots', () => {
-    expect(nextFreeRecurringSlot([])).toEqual({ weekday: 'monday', time: 'morning' });
-    expect(
-      nextFreeRecurringSlot([
-        createCalendarEvent('recurring', { weekday: 'monday', time: 'morning' }),
-      ]),
-    ).toEqual({ weekday: 'monday', time: 'afternoon' });
+  it('finds the first free once-off date/time slot', () => {
+    expect(nextFreeOnceSlot([], undefined, '2026-12-17')).toEqual({
+      date: '2026-12-17',
+      time: 'morning',
+    });
     expect(
       nextFreeOnceSlot(
         [createCalendarEvent('once', { date: '2026-12-17', time: 'morning' })],
@@ -85,24 +78,7 @@ describe('character calendar model', () => {
     ).toEqual({ date: '2026-12-17', time: 'afternoon' });
   });
 
-  it('creates blank recurring and once-off events with kind-specific fields', () => {
-    const recurring = createCalendarEvent('recurring', {
-      weekday: 'friday',
-      time: 'evening',
-      taken: ['ce_recurring_friday_evening'],
-    });
-    expect(recurring).toEqual({
-      id: 'ce_recurring_friday_evening_2',
-      kind: 'recurring',
-      weekday: 'friday',
-      time: 'evening',
-      title: '',
-      detail: '',
-      attendees: [],
-      locationId: null,
-      newLocation: true,
-    });
-
+  it('creates blank once-off events', () => {
     const once = createCalendarEvent('once', {
       date: '2026-12-20',
       time: 'afternoon',
@@ -125,19 +101,16 @@ describe('character calendar model', () => {
       locationId: 'corner_cafe',
       newLocation: false,
     });
-    expect('summary' in recurring).toBe(false);
   });
 
-  it('normalises both kinds: tags city names, clamps text, keeps summaries, caps and dedupes ids', () => {
+  it('normalises once-off events, drops recurring entries, tags city names, clamps and dedupes ids', () => {
     const normalized = normalizeCalendar([
       {
         kind: 'recurring',
         weekday: 'MONDAY',
         time: 'morning',
-        title: '  Shift at the Lantern City diner  ',
-        detail: '  Regulars from Lantern City stop by.  ',
-        attendees: ['cast:maya_chen', 'maya_chen', ''],
-        locationId: 'corner_cafe',
+        title: 'Shift at the Lantern City diner',
+        detail: 'Dropped here; migrated into schedule by saveRepo.',
       },
       {
         kind: 'once',
@@ -151,20 +124,15 @@ describe('character calendar model', () => {
       },
       { kind: 'sometimes', time: 'morning', title: 'Nope' },
       { kind: 'once', date: '2026-12-18', time: 'morning', title: '', detail: '' },
-      { kind: 'recurring', weekday: 'monday', time: 'morning', title: 'Two', detail: '' },
+      {
+        kind: 'once',
+        date: '2026-12-19',
+        time: 'evening',
+        title: 'Two',
+        detail: '',
+      },
     ]);
     expect(normalized).toEqual([
-      {
-        id: 'ce_recurring_monday_morning',
-        kind: 'recurring',
-        weekday: 'monday',
-        time: 'morning',
-        title: 'Shift at the {{city}} diner',
-        detail: 'Regulars from {{city}} stop by.',
-        attendees: ['maya_chen'],
-        locationId: 'corner_cafe',
-        newLocation: false,
-      },
       {
         id: 'ce_once_2026-12-19_evening',
         kind: 'once',
@@ -178,12 +146,13 @@ describe('character calendar model', () => {
         newLocation: true,
       },
       {
-        id: 'ce_recurring_monday_morning_2',
-        kind: 'recurring',
-        weekday: 'monday',
-        time: 'morning',
+        id: 'ce_once_2026-12-19_evening_2',
+        kind: 'once',
+        date: '2026-12-19',
+        time: 'evening',
         title: 'Two',
         detail: '',
+        summary: '',
         attendees: [],
         locationId: null,
         newLocation: true,
@@ -202,18 +171,27 @@ describe('character calendar model', () => {
     ]);
     expect(long[0]!.title).toHaveLength(CALENDAR_LIMITS.title);
     expect(long[0]!.detail).toHaveLength(CALENDAR_LIMITS.detail);
-    expect(long[0]!.kind === 'once' && long[0]!.summary).toHaveLength(CALENDAR_LIMITS.summary);
+    expect(long[0]!.summary).toHaveLength(CALENDAR_LIMITS.summary);
     expect(long[0]!.title).not.toContain('Harbor City');
 
     const many = Array.from({ length: CALENDAR_LIMITS.maxEntries + 5 }, (_, index) => ({
-      kind: 'recurring',
-      weekday: 'monday',
+      kind: 'once',
+      date: '2026-12-17',
       time: 'morning',
       title: `Event ${index}`,
     }));
     expect(normalizeCalendar(many)).toHaveLength(CALENDAR_LIMITS.maxEntries);
     expect(normalizeCalendar('nope')).toEqual([]);
     expect(normalizeCalendar(undefined)).toEqual([]);
+  });
+
+  it('extracts legacy recurring events for schedule migration', () => {
+    const raw = [
+      { kind: 'recurring', weekday: 'monday', time: 'morning', title: 'Shift', locationId: 'cafe' },
+      { kind: 'once', date: '2026-12-19', time: 'evening', title: 'Dinner' },
+    ];
+    expect(extractLegacyRecurringEvents(raw)).toEqual([raw[0]]);
+    expect(extractLegacyRecurringEvents('nope')).toEqual([]);
   });
 
   it('migrates legacy numeric-day once events to dates and filters self attendees', () => {
@@ -227,13 +205,6 @@ describe('character calendar model', () => {
           title: 'Dinner',
           attendees: ['maya_chen', 'protagonist'],
         },
-        {
-          id: 'legacy_recurring',
-          kind: 'recurring',
-          weekday: 'monday',
-          time: 'morning',
-          title: 'Shift',
-        },
       ],
       { ownerId: 'protagonist', startDate: '2026-12-17' },
     );
@@ -243,49 +214,15 @@ describe('character calendar model', () => {
       date: '2026-12-19',
       attendees: ['maya_chen'],
     });
-    expect(migrated[1]).toMatchObject({ attendees: [] });
-  });
-
-  it('migrates legacy schedules into recurring calendar events', () => {
-    expect(
-      calendarFromLegacySchedule([
-        { id: 'se_monday_morning', day: 'monday', time: 'morning', title: 'Shift', detail: 'A' },
-        { id: 'se_friday_evening', day: 'friday', time: 'evening', title: 'Gig', detail: '' },
-      ]),
-    ).toEqual([
-      {
-        id: 'se_monday_morning',
-        kind: 'recurring',
-        weekday: 'monday',
-        time: 'morning',
-        title: 'Shift',
-        detail: 'A',
-        attendees: [],
-        locationId: null,
-        newLocation: true,
-      },
-      {
-        id: 'se_friday_evening',
-        kind: 'recurring',
-        weekday: 'friday',
-        time: 'evening',
-        title: 'Gig',
-        detail: '',
-        attendees: [],
-        locationId: null,
-        newLocation: true,
-      },
-    ]);
-    expect(calendarFromLegacySchedule('nope')).toEqual([]);
   });
 
   it('validates titles, limits, slots and once-off dates/summaries', () => {
-    const blank = createCalendarEvent('recurring');
+    const blank = createCalendarEvent('once');
     expect(validateCalendar([blank])).toEqual([{ title: 'Title is required.' }]);
 
     expect(
       validateCalendar([
-        createCalendarEvent('recurring', {
+        createCalendarEvent('once', {
           title: 'X'.repeat(CALENDAR_LIMITS.title + 1),
           detail: 'Y'.repeat(CALENDAR_LIMITS.detail + 1),
         }),
@@ -296,17 +233,6 @@ describe('character calendar model', () => {
         detail: `Detail can be at most ${CALENDAR_LIMITS.detail} characters.`,
       },
     ]);
-
-    const duplicateRecurring = validateCalendar([
-      createCalendarEvent('recurring', { weekday: 'monday', time: 'morning', title: 'One' }),
-      createCalendarEvent('recurring', { weekday: 'monday', time: 'morning', title: 'Two' }),
-    ]);
-    expect(duplicateRecurring[0]).toEqual({
-      slot: 'Another event is already scheduled at this day and time.',
-    });
-    expect(duplicateRecurring[1]).toEqual({
-      slot: 'Another event is already scheduled at this day and time.',
-    });
 
     const duplicateOnce = validateCalendar([
       createCalendarEvent('once', { date: '2026-12-18', time: 'evening', title: 'One' }),
@@ -330,76 +256,36 @@ describe('character calendar model', () => {
         summary: 's'.repeat(CALENDAR_LIMITS.summary + 1),
         attendees: [],
       },
-      {
-        id: 'y',
-        kind: 'recurring',
-        weekday: 'funday' as never,
-        time: 'morning',
-        title: 'Odd',
-        detail: '',
-        attendees: [],
-      },
     ]);
     expect(invalid[0]).toMatchObject({
       date: 'Choose a valid date.',
       time: 'Choose a valid time.',
       summary: `Summary can be at most ${CALENDAR_LIMITS.summary} characters.`,
     });
-    expect(invalid[1]!.weekday).toBe('Choose a valid weekday.');
   });
 
   it('treats a once-off event as done when it has a summary', () => {
-    const once = createCalendarEvent('once', { title: 'Dentist' }) as OnceCalendarEvent;
+    const once = createCalendarEvent('once', { title: 'Dentist' });
     expect(isOnceEventDone(once)).toBe(false);
     expect(isOnceEventDone({ ...once, summary: 'All clear.' })).toBe(true);
-    expect(isOnceEventDone(createCalendarEvent('recurring', { title: 'Shift' }))).toBe(false);
   });
 
-  it('compares calendars by kind, slot, text, attendees and once-off summary', () => {
+  it('compares calendars by slot, text, attendees and once-off summary', () => {
     const base: CharacterCalendarEvent[] = [
-      createCalendarEvent('recurring', {
-        weekday: 'monday',
-        time: 'morning',
-        title: ' Shift ',
-        detail: 'A.',
-        attendees: ['maya_chen'],
-      }),
       createCalendarEvent('once', {
         date: '2026-12-18',
         time: 'evening',
         title: 'Dinner',
         detail: 'B.',
         summary: 'Good.',
+        attendees: ['maya_chen'],
       }),
     ];
     expect(calendarEqual(base, base)).toBe(true);
-    expect(calendarEqual(base, [{ ...base[0]!, title: 'Shift', detail: 'A.' }, base[1]!])).toBe(
-      true,
-    );
-    expect(
-      calendarEqual(base, [
-        {
-          ...(base[0] as Extract<CharacterCalendarEvent, { kind: 'recurring' }>),
-          weekday: 'tuesday',
-        },
-        base[1]!,
-      ]),
-    ).toBe(false);
-    expect(
-      calendarEqual(base, [
-        {
-          ...(base[0] as Extract<CharacterCalendarEvent, { kind: 'recurring' }>),
-          attendees: [],
-        },
-        base[1]!,
-      ]),
-    ).toBe(false);
-    expect(
-      calendarEqual(base, [
-        base[0]!,
-        { ...(base[1] as Extract<CharacterCalendarEvent, { kind: 'once' }>), summary: 'Better.' },
-      ]),
-    ).toBe(false);
+    expect(calendarEqual(base, [{ ...base[0]!, title: ' Dinner ', detail: 'B.' }])).toBe(true);
+    expect(calendarEqual(base, [{ ...base[0]!, date: '2026-12-19' }])).toBe(false);
+    expect(calendarEqual(base, [{ ...base[0]!, attendees: [] }])).toBe(false);
+    expect(calendarEqual(base, [{ ...base[0]!, summary: 'Better.' }])).toBe(false);
     expect(calendarEqual(base, [])).toBe(false);
   });
 
@@ -438,7 +324,6 @@ describe('character calendar model', () => {
       attendees: ['maya_chen', 'protagonist'],
     });
 
-    // Removing Theo from the event removes his copy; changing the title updates both remaining copies.
     const edited = replaceCalendarForOwner(
       synced,
       PROTAGONIST_CALENDAR_OWNER,
@@ -458,7 +343,6 @@ describe('character calendar model', () => {
       attendees: ['protagonist'],
     });
 
-    // Editing from an attendee's calendar updates the other participants too.
     const fromMaya = replaceCalendarForOwner(
       edited,
       'maya_chen',

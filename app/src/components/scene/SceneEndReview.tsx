@@ -3,10 +3,6 @@ import { createPortal } from 'react-dom';
 import { useModalFocusTrap } from '@/components/ui/useModalFocusTrap';
 import {
   PROTAGONIST_CALENDAR_OWNER,
-  WEEKDAY_IDS,
-  WEEKDAY_LABELS,
-  type CalendarEventKind,
-  type WeekdayId,
 } from '@/characters/calendar';
 import { CAST_SUMMARY_MAX } from '@/characters/castSummary';
 import { MINOR_CHARACTER_NAME_MAX, MINOR_CHARACTER_SUMMARY_MAX } from '@/characters/minor';
@@ -240,7 +236,6 @@ export function SceneEndReview({ summary, scene, save, onApply, onBack }: SceneE
         op,
         kind: null,
         date: null,
-        weekday: null,
         time: null,
         title: '',
         detail: '',
@@ -256,7 +251,6 @@ export function SceneEndReview({ summary, scene, save, onApply, onBack }: SceneE
         op,
         kind: 'once',
         date: save.snapshot.startDate,
-        weekday: null,
         time: 'afternoon',
         title: '',
         detail: '',
@@ -268,28 +262,6 @@ export function SceneEndReview({ summary, scene, save, onApply, onBack }: SceneE
       return;
     }
     patchCalendarChange(index, { op });
-  };
-
-  const setCalendarKind = (
-    index: number,
-    change: SceneEndCalendarChange,
-    kind: CalendarEventKind,
-  ): void => {
-    if (kind === 'once') {
-      patchCalendarChange(index, {
-        kind,
-        date: change.date ?? save.snapshot.startDate,
-        weekday: null,
-        summary: change.summary ?? null,
-      });
-    } else {
-      patchCalendarChange(index, {
-        kind,
-        weekday: change.weekday ?? 'monday',
-        date: null,
-        summary: null,
-      });
-    }
   };
 
   const toggleAttendee = (
@@ -830,52 +802,18 @@ export function SceneEndReview({ summary, scene, save, onApply, onBack }: SceneE
                   <>
                     <div className={styles.row}>
                       <label className={styles.field}>
-                        <span>Kind</span>
-                        <select
-                          className={styles.select}
-                          value={change.kind ?? 'once'}
+                        <span>Date</span>
+                        <input
+                          className={styles.input}
+                          type="date"
+                          value={change.date ?? ''}
                           onChange={(event) =>
-                            setCalendarKind(index, change, event.target.value as CalendarEventKind)
+                            patchCalendarChange(index, {
+                              date: event.target.value || null,
+                            })
                           }
-                        >
-                          <option value="once">Once-off</option>
-                          <option value="recurring">Recurring</option>
-                        </select>
+                        />
                       </label>
-                      {change.kind === 'recurring' ? (
-                        <label className={styles.field}>
-                          <span>Weekday</span>
-                          <select
-                            className={styles.select}
-                            value={change.weekday ?? 'monday'}
-                            onChange={(event) =>
-                              patchCalendarChange(index, {
-                                weekday: event.target.value as WeekdayId,
-                              })
-                            }
-                          >
-                            {WEEKDAY_IDS.map((weekday) => (
-                              <option key={weekday} value={weekday}>
-                                {WEEKDAY_LABELS[weekday]}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      ) : (
-                        <label className={styles.field}>
-                          <span>Date</span>
-                          <input
-                            className={styles.input}
-                            type="date"
-                            value={change.date ?? ''}
-                            onChange={(event) =>
-                              patchCalendarChange(index, {
-                                date: event.target.value || null,
-                              })
-                            }
-                          />
-                        </label>
-                      )}
                       <label className={styles.field}>
                         <span>Time of day</span>
                         <select

@@ -1332,17 +1332,6 @@ describe('buildNewGameSnapshot', () => {
       characterCalendars: {
         maya_chen: [
           {
-            id: 'ce_recurring_thursday_evening',
-            kind: 'recurring',
-            attendees: [],
-            weekday: 'thursday',
-            time: 'evening',
-            title: 'Pottery class',
-            detail: 'Wheel-throwing with the regulars.',
-            locationId: 'corner_cafe',
-            newLocation: false,
-          },
-          {
             id: 'ce_once_d2_evening',
             kind: 'once',
             attendees: [],
@@ -1355,19 +1344,7 @@ describe('buildNewGameSnapshot', () => {
             newLocation: true,
           },
         ],
-        theo_park: [
-          {
-            id: 'ce_recurring_saturday_afternoon',
-            kind: 'recurring',
-            attendees: [],
-            weekday: 'saturday',
-            time: 'afternoon',
-            title: 'Chess in the park',
-            detail: '',
-            locationId: null,
-            newLocation: true,
-          },
-        ],
+        theo_park: [],
       },
       protagonistCalendar: [
         {
@@ -1379,17 +1356,6 @@ describe('buildNewGameSnapshot', () => {
           title: 'Landlord check-in',
           detail: 'Hand over the deposit.',
           summary: 'The landlord was kind in Lantern City.',
-          locationId: null,
-          newLocation: true,
-        },
-        {
-          id: 'ce_recurring_thursday_morning',
-          kind: 'recurring',
-          attendees: [],
-          weekday: 'thursday',
-          time: 'morning',
-          title: 'Morning journal',
-          detail: '',
           locationId: null,
           newLocation: true,
         },
@@ -1406,7 +1372,7 @@ describe('buildNewGameSnapshot', () => {
       gaveContactInfo: false,
     });
     expect(snapshot.cast.theo_park!.summary).toBe('Fixes bikes and talks chess in {{city}}.');
-    expect(snapshot.cast.maya_chen).not.toHaveProperty('schedule');
+    expect(snapshot.cast.maya_chen).toHaveProperty('schedule');
     expect(snapshot.cast.theo_park!.name).toBe('Theo Park');
     // Homes are referenced by location id; the details live once in city.places.
     expect(snapshot.cast.maya_chen!.homeLocationId).toBe('home_maya_chen');
@@ -1438,17 +1404,6 @@ describe('buildNewGameSnapshot', () => {
     // city-tagged and once-off summaries are preserved on the once-off event.
     expect(snapshot.cast.maya_chen!.calendar).toEqual([
       {
-        id: 'ce_recurring_thursday_evening',
-        kind: 'recurring',
-        attendees: [],
-        weekday: 'thursday',
-        time: 'evening',
-        title: 'Pottery class',
-        detail: 'Wheel-throwing with the regulars.',
-        locationId: 'corner_cafe',
-        newLocation: false,
-      },
-      {
         id: 'ce_once_d2_evening',
         kind: 'once',
         attendees: [],
@@ -1461,19 +1416,7 @@ describe('buildNewGameSnapshot', () => {
         newLocation: true,
       },
     ]);
-    expect(snapshot.cast.theo_park!.calendar).toEqual([
-      {
-        id: 'ce_recurring_saturday_afternoon',
-        kind: 'recurring',
-        attendees: [],
-        weekday: 'saturday',
-        time: 'afternoon',
-        title: 'Chess in the park',
-        detail: '',
-        locationId: null,
-        newLocation: true,
-      },
-    ]);
+    expect(snapshot.cast.theo_park!.calendar).toEqual([]);
 
     // The protagonist has their own separate calendar (the only one the Calendar app shows).
     expect(snapshot.protagonist.calendar).toEqual([
@@ -1489,21 +1432,10 @@ describe('buildNewGameSnapshot', () => {
         locationId: null,
         newLocation: true,
       },
-      {
-        id: 'ce_recurring_thursday_morning',
-        kind: 'recurring',
-        attendees: [],
-        weekday: 'thursday',
-        time: 'morning',
-        title: 'Morning journal',
-        detail: '',
-        locationId: null,
-        newLocation: true,
-      },
     ]);
     // Run-only copies: editing the snapshot does not mutate the wizard draft.
     snapshot.cast.maya_chen!.calendar[0]!.title = 'Changed';
-    expect(draft.characterCalendars.maya_chen![0]!.title).toBe('Pottery class');
+    expect(draft.characterCalendars.maya_chen![0]!.title).toBe('Gallery opening in Lantern City');
 
     // Date helpers still reflect the real start date.
     expect(formatRunDayDate('2026-12-17', 1)).toBe('Thursday 17 Dec');

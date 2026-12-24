@@ -19,6 +19,11 @@ import type { MinorCharacter } from '@/characters/minor';
 import type { BackdropPreset, PlaceIconId } from '@/city/city';
 import { resolveCityTag } from '@/city/cityTag';
 import { PROTAGONIST_CALENDAR_OWNER } from '@/characters/calendar';
+import {
+  dateForRunDay,
+  resolveCharacterLocation,
+  type LocationSource,
+} from '@/characters/schedule';
 import type { GeneratedPlaceFields } from '@/city/placeGeneration';
 import { TIME_OF_DAY_LABELS, type TimeOfDayId } from '@/city/timeOfDay';
 import {
@@ -120,7 +125,14 @@ export interface SceneStartCastContext {
   /** Relationships toward other cast members, keyed `cast:<id>`. */
   relationships: Record<string, SceneStartOtherRelationship>;
   home: CharacterHome | null;
-  /** Current-slot calendar entries happening right now. */
+  /** Deterministically resolved location for the current `(date, slot)`. */
+  currentLocation?: {
+    locationId: string | null;
+    locationName: string;
+    source: LocationSource;
+    activity?: string;
+  };
+  /** Current-day once-off calendar entries. */
   calendar: SceneStartCalendarEntry[];
   /** Concrete memories this character keeps from ended scenes. */
   memories: string[];
@@ -297,6 +309,8 @@ function buildCastContext(
     recentBatch.length > 0
       ? formatThreadTranscript(recentBatch, name)
       : getStoredRecentMessages(save, rawId);
+  const date = dateForRunDay(save.snapshot.startDate, save.clock.day);
+  const resolvedLocation = resolveCharacterLocation(save, rawId, date, save.clock.slot);
   return {
     id: `cast:${rawId}`,
     name,
@@ -339,6 +353,12 @@ function buildCastContext(
           description: cityText(homePlace.description, cityName),
         }
       : null,
+    currentLocation: {
+      locationId: resolvedLocation.locationId ? `place:${resolvedLocation.locationId}` : null,
+      locationName: resolvedLocation.placeName ?? 'Out in the city',
+      source: resolvedLocation.source,
+      ...(resolvedLocation.activity ? { activity: resolvedLocation.activity } : null),
+    },
     calendar,
     memories: (member.memories ?? []).map((memory) => cityText(memory, cityName)).filter(Boolean),
     messageHistory: cityText(getMessageHistory(save, rawId), cityName),
