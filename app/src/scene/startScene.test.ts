@@ -439,7 +439,7 @@ describe('buildSceneStartPrompt', () => {
     expect(prompt.cityStyleMarkup).not.toContain('Opening instructions');
     expect(prompt.cityStyleMarkup).toContain(`**Tone:** ${tonePrompt(DEFAULT_TONE)}`);
     expect(prompt.cityStyleMarkup).toContain(`**Pace:** ${pacePrompt(DEFAULT_PACE)}`);
-    expect(prompt.sceneTimeMarkup).toBe('## Scene Time\n\nThursday 17 December 2026 · morning');
+    expect(prompt.sceneTimeMarkup).toBe('## Scene Time\n\nThursday 17 December 2026 · morning (Winter)');
     expect(prompt.playerActionMarkup).toBe('## Player Action\n\nMeet Maya for coffee.');
     expect(prompt.userPrompt).toBe(
       [

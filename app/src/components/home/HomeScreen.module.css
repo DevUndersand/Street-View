@@ -1945,6 +1945,30 @@
   color: var(--ink-dim);
 }
 
+.calBadge[data-variant='major'] {
+  color: #f5b951;
+  border-color: rgba(245, 185, 81, 0.45);
+  background: rgba(245, 185, 81, 0.14);
+}
+
+.calBadge[data-variant='medium'] {
+  color: #3dd5b0;
+  border-color: rgba(61, 213, 176, 0.45);
+  background: rgba(61, 213, 176, 0.14);
+}
+
+.calBadge[data-variant='minor'] {
+  color: #6ea8fe;
+  border-color: rgba(110, 168, 254, 0.4);
+  background: rgba(110, 168, 254, 0.12);
+}
+
+.calBadge[data-variant='birthday'] {
+  color: #f27c92;
+  border-color: rgba(242, 124, 146, 0.45);
+  background: rgba(242, 124, 146, 0.14);
+}
+
 /* ------------------------------------------------------------ inspector */
 
 .inspectorScreen {
