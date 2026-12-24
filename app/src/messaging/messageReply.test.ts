@@ -139,7 +139,7 @@ describe('message thread helpers', () => {
       from: 'contact',
       text: 'Are you free?',
       day: 1,
-      slot: 'midday',
+      slot: 'afternoon',
       read: false,
     });
     expect(hasUnreadMessages(unread)).toBe(true);
@@ -197,7 +197,7 @@ describe('message reply prompt and parser', () => {
       from: 'player',
       text: 'I can stop by the café in {{city}} after six.',
       day: 1,
-      slot: 'midday',
+      slot: 'afternoon',
       replyState: 'pending',
     });
     const queued = appendPhoneMessage(second, 'maya_chen', {

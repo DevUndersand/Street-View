@@ -697,4 +697,158 @@ describe('ComfyUiService local setup', () => {
     await delay(220);
     expect(killedCount).toBe(1);
   });
+
+  it('validates the shipped place background workflow JSON and patches inputs cleanly', async () => {
+    const workflowPath = path.resolve(
+      process.cwd(),
+      'config',
+      'comfyui',
+      'StreetViewPlaceBackgrounds.workflow.json',
+    );
+    const wf = JSON.parse(await readFile(workflowPath, 'utf8')) as {
+      nodes: { id: number; type: string; inputs: { name: string; link: number | null }[]; outputs: { links: number[] }[] }[];
+      links: [number, number, number, number, number, string][];
+    };
+    const nodeIds = new Set(wf.nodes.map((node) => node.id));
+    for (const id of [1, 2, 3, 11, 12, 30, 66, 76, 86]) {
+      expect(nodeIds.has(id)).toBe(true);
+    }
+    const linkIds = new Set(wf.links.map((link) => link[0]));
+    for (const [linkId, fromId, fromSlot, toId] of wf.links) {
+      expect(nodeIds.has(fromId)).toBe(true);
+      expect(nodeIds.has(toId)).toBe(true);
+      const fromNode = wf.nodes.find((node) => node.id === fromId)!;
+      expect(fromNode.outputs[fromSlot]?.links).toContain(linkId);
+    }
+    for (const node of wf.nodes) {
+      for (const inp of node.inputs) {
+        if (inp.link !== null) expect(linkIds.has(inp.link)).toBe(true);
+      }
+    }
+
+    const placeOutputNodes: Record<string, string> = {
+      morning: '76',
+      afternoon: '66',
+      evening: '86',
+    };
+    const miniPlaceWorkflow = {
+      nodes: [
+        { id: 1, type: 'PrimitiveString', widgets_values_named: { value: '' } },
+        { id: 2, type: 'PrimitiveStringMultiline', widgets_values_named: { value: '' } },
+        { id: 3, type: 'SeedNode', widgets_values_named: { seed: 0 } },
+        {
+          id: 11,
+          type: 'LoraLoader',
+          widgets_values_named: {
+            lora_name: 'haiz_ai_illu.safetensors',
+            strength_model: 0.35,
+            strength_clip: 0.35,
+          },
+        },
+        ...Object.values(placeOutputNodes).map((id) => ({
+          id: Number(id),
+          type: 'SaveImage',
+          widgets_values_named: { filename_prefix: 'StreetView/Places' },
+        })),
+      ],
+      links: [],
+    };
+    const miniPlaceObjectInfo = {
+      ...miniObjectInfo,
+      LoraLoader: {
+        input: {
+          required: {
+            lora_name: ['COMBO', {}],
+            strength_model: ['FLOAT', {}],
+            strength_clip: ['FLOAT', {}],
+          },
+        },
+      },
+    };
+    const placeWorkflowFile = path.join(tempDir, 'place.workflow.json');
+    await writeFile(placeWorkflowFile, JSON.stringify(miniPlaceWorkflow));
+
+    let capturedPrompt: Record<string, { inputs: Record<string, unknown> }> | null = null;
+    const placeServer = createServer((req, res) => {
+      const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+      if (url.pathname === '/system_stats') {
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ system: { comfyui_version: '0.3.0' } }));
+        return;
+      }
+      if (url.pathname === '/object_info') {
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify(miniPlaceObjectInfo));
+        return;
+      }
+      if (url.pathname === '/prompt' && req.method === 'POST') {
+        const chunks: Buffer[] = [];
+        req.on('data', (chunk: Buffer) => chunks.push(chunk));
+        req.on('end', () => {
+          const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
+            prompt: Record<string, { inputs: Record<string, unknown> }>;
+          };
+          capturedPrompt = parsed.prompt;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ prompt_id: 'place_job_1', node_errors: {} }));
+        });
+        return;
+      }
+      if (url.pathname === '/history/place_job_1') {
+        res.setHeader('Content-Type', 'application/json');
+        const outputs: Record<string, { images: { filename: string; subfolder: string; type: string }[] }> = {};
+        for (const [slot, nodeId] of Object.entries(placeOutputNodes)) {
+          outputs[nodeId] = {
+            images: [{ filename: `${slot}.png`, subfolder: 'StreetView/Places/corner_cafe', type: 'output' }],
+          };
+        }
+        res.end(JSON.stringify({ place_job_1: { status: { completed: true }, outputs } }));
+        return;
+      }
+      if (url.pathname === '/view') {
+        res.setHeader('Content-Type', 'image/png');
+        res.end(Buffer.from(`bg:${url.searchParams.get('filename')}`));
+        return;
+      }
+      res.statusCode = 404;
+      res.end();
+    });
+    await new Promise<void>((resolve) => placeServer.listen(0, '127.0.0.1', resolve));
+    const addr = placeServer.address() as { port: number };
+    const placeBaseUrl = `http://127.0.0.1:${addr.port}`;
+    try {
+      const service = new ComfyUiService({
+        rootDir: tempDir,
+        placeWorkflowPath: placeWorkflowFile,
+        generationPollMs: 5,
+        fetchImpl: nodeFetch,
+        config: { baseUrl: placeBaseUrl, models: [], customNodes: [] },
+      });
+      const started = await service.startPlaceBackgroundGeneration({
+        placeId: 'corner_cafe',
+        environmentTags: 'cozy corner cafe, wooden tables',
+        loraStrength: 0.4,
+        seed: 777,
+      });
+      expect(capturedPrompt).not.toBeNull();
+      expect(capturedPrompt!['1']!.inputs.value).toBe('corner_cafe');
+      expect(capturedPrompt!['2']!.inputs.value).toBe('cozy corner cafe, wooden tables');
+      expect(capturedPrompt!['3']!.inputs.seed).toBe(777);
+      expect(capturedPrompt!['11']!.inputs.strength_model).toBe(0.4);
+      expect(capturedPrompt!['11']!.inputs.strength_clip).toBe(0.4);
+
+      for (let attempt = 0; attempt < 50; attempt += 1) {
+        if (service.getGenerationJob(started.id)?.phase === 'done') break;
+        await delay(10);
+      }
+      const done = service.getGenerationJob(started.id);
+      expect(done?.phase).toBe('done');
+      expect(done?.outputs.sort()).toEqual(['afternoon', 'evening', 'morning']);
+      expect(service.readGenerationOutput(started.id, 'evening').bytes.toString()).toBe(
+        'bg:evening.png',
+      );
+    } finally {
+      await new Promise<void>((resolve) => placeServer.close(() => resolve()));
+    }
+  });
 });

@@ -21,11 +21,11 @@ describe('place image helpers', () => {
 
   it('names background files just <time>.<ext> using the uploaded extension', () => {
     expect(placeImageFileName('morning', 'Café Window (1).PNG', 'image/png')).toBe('morning.png');
-    expect(placeImageFileName('night', '  ', 'image/jpeg')).toBe('night.jpg');
+    expect(placeImageFileName('evening', '  ', 'image/jpeg')).toBe('evening.jpg');
     expect(placeImageFileName('afternoon', 'terrace.webp', 'image/webp')).toBe('afternoon.webp');
     expect(placeImageFileName('evening', 'lights.jpeg', '')).toBe('evening.jpg');
-    expect(placeImageFileName('midday', 'photo.bin', 'application/octet-stream')).toBe(
-      'midday.png',
+    expect(placeImageFileName('afternoon', 'photo.bin', 'application/octet-stream')).toBe(
+      'afternoon.png',
     );
   });
 
@@ -52,10 +52,10 @@ describe('place image helpers', () => {
     expect(pending.id).toMatch(/^img_/);
     expect(pending.previewUrl).toMatch(/^blob:/);
 
-    const second = createPendingPlaceImage({ name: '', blob }, 'night');
+    const second = createPendingPlaceImage({ name: '', blob }, 'afternoon');
     expect(second.mime).toBe('image/png');
     expect(second.name).toBe('background.png');
-    expect(second.file).toBe('night.png');
+    expect(second.file).toBe('afternoon.png');
     expect(second.id).not.toBe(pending.id);
     expect(second.previewUrl).toMatch(/^blob:/);
   });

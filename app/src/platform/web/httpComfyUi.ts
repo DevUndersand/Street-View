@@ -1,7 +1,10 @@
 import type { MoodId } from '@/characters/bible';
+import type { TimeOfDayId } from '@/city/timeOfDay';
 import type {
   ComfyFolderTarget,
   ComfyGenerationJobSummary,
+  ComfyPlaceBackgroundGenerationInput,
+  ComfyPlaceBackgroundGenerationResult,
   ComfyPosePreset,
   ComfyPoseSaveInput,
   ComfySpriteGenerationInput,
@@ -205,6 +208,41 @@ export function createHttpComfyUi(fetchImpl: FetchLike = fetch): ComfyUiAdapter 
         sprites[key as MoodId] = await res.blob();
       }
       return { seed: job.seed, sprites } satisfies ComfySpriteGenerationResult;
+    },
+    async generatePlaceBackgrounds(input: ComfyPlaceBackgroundGenerationInput) {
+      const startResponse = await fetchImpl(`${COMFYUI_API_BASE}/generate-place`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+      let job = readJob(await parseJson(startResponse, 'Place background generation'));
+      const maxPolls = 1400;
+      for (let polls = 0; job.phase === 'running'; polls += 1) {
+        if (polls >= maxPolls) throw new Error('ComfyUI place background generation timed out.');
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        const statusResponse = await fetchImpl(
+          `${COMFYUI_API_BASE}/generate/${encodeURIComponent(job.id)}`,
+          { method: 'GET' },
+        );
+        job = readJob(await parseJson(statusResponse, 'Place background generation status'));
+      }
+      if (job.phase === 'error') {
+        throw new Error(job.error || job.message || 'Place background generation failed.');
+      }
+      const backgrounds = {} as Record<TimeOfDayId, Blob>;
+      for (const key of job.outputs) {
+        const res = await fetchImpl(
+          `${COMFYUI_API_BASE}/generate/${encodeURIComponent(job.id)}/output/${encodeURIComponent(key)}`,
+          { method: 'GET' },
+        );
+        if (!res.ok) {
+          throw new Error(
+            `Could not download generated ${key} background (HTTP ${res.status}).`,
+          );
+        }
+        backgrounds[key as TimeOfDayId] = await res.blob();
+      }
+      return { seed: job.seed, backgrounds } satisfies ComfyPlaceBackgroundGenerationResult;
     },
   };
 }

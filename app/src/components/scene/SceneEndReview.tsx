@@ -410,12 +410,12 @@ export function SceneEndReview({ summary, scene, save, onApply, onBack }: SceneE
             </label>
             <div className={styles.row}>
               <label className={styles.field}>
-                <span>Time advance (slots, 1-35)</span>
+                <span>Time advance (slots, 1-21)</span>
                 <input
                   className={styles.input}
                   type="number"
                   min={1}
-                  max={35}
+                  max={21}
                   value={draft.timeAdvance}
                   onChange={(event) =>
                     update({ timeAdvance: parseNumberInput(event.target.value) })

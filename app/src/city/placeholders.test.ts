@@ -17,8 +17,12 @@ describe('placeholder backdrop paths', () => {
     expect(placeholderImagePath('park', 'afternoon', 'park.png', 'image/png')).toBe(
       'park/afternoon.png',
     );
-    expect(placeholderImagePath('bar', 'night', 'night.webp', 'image/webp')).toBe('bar/night.webp');
-    expect(placeholderImagePath('library', 'midday', 'no-mime', '')).toBe('library/midday.png');
+    expect(placeholderImagePath('bar', 'evening', 'evening.webp', 'image/webp')).toBe(
+      'bar/evening.webp',
+    );
+    expect(placeholderImagePath('library', 'afternoon', 'no-mime', '')).toBe(
+      'library/afternoon.png',
+    );
     expect(placeholderImagePath('market', 'evening', 'photo.svg', 'image/svg+xml')).toBe(
       'market/evening.svg',
     );

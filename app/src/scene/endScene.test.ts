@@ -550,13 +550,13 @@ describe('parseSceneEndResponse', () => {
       'recap must be a non-empty string.',
     );
     expect(() => parseSceneEndResponse(rawSummary({ timeAdvance: 0 }), options)).toThrow(
-      'timeAdvance must be a whole number from 1 to 35.',
+      'timeAdvance must be a whole number from 1 to 21.',
     );
-    expect(() => parseSceneEndResponse(rawSummary({ timeAdvance: 36 }), options)).toThrow(
-      'timeAdvance must be a whole number from 1 to 35.',
+    expect(() => parseSceneEndResponse(rawSummary({ timeAdvance: 22 }), options)).toThrow(
+      'timeAdvance must be a whole number from 1 to 21.',
     );
     expect(() => parseSceneEndResponse(rawSummary({ timeAdvance: 1.5 }), options)).toThrow(
-      'timeAdvance must be a whole number from 1 to 35.',
+      'timeAdvance must be a whole number from 1 to 21.',
     );
     expect(() => parseSceneEndResponse(rawSummary({ statGrowth: { smarts: 4 } }), options)).toThrow(
       'statGrowth.smarts must be a whole number from 0 to 3.',

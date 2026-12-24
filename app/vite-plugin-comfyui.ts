@@ -22,6 +22,7 @@ import type {
   ComfyGenerationJobSummary,
   ComfyModelConfig,
   ComfyModelStatus,
+  ComfyPlaceBackgroundGenerationInput,
   ComfyPosePreset,
   ComfyPoseSaveInput,
   ComfySpriteGenerationInput,
@@ -72,6 +73,19 @@ const WORKFLOW_OUTPUTS = {
 } as const;
 const BASE_FRAME_NODE = '70';
 type SpriteMood = keyof typeof WORKFLOW_OUTPUTS;
+const PLACE_WORKFLOW_INPUTS = {
+  placeId: '1',
+  environmentTags: '2',
+  seed: '3',
+  lora: '11',
+} as const;
+const PLACE_WORKFLOW_OUTPUTS = {
+  morning: '76',
+  afternoon: '66',
+  evening: '86',
+} as const;
+const DEFAULT_PLACE_LORA_STRENGTH = 0.2;
+type PlaceSlot = keyof typeof PLACE_WORKFLOW_OUTPUTS;
 
 export interface ComfyUiPortableConfig {
   url: string;
@@ -110,6 +124,7 @@ export interface ComfyUiServiceOptions {
   revealFolder?: (dir: string) => void;
   posesDir?: string;
   workflowPath?: string;
+  placeWorkflowPath?: string;
   generationPollMs?: number;
   probeTimeoutMs?: number;
   /** How long an auto-started ComfyUI stays running after the last job (default 5 min). */
@@ -697,6 +712,7 @@ export class ComfyUiService {
   ) => Promise<void>;
   private readonly revealFolder: (dir: string) => void;
   private readonly workflowPath: string;
+  private readonly placeWorkflowPath: string;
   private readonly generationPollMs: number;
   private readonly probeTimeoutMs: number;
   private readonly idleTimeoutMs: number;
@@ -758,6 +774,14 @@ export class ComfyUiService {
         'config',
         'comfyui',
         'StreetViewCharacterSprites.workflow.json',
+      );
+    this.placeWorkflowPath =
+      options.placeWorkflowPath ??
+      path.resolve(
+        options.rootDir,
+        'config',
+        'comfyui',
+        'StreetViewPlaceBackgrounds.workflow.json',
       );
     this.generationPollMs = options.generationPollMs ?? 1000;
     this.probeTimeoutMs = options.probeTimeoutMs ?? 1500;
@@ -1362,10 +1386,11 @@ export class ComfyUiService {
 
   private async convertWorkflowToApi(
     objectInfo: Record<string, unknown>,
+    workflowPath: string = this.workflowPath,
   ): Promise<Record<string, { class_type: string; inputs: Record<string, unknown> }>> {
     let workflow: unknown;
     try {
-      workflow = JSON.parse(await readFile(this.workflowPath, 'utf8')) as unknown;
+      workflow = JSON.parse(await readFile(workflowPath, 'utf8')) as unknown;
     } catch (error) {
       throw new Error(`Could not read the ComfyUI workflow: ${errorMessage(error)}`);
     }
@@ -1553,6 +1578,171 @@ export class ComfyUiService {
     this.resetIdleTimer();
     void this.runGenerationJob(job, baseUrl, promptBody.prompt_id, characterId, outfitId);
     return this.generationJobSummary(job);
+  }
+
+  async startPlaceBackgroundGeneration(
+    input: ComfyPlaceBackgroundGenerationInput,
+  ): Promise<ComfyGenerationJobSummary> {
+    const baseUrl = normalizeBaseUrl(input.baseUrl, this.config.baseUrl);
+    const placeId = safeOutputPart(input.placeId ?? '', 'place');
+    const environmentTags =
+      typeof input.environmentTags === 'string' ? input.environmentTags.trim() : '';
+    if (!environmentTags) {
+      throw new ComfyUiHttpError(400, 'Environment tags are required.');
+    }
+    const rawStrength =
+      typeof input.loraStrength === 'number' && Number.isFinite(input.loraStrength)
+        ? input.loraStrength
+        : DEFAULT_PLACE_LORA_STRENGTH;
+    const loraStrength = Math.max(0, Math.min(1, rawStrength));
+    const seed =
+      typeof input.seed === 'number' && Number.isInteger(input.seed) && input.seed >= 0
+        ? Math.trunc(input.seed)
+        : randomInt(1, 2_147_483_647);
+
+    await this.ensureConnected(baseUrl);
+
+    let infoRes: Response;
+    try {
+      infoRes = await fetchWithTimeout(this.fetchImpl, `${baseUrl}/object_info`, 30000);
+    } catch (error) {
+      throw new Error(`Could not connect to ComfyUI at ${baseUrl}: ${errorMessage(error)}`);
+    }
+    if (!infoRes.ok) {
+      throw new Error(`Could not read ComfyUI node info (HTTP ${infoRes.status}).`);
+    }
+    let objectInfo: unknown;
+    try {
+      objectInfo = await infoRes.json();
+    } catch {
+      throw new Error('ComfyUI returned unreadable node info.');
+    }
+    if (!isRecord(objectInfo)) throw new Error('ComfyUI returned unreadable node info.');
+    const apiPrompt = await this.convertWorkflowToApi(objectInfo, this.placeWorkflowPath);
+
+    const setInput = (nodeId: string, key: string, value: unknown): void => {
+      const node = apiPrompt[nodeId];
+      if (!node) throw new Error(`The ComfyUI place workflow is missing node ${nodeId}.`);
+      node.inputs[key] = value;
+    };
+    setInput(PLACE_WORKFLOW_INPUTS.placeId, 'value', placeId);
+    setInput(PLACE_WORKFLOW_INPUTS.environmentTags, 'value', environmentTags);
+    setInput(PLACE_WORKFLOW_INPUTS.seed, 'seed', seed);
+    setInput(PLACE_WORKFLOW_INPUTS.lora, 'strength_model', loraStrength);
+    setInput(PLACE_WORKFLOW_INPUTS.lora, 'strength_clip', loraStrength);
+
+    const promptRes = await this.fetchImpl(`${baseUrl}/prompt`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: apiPrompt, client_id: 'street-view' }),
+    });
+    let promptBody: unknown = null;
+    try {
+      promptBody = (await promptRes.json()) as unknown;
+    } catch {
+      promptBody = null;
+    }
+    if (!promptRes.ok) {
+      const detail =
+        isRecord(promptBody) && typeof promptBody.error === 'string'
+          ? promptBody.error
+          : `ComfyUI rejected the place prompt (HTTP ${promptRes.status}).`;
+      throw new Error(detail);
+    }
+    if (
+      !isRecord(promptBody) ||
+      typeof promptBody.prompt_id !== 'string' ||
+      !promptBody.prompt_id
+    ) {
+      throw new Error('ComfyUI did not return a prompt id.');
+    }
+    if (isRecord(promptBody.node_errors) && Object.keys(promptBody.node_errors).length > 0) {
+      throw new Error(
+        'ComfyUI reported node validation errors for the place background workflow.',
+      );
+    }
+    this.generationCounter += 1;
+    const job: GenerationJobState = {
+      id: `gen_${this.generationCounter}_${Date.now().toString(36)}`,
+      phase: 'running',
+      message: 'ComfyUI is generating place backgrounds…',
+      error: null,
+      outputs: {},
+      seed,
+      createdAt: Date.now(),
+    };
+    this.generationJobs.set(job.id, job);
+    if (this.generationJobs.size > 20) {
+      const oldest = this.generationJobs.keys().next().value;
+      if (oldest && oldest !== job.id) this.generationJobs.delete(oldest);
+    }
+    this.resetIdleTimer();
+    void this.runPlaceGenerationJob(job, baseUrl, promptBody.prompt_id);
+    return this.generationJobSummary(job);
+  }
+
+  private async runPlaceGenerationJob(
+    job: GenerationJobState,
+    baseUrl: string,
+    promptId: string,
+  ): Promise<void> {
+    try {
+      const started = Date.now();
+      const timeoutMs = 20 * 60 * 1000;
+      while (Date.now() - started < timeoutMs) {
+        await delay(this.generationPollMs);
+        const res = await fetchWithTimeout(
+          this.fetchImpl,
+          `${baseUrl}/history/${encodeURIComponent(promptId)}`,
+          30000,
+        );
+        if (!res.ok) {
+          throw new Error(`ComfyUI history request failed (HTTP ${res.status}).`);
+        }
+        const data = (await res.json()) as unknown;
+        if (!isRecord(data)) continue;
+        const entry = data[promptId];
+        if (!isRecord(entry)) continue;
+        const status = isRecord(entry.status) ? entry.status : {};
+        if (status.status_str === 'error') {
+          throw new Error(
+            'ComfyUI reported an execution error while generating place backgrounds.',
+          );
+        }
+        const outputs = isRecord(entry.outputs) ? entry.outputs : {};
+        const slotKeys = Object.keys(PLACE_WORKFLOW_OUTPUTS) as PlaceSlot[];
+        const complete = slotKeys.every((key) => {
+          const nodeOutput = outputs[PLACE_WORKFLOW_OUTPUTS[key]];
+          return (
+            isRecord(nodeOutput) && Array.isArray(nodeOutput.images) && nodeOutput.images.length > 0
+          );
+        });
+        if (complete) {
+          for (const key of slotKeys) {
+            job.outputs[key] = await this.fetchGenerationImage(
+              baseUrl,
+              outputs[PLACE_WORKFLOW_OUTPUTS[key]],
+            );
+          }
+          job.phase = 'done';
+          job.message = 'Place backgrounds generated.';
+          job.error = null;
+          return;
+        }
+        if (status.completed === true) {
+          throw new Error(
+            'ComfyUI finished without returning all three place background outputs.',
+          );
+        }
+      }
+      throw new Error('ComfyUI place background generation timed out.');
+    } catch (error) {
+      job.phase = 'error';
+      job.message = 'Place background generation failed.';
+      job.error = errorMessage(error);
+    } finally {
+      this.resetIdleTimer();
+    }
   }
 
   private generationJobSummary(job: GenerationJobState): ComfyGenerationJobSummary {
@@ -1940,6 +2130,37 @@ export async function handleComfyUiRequest(
         }
       }
       sendJson(res, 200, await service.startCustomNodeInstall(ids));
+      return;
+    }
+    if (parts.length === 1 && parts[0] === 'generate-place') {
+      if (method !== 'POST') {
+        sendJson(res, 405, { error: 'Method not allowed' });
+        return;
+      }
+      const body = await readBody(req);
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(body.toString('utf8')) as unknown;
+      } catch {
+        throw new ComfyUiHttpError(400, 'Invalid JSON body.');
+      }
+      if (!isRecord(parsed)) throw new ComfyUiHttpError(400, 'A generation payload is required.');
+      const textField = (key: string): string =>
+        typeof parsed[key] === 'string' ? (parsed[key] as string) : '';
+      const job = await service.startPlaceBackgroundGeneration({
+        ...(typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim()
+          ? { baseUrl: parsed.baseUrl.trim() }
+          : {}),
+        placeId: textField('placeId'),
+        environmentTags: textField('environmentTags'),
+        ...(typeof parsed.loraStrength === 'number' && Number.isFinite(parsed.loraStrength)
+          ? { loraStrength: parsed.loraStrength }
+          : {}),
+        ...(typeof parsed.seed === 'number' && Number.isFinite(parsed.seed)
+          ? { seed: parsed.seed }
+          : {}),
+      });
+      sendJson(res, 200, { job });
       return;
     }
     if (parts[0] === 'generate') {

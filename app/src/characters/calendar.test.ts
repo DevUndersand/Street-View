@@ -75,14 +75,14 @@ describe('character calendar model', () => {
       nextFreeRecurringSlot([
         createCalendarEvent('recurring', { weekday: 'monday', time: 'morning' }),
       ]),
-    ).toEqual({ weekday: 'monday', time: 'midday' });
+    ).toEqual({ weekday: 'monday', time: 'afternoon' });
     expect(
       nextFreeOnceSlot(
         [createCalendarEvent('once', { date: '2026-12-17', time: 'morning' })],
         undefined,
         '2026-12-17',
       ),
-    ).toEqual({ date: '2026-12-17', time: 'midday' });
+    ).toEqual({ date: '2026-12-17', time: 'afternoon' });
   });
 
   it('creates blank recurring and once-off events with kind-specific fields', () => {
@@ -194,7 +194,7 @@ describe('character calendar model', () => {
       {
         kind: 'once',
         date: '2026-12-17',
-        time: 'night',
+        time: 'evening',
         title: `${'T'.repeat(CALENDAR_LIMITS.title + 20)} in Harbor City`,
         detail: `${'D'.repeat(CALENDAR_LIMITS.detail + 20)} in Harbor City`,
         summary: `${'S'.repeat(CALENDAR_LIMITS.summary + 20)} in Harbor City`,
@@ -250,7 +250,7 @@ describe('character calendar model', () => {
     expect(
       calendarFromLegacySchedule([
         { id: 'se_monday_morning', day: 'monday', time: 'morning', title: 'Shift', detail: 'A' },
-        { id: 'se_friday_night', day: 'friday', time: 'night', title: 'Gig', detail: '' },
+        { id: 'se_friday_evening', day: 'friday', time: 'evening', title: 'Gig', detail: '' },
       ]),
     ).toEqual([
       {
@@ -265,10 +265,10 @@ describe('character calendar model', () => {
         newLocation: true,
       },
       {
-        id: 'se_friday_night',
+        id: 'se_friday_evening',
         kind: 'recurring',
         weekday: 'friday',
-        time: 'night',
+        time: 'evening',
         title: 'Gig',
         detail: '',
         attendees: [],

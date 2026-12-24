@@ -33,7 +33,7 @@ import {
 } from '@/characters/home';
 import type { MessageThreads } from '@/messaging/messages';
 import { resolveCityTag } from '@/city/cityTag';
-import type { TimeOfDayId } from '@/city/timeOfDay';
+import { isTimeOfDayId, type TimeOfDayId } from '@/city/timeOfDay';
 import type { SaveCardData } from '@/store/gameStore';
 import {
   characterHomeSnapshotPlace,
@@ -421,6 +421,13 @@ function withoutProtagonistBackground(snapshot: NewGameSnapshot): NewGameSnapsho
  * duplicated `cast[].home` objects), and opening narration as message beats
  * only (migrating legacy `openingNarration` blobs).
  */
+function normalizeSaveSlot(slot: unknown): TimeOfDayId {
+  if (isTimeOfDayId(slot)) return slot;
+  if (slot === 'midday') return 'afternoon';
+  if (slot === 'night') return 'evening';
+  return 'morning';
+}
+
 function withNormalizedSave(save: GameSave): GameSave {
   const snapshot = save.snapshot;
   const rawSnapshot = snapshot as unknown as Record<string, unknown>;
@@ -491,7 +498,20 @@ function withNormalizedSave(save: GameSave): GameSave {
         (fact): fact is string => typeof fact === 'string' && fact.trim() !== '',
       )
     : [];
-  const next: GameSave = { ...save, snapshot: nextSnapshot, storyFacts };
+  const next: GameSave = {
+    ...save,
+    snapshot: nextSnapshot,
+    clock: { ...save.clock, slot: normalizeSaveSlot(save.clock.slot) },
+    ...(save.homeSuggestionsClock
+      ? {
+          homeSuggestionsClock: {
+            ...save.homeSuggestionsClock,
+            slot: normalizeSaveSlot(save.homeSuggestionsClock.slot),
+          },
+        }
+      : {}),
+    storyFacts,
+  };
   const activeScene = normalizePersistedActiveSceneState(save.activeScene);
   if (activeScene) next.activeScene = activeScene;
   else delete next.activeScene;

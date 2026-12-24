@@ -81,7 +81,7 @@ function makeSave(): GameSave {
   const café = snapshot.city.places.find((place) => place.id === 'corner_cafe')!;
   café.minorCharacters = [{ id: 'mc_eli', name: 'Eli', summary: 'Always reads by the window.' }];
   const save = buildGameSave(snapshot, { id: 'save_apply_end', now: 5000 });
-  save.clock = { day: 1, slot: 'night' };
+  save.clock = { day: 1, slot: 'evening' };
   save.storyFacts = ['The café closes early on Sundays.'];
   return save;
 }
@@ -207,7 +207,7 @@ const SUMMARY: SceneEndResponse = {
       attendees: [],
       date: '2026-12-20',
       weekday: null,
-      time: 'midday',
+      time: 'afternoon',
       title: 'Meet the landlord',
       detail: 'Bring the signed lease.',
       summary: 'Rescheduled after the café visit.',
@@ -246,16 +246,16 @@ const SUMMARY: SceneEndResponse = {
 
 describe('applySceneEnd', () => {
   it('advances the clock by whole slots and wraps days', () => {
-    expect(advanceSaveClock({ day: 1, slot: 'night' }, 2)).toEqual({
+    expect(advanceSaveClock({ day: 1, slot: 'evening' }, 2)).toEqual({
       day: 2,
-      slot: 'midday',
+      slot: 'afternoon',
     });
     // Zero (or negative) still advances by the minimum of one slot.
     expect(advanceSaveClock({ day: 1, slot: 'morning' }, 0)).toEqual({
       day: 1,
-      slot: 'midday',
+      slot: 'afternoon',
     });
-    expect(advanceSaveClock({ day: 2, slot: 'evening' }, 5)).toEqual({
+    expect(advanceSaveClock({ day: 2, slot: 'evening' }, 3)).toEqual({
       day: 3,
       slot: 'evening',
     });
@@ -269,7 +269,7 @@ describe('applySceneEnd', () => {
     const next = applySceneEnd(save, scene, SUMMARY);
     expect(JSON.stringify(save)).toBe(before);
 
-    expect(next.clock).toEqual({ day: 2, slot: 'midday' });
+    expect(next.clock).toEqual({ day: 2, slot: 'afternoon' });
     expect(next.cash).toBe(3800);
     expect(next.lastSceneRecap).toBe(SUMMARY.recap);
     expect(next.snapshot.protagonist.stats).toEqual({
@@ -320,7 +320,7 @@ describe('applySceneEnd', () => {
       kind: 'once',
       attendees: [],
       date: '2026-12-20',
-      time: 'midday',
+      time: 'afternoon',
       title: 'Meet the landlord',
       detail: 'Bring the signed lease.',
       summary: 'Rescheduled after the café visit.',

@@ -1,5 +1,6 @@
 /** Shared ComfyUI setup / connection types (used by the Vite plugin and the web app). */
 import type { MoodId } from '@/characters/bible';
+import type { TimeOfDayId } from '@/city/timeOfDay';
 
 export type ComfyTaskPhase = 'idle' | 'queued' | 'downloading' | 'extracting' | 'done' | 'error';
 
@@ -122,6 +123,24 @@ export interface ComfySpriteGenerationResult {
   sprites: Record<MoodId, Blob>;
 }
 
+export interface ComfyPlaceBackgroundGenerationInput {
+  /** ComfyUI base URL to use (defaults to the server config when omitted). */
+  baseUrl?: string;
+  /** Place id used for output folder naming. */
+  placeId: string;
+  /** Shared scenery/architecture/props tags for all three time slots. */
+  environmentTags: string;
+  /** Optional style LoRA strength (0.0 to 1.0; defaults to 0.2). */
+  loraStrength?: number;
+  /** Optional fixed seed; a random seed is chosen when omitted. */
+  seed?: number;
+}
+
+export interface ComfyPlaceBackgroundGenerationResult {
+  seed: number;
+  backgrounds: Record<TimeOfDayId, Blob>;
+}
+
 export interface ComfyUiStatus {
   baseUrl: string;
   connected: boolean;
@@ -162,4 +181,8 @@ export interface ComfyUiAdapter {
   readPoseImage(id: string): Promise<Blob>;
   /** Run the sprite workflow and return all seven generated mood sprites. */
   generateSprites(input: ComfySpriteGenerationInput): Promise<ComfySpriteGenerationResult>;
+  /** Run the place background workflow and return Morning, Afternoon, and Evening images. */
+  generatePlaceBackgrounds(
+    input: ComfyPlaceBackgroundGenerationInput,
+  ): Promise<ComfyPlaceBackgroundGenerationResult>;
 }

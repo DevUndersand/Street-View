@@ -1371,11 +1371,11 @@ describe('buildNewGameSnapshot', () => {
       },
       protagonistCalendar: [
         {
-          id: 'ce_once_d1_midday',
+          id: 'ce_once_d1_afternoon',
           kind: 'once',
           attendees: [],
           date: '2026-12-17',
-          time: 'midday',
+          time: 'afternoon',
           title: 'Landlord check-in',
           detail: 'Hand over the deposit.',
           summary: 'The landlord was kind in Lantern City.',
@@ -1478,11 +1478,11 @@ describe('buildNewGameSnapshot', () => {
     // The protagonist has their own separate calendar (the only one the Calendar app shows).
     expect(snapshot.protagonist.calendar).toEqual([
       {
-        id: 'ce_once_d1_midday',
+        id: 'ce_once_d1_afternoon',
         kind: 'once',
         attendees: [],
         date: '2026-12-17',
-        time: 'midday',
+        time: 'afternoon',
         title: 'Landlord check-in',
         detail: 'Hand over the deposit.',
         summary: 'The landlord was kind in {{city}}.',

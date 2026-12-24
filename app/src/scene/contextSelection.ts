@@ -221,7 +221,7 @@ export function currentSlotCalendarEntries(
 
 /**
  * Every calendar entry for the current run day regardless of time slot,
- * ordered Morning → Night. Recurring events match today's weekday and once-off
+ * ordered Morning → Evening. Recurring events match today's weekday and once-off
  * events match today's run day.
  */
 export function currentDayCalendarEntries(

@@ -24,11 +24,6 @@
   --slot-grade-tint: rgba(var(--bg-rgb), 0.12);
 }
 
-.workspace[data-slot='midday'] {
-  --slot-photo-filter: brightness(1.04) saturate(1.06);
-  --slot-grade-tint: rgba(var(--bg-rgb), 0.08);
-}
-
 .workspace[data-slot='afternoon'] {
   --slot-photo-filter: brightness(0.95) saturate(1.08);
   --slot-grade-tint: rgba(var(--bg-rgb), 0.18);
@@ -37,11 +32,6 @@
 .workspace[data-slot='evening'] {
   --slot-photo-filter: brightness(0.84) saturate(0.96) contrast(1.04);
   --slot-grade-tint: rgba(var(--bg-rgb), 0.28);
-}
-
-.workspace[data-slot='night'] {
-  --slot-photo-filter: brightness(0.74) saturate(0.9) contrast(1.08);
-  --slot-grade-tint: rgba(var(--bg-rgb), 0.38);
 }
 
 .desk {
