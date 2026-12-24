@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { requestErrorMessage } from '@/ai/modelRequest';
 import {
   APPEARANCE_TAGS_MAX,
@@ -27,12 +27,14 @@ interface ComfyGeneratePanelProps {
   onChangeSpritePoseId: (poseId: string | null) => void;
   outfits: CharacterOutfit[];
   activeOutfitId: string;
-  onSelectOutfit: (outfitId: string) => void;
+  activeOutfitFilledCount: number;
   onChangeOutfitDescription: (outfitId: string, value: string) => void;
   onChangeOutfitTags: (outfitId: string, value: string) => void;
   spriteJobs: SpriteGenerationJob[];
   onStartSpriteGeneration: (request: SpriteGenerationRequest) => void;
-  onOpenSettings: () => void;
+  /** ComfyUI status managed by the parent SpriteStudioModal header. */
+  status: ComfyUiStatus | null;
+  statusLoading: boolean;
 }
 
 type RunningKind = 'appearance' | 'outfit' | null;
@@ -40,6 +42,15 @@ type CopyKind = 'appearance' | 'outfit';
 
 function errorText(caught: unknown): string {
   return caught instanceof Error ? caught.message : String(caught);
+}
+
+function countTags(value: string): number {
+  const trimmed = value.trim();
+  if (!trimmed) return 0;
+  return trimmed
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean).length;
 }
 
 async function writeClipboard(text: string): Promise<boolean> {
@@ -70,9 +81,10 @@ async function writeClipboard(text: string): Promise<boolean> {
 }
 
 /**
- * Sprite Studio → Generate tab: generates and saves reusable appearance tags,
- * and per-outfit tags from a player description. It also shows the local
- * ComfyUI connection status for the workflow generation step.
+ * Sprite Studio right-hand 3-step generator drawer:
+ *   1. Character base (shared appearance tags + seed; collapsible once set)
+ *   2. Outfit prompt (description -> generated booru tags)
+ *   3. Pose & sprites (pose preset + sticky readiness chips & primary CTA)
  */
 export function ComfyGeneratePanel({
   bible,
@@ -85,17 +97,15 @@ export function ComfyGeneratePanel({
   onChangeSpritePoseId,
   outfits,
   activeOutfitId,
-  onSelectOutfit,
+  activeOutfitFilledCount,
   onChangeOutfitDescription,
   onChangeOutfitTags,
   spriteJobs,
   onStartSpriteGeneration,
-  onOpenSettings,
+  status,
+  statusLoading,
 }: ComfyGeneratePanelProps) {
   const baseUrl = useSettings((s) => s.settings.comfyui.baseUrl);
-  const [status, setStatus] = useState<ComfyUiStatus | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [llmError, setLlmError] = useState<string | null>(null);
   const [running, setRunning] = useState<RunningKind>(null);
   const [copied, setCopied] = useState<CopyKind | null>(null);
@@ -116,49 +126,15 @@ export function ComfyGeneratePanel({
   const activeJob =
     [...spriteJobs].reverse().find((job) => job.outfitId === activeOutfit?.id) ?? null;
   const generating = activeJob?.status === 'running';
+  const firstRunningJob = spriteJobs.find((job) => job.status === 'running') ?? null;
+  const isQueued = Boolean(
+    generating && activeJob && firstRunningJob && firstRunningJob.id !== activeJob.id,
+  );
   const generationNote =
     activeJob?.status === 'done'
       ? `Generated 7 sprites for ${activeJob.outfitName} (seed ${activeJob.seed ?? '—'}).`
       : null;
   const generationErrorMessage = generationError ?? activeJob?.error ?? null;
-
-  const check = useCallback(async () => {
-    setLoading(true);
-    try {
-      const next = await platform.comfyui.status(baseUrl);
-      setStatus(next);
-      setError(null);
-    } catch (caught) {
-      setError(errorText(caught));
-      setStatus(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [baseUrl]);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      setLoading(true);
-      try {
-        const next = await platform.comfyui.status(baseUrl);
-        if (!cancelled) {
-          setStatus(next);
-          setError(null);
-        }
-      } catch (caught) {
-        if (!cancelled) {
-          setError(errorText(caught));
-          setStatus(null);
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [baseUrl]);
 
   useEffect(() => {
     let cancelled = false;
@@ -279,11 +255,21 @@ export function ComfyGeneratePanel({
     }, 1500);
   };
 
+  const connected = Boolean(status?.connected);
+  const canAutoStart = !connected && Boolean(status?.installed);
+  const comfyReady = connected || canAutoStart;
+  const appearanceTagCount = countTags(appearanceTags);
+  const outfitTagCount = countTags(activeTags);
+  const appearanceOk = appearanceTagCount > 0;
+  const outfitOk = outfitTagCount > 0 && Boolean(activeOutfit);
+  const poseOk = Boolean(selectedPoseId);
+  const allReady = comfyReady && appearanceOk && outfitOk && poseOk && !posesLoading;
+
   const generateSprites = (): void => {
     if (generating) return;
     setGenerationError(null);
-    if (!connected) {
-      setGenerationError('ComfyUI is not connected. Launch it from Settings → ComfyUI first.');
+    if (!comfyReady) {
+      setGenerationError('ComfyUI is not installed. Install it from Settings → ComfyUI first.');
       return;
     }
     if (!selectedPoseId) {
@@ -314,304 +300,264 @@ export function ComfyGeneratePanel({
     });
   };
 
-  const connected = Boolean(status?.connected);
   const appearanceId = `${idPrefix}-appearance`;
   const descriptionId = `${idPrefix}-outfit-description`;
   const outfitTagsId = `${idPrefix}-outfit-tags`;
+  const poseId = `${idPrefix}-pose`;
+  const seedId = `${idPrefix}-seed`;
+
+  const activeJobLabel = canAutoStart
+    ? 'Loading ComfyUI…'
+    : isQueued
+      ? 'In queue…'
+      : 'Generating…';
+
+  const ctaLabel = generating
+    ? activeJobLabel
+    : statusLoading
+      ? 'Checking ComfyUI…'
+      : !comfyReady
+        ? 'Install ComfyUI first'
+        : !appearanceOk
+          ? 'Add appearance tags first'
+          : !outfitOk
+            ? 'Add outfit tags first'
+            : !poseOk
+              ? 'Choose a pose first'
+              : canAutoStart
+                ? 'Start ComfyUI & generate'
+                : activeOutfitFilledCount >= 7
+                  ? 'Regenerate 7 sprites'
+                  : 'Generate sprites';
 
   return (
-    <div className={styles.wrap}>
-      <div className={styles.card}>
-        <div className={styles.head}>
-          <div>
-            <span className={styles.kicker}>COMFYUI // LOCAL WORKER</span>
-            <h3 className={styles.title}>Generate sprites</h3>
-          </div>
-          <span
-            className={`${styles.status} ${connected ? styles.statusOk : styles.statusOff}`}
-            role="status"
-          >
-            {loading ? 'Checking…' : connected ? 'Connected' : 'Not connected'}
-          </span>
-        </div>
+    <div className={styles.drawer}>
+      <div className={styles.drawerHead}>
+        <h3 className={styles.drawerTitle}>Generate</h3>
+      </div>
 
-        <p className={styles.copy}>
-          Build the appearance and outfit tag prompts for {bible.name.trim() || 'this character'},
-          then generate sprites with a local ComfyUI workflow. Set up and connect ComfyUI in{' '}
-          <strong>Settings → ComfyUI</strong>.
-        </p>
-
-        <div className={styles.connectionRow}>
-          <code>{status?.baseUrl ?? baseUrl}</code>
-          {connected && status?.serverVersion && <span>ComfyUI {status.serverVersion}</span>}
-          {connected && status?.installed && <span>Installed in {status.installDir}</span>}
-        </div>
-
-        {error && (
+      <div className={styles.drawerBody}>
+        {llmError && (
           <p className={styles.error} role="alert">
-            {error}
+            {llmError}
           </p>
         )}
-        {!loading && !connected && !error && status?.connectionError && (
-          <p className={styles.muted}>Last check: {status.connectionError}</p>
-        )}
 
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.btnOutline}
-            disabled={loading}
-            onClick={() => void check()}
-          >
-            {loading ? 'Checking…' : 'Check connection'}
-          </button>
-          <button type="button" className={styles.btnPrimary} onClick={onOpenSettings}>
-            Open ComfyUI settings
-          </button>
-        </div>
-
-        {connected ? (
-          <div className={styles.ready} role="status">
-            <strong>ComfyUI is connected.</strong>
-            <span>
-              {status?.installTask && !status.installed
-                ? 'Finish the ComfyUI installation in Settings.'
-                : 'Use the tags below to prepare this character for sprite generation.'}
-            </span>
+        {/* Step 1: Shared Character Base */}
+        <section
+          className={`${styles.stepCard} ${appearanceOk ? styles.stepCardDone : styles.stepCardActive}`}
+        >
+          <div className={styles.stepHead}>
+            <div className={styles.stepKicker}>
+              <span className={styles.stepNum}>{appearanceOk ? '✓' : '1'}</span>
+              <span>Character base</span>
+            </div>
           </div>
-        ) : (
-          <div className={styles.notice}>
-            <strong>ComfyUI is not connected.</strong>
-            <span>
-              {status?.installed
-                ? 'Launch ComfyUI from Settings → ComfyUI, then check the connection again.'
-                : 'Download and install portable ComfyUI from Settings → ComfyUI first.'}
-            </span>
-          </div>
-        )}
-      </div>
 
-      {llmError && (
-        <p className={styles.error} role="alert">
-          {llmError}
-        </p>
-      )}
+          <div className={styles.stepFields}>
+            <div className={styles.field}>
+              <div className={styles.fieldLabelRow}>
+                <label className={styles.fieldLabel} htmlFor={appearanceId}>
+                  Appearance tags
+                </label>
+                <button
+                  type="button"
+                  className={styles.miniBtn}
+                  aria-label="Copy appearance tags"
+                  disabled={!appearanceTags.trim()}
+                  onClick={() => void copy('appearance')}
+                >
+                  {copied === 'appearance' ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <textarea
+                id={appearanceId}
+                className={`${styles.textarea} ${styles.tagsArea}`}
+                aria-label="Appearance tags"
+                rows={2}
+                maxLength={APPEARANCE_TAGS_MAX}
+                spellCheck={false}
+                value={appearanceTags}
+                placeholder="e.g. light_pink_hair, light_blue_eyes, long_hair"
+                onChange={(event) => onChangeAppearanceTags(event.target.value)}
+              />
+            </div>
 
-      <div className={styles.section}>
-        <div className={styles.sectionHead}>
-          <div>
-            <h4 className={styles.sectionTitle}>Appearance tags</h4>
-            <p className={styles.copy}>
-              Consistent physical tags used for every outfit and sprite. Saved with the character.
-            </p>
-          </div>
-          <button
-            type="button"
-            className={styles.copyBtn}
-            aria-label="Copy appearance tags"
-            disabled={!appearanceTags.trim()}
-            onClick={() => void copy('appearance')}
-          >
-            {copied === 'appearance' ? 'Copied' : 'Copy'}
-          </button>
-        </div>
-        <label className={styles.field} htmlFor={appearanceId}>
-          <span className={styles.fieldLabel}>Tags</span>
-          <textarea
-            id={appearanceId}
-            className={styles.textarea}
-            aria-label="Appearance tags"
-            rows={3}
-            maxLength={APPEARANCE_TAGS_MAX}
-            spellCheck={false}
-            value={appearanceTags}
-            placeholder="e.g. light_pink_hair, light_blue_eyes, long_hair, eyelashes"
-            onChange={(event) => onChangeAppearanceTags(event.target.value)}
-          />
-        </label>
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.btnOutline}
-            disabled={running !== null}
-            onClick={generateAppearance}
-          >
-            {running === 'appearance' ? 'Generating…' : 'Generate appearance tags'}
-          </button>
-        </div>
-      </div>
-
-      <div className={styles.section}>
-        <div className={styles.sectionHead}>
-          <div>
-            <h4 className={styles.sectionTitle}>Outfit tags</h4>
-            <p className={styles.copy}>
-              Describe the outfit for the LLM, then generate its booru-style tags. The description
-              and tags are saved with this outfit.
-            </p>
-          </div>
-        </div>
-
-        <div className={styles.outfitTabs} role="tablist" aria-label="Outfits">
-          {outfits.map((outfit) => {
-            const active = outfit.id === activeOutfit?.id;
-            return (
+            <div className={styles.actions}>
               <button
-                key={outfit.id}
                 type="button"
-                role="tab"
-                aria-selected={active}
-                className={`${styles.outfitTab} ${active ? styles.outfitTabActive : ''}`}
-                onClick={() => onSelectOutfit(outfit.id)}
+                className={`${styles.btnOutline} ${styles.btnOutlineGrow}`}
+                disabled={running !== null}
+                onClick={generateAppearance}
               >
-                {outfit.name}
+                {running === 'appearance' ? 'Generating…' : 'Generate appearance tags'}
               </button>
-            );
-          })}
-        </div>
+            </div>
 
-        <label className={styles.field} htmlFor={descriptionId}>
-          <span className={styles.fieldLabel}>Outfit description</span>
-          <textarea
-            id={descriptionId}
-            className={styles.textarea}
-            aria-label="Outfit description"
-            rows={3}
-            maxLength={OUTFIT_DESCRIPTION_MAX}
-            spellCheck={false}
-            value={activeDescription}
-            placeholder={`Describe ${activeOutfitName} — colors, garments, materials, accessories, vibe…`}
-            onChange={(event) => {
-              if (activeOutfit) onChangeOutfitDescription(activeOutfit.id, event.target.value);
-            }}
-          />
-        </label>
-
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.btnOutline}
-            disabled={running !== null || !activeOutfit}
-            onClick={generateOutfit}
-          >
-            {running === 'outfit' ? 'Generating…' : 'Generate outfit tags'}
-          </button>
-        </div>
-
-        <div className={styles.sectionHead}>
-          <label className={styles.fieldLabel} htmlFor={outfitTagsId}>
-            {activeOutfitName} tags
-          </label>
-          <button
-            type="button"
-            className={styles.copyBtn}
-            aria-label="Copy outfit tags"
-            disabled={!activeTags.trim()}
-            onClick={() => void copy('outfit')}
-          >
-            {copied === 'outfit' ? 'Copied' : 'Copy'}
-          </button>
-        </div>
-        <textarea
-          id={outfitTagsId}
-          className={styles.textarea}
-          aria-label="Outfit tags"
-          rows={3}
-          maxLength={OUTFIT_TAGS_MAX}
-          spellCheck={false}
-          value={activeTags}
-          placeholder="Generated outfit tags appear here."
-          onChange={(event) => {
-            if (activeOutfit) onChangeOutfitTags(activeOutfit.id, event.target.value);
-          }}
-        />
-      </div>
-
-      <div className={styles.section}>
-        <div className={styles.sectionHead}>
-          <div>
-            <h4 className={styles.sectionTitle}>Sprite generation</h4>
-            <p className={styles.copy}>
-              Pick a pose preset, then send the appearance tags, {activeOutfitName} tags, pose tags,
-              and skeleton image to ComfyUI. All seven mood sprites are added to this outfit&apos;s
-              slots.
-            </p>
+            <div className={styles.seedRow}>
+              <div className={styles.field}>
+                <label className={styles.fieldLabel} htmlFor={seedId}>
+                  Character seed
+                </label>
+                <input
+                  id={seedId}
+                  className={styles.input}
+                  type="number"
+                  min={0}
+                  max={SPRITE_SEED_MAX}
+                  step={1}
+                  aria-label="Character seed"
+                  value={spriteSeed === null ? '' : String(spriteSeed)}
+                  placeholder="Random on first generation"
+                  disabled={generating}
+                  onChange={(event) => {
+                    const raw = event.target.value.trim();
+                    if (raw === '') {
+                      onChangeSpriteSeed(null);
+                      return;
+                    }
+                    const next = Number(raw);
+                    if (Number.isInteger(next) && next >= 0 && next <= SPRITE_SEED_MAX) {
+                      onChangeSpriteSeed(next);
+                    }
+                  }}
+                />
+              </div>
+              <button
+                type="button"
+                className={styles.btnOutline}
+                disabled={generating}
+                onClick={() => onChangeSpriteSeed(Math.floor(Math.random() * SPRITE_SEED_MAX) + 1)}
+              >
+                Randomize
+              </button>
+            </div>
           </div>
-        </div>
+        </section>
 
-        {posesError && (
-          <p className={styles.error} role="alert">
-            {posesError}
-          </p>
-        )}
-        {posesLoading ? (
-          <p className={styles.muted}>Loading pose presets…</p>
-        ) : poses.length === 0 ? (
-          <p className={styles.muted}>
-            No pose presets configured. Add pose tags and skeleton images in Settings → ComfyUI.
-          </p>
-        ) : (
-          <label className={styles.field} htmlFor={`${idPrefix}-pose`}>
-            <span className={styles.fieldLabel}>Pose preset</span>
-            <select
-              id={`${idPrefix}-pose`}
-              className={styles.select}
-              aria-label="Pose preset"
-              value={selectedPoseId}
-              onChange={(event) => {
-                setSelectedPoseId(event.target.value);
-                onChangeSpritePoseId(event.target.value || null);
-                setGenerationError(null);
-              }}
-            >
-              {poses.map((pose) => (
-                <option key={pose.id} value={pose.id}>
-                  {pose.name} — {pose.tag}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        {/* Step 2: Outfit Prompt */}
+        <section
+          className={`${styles.stepCard} ${outfitOk ? styles.stepCardDone : styles.stepCardActive}`}
+        >
+          <div className={styles.stepHead}>
+            <div className={styles.stepKicker}>
+              <span className={styles.stepNum}>{outfitOk ? '✓' : '2'}</span>
+              <span>Outfit prompt</span>
+            </div>
+            <span className={styles.metaText}>{activeOutfitName}</span>
+          </div>
 
-        <div className={styles.seedRow}>
-          <label className={styles.field} htmlFor={`${idPrefix}-seed`}>
-            <span className={styles.fieldLabel}>Character seed</span>
-            <input
-              id={`${idPrefix}-seed`}
-              className={styles.input}
-              type="number"
-              min={0}
-              max={SPRITE_SEED_MAX}
-              step={1}
-              aria-label="Character seed"
-              value={spriteSeed === null ? '' : String(spriteSeed)}
-              placeholder="Random on first generation"
-              disabled={generating}
+          <div className={styles.field}>
+            <label className={styles.fieldLabel} htmlFor={descriptionId}>
+              Outfit description
+            </label>
+            <textarea
+              id={descriptionId}
+              className={styles.textarea}
+              aria-label="Outfit description"
+              rows={2}
+              maxLength={OUTFIT_DESCRIPTION_MAX}
+              spellCheck={false}
+              value={activeDescription}
+              placeholder={`Describe ${activeOutfitName} — colors, garments, accessories, vibe…`}
               onChange={(event) => {
-                const raw = event.target.value.trim();
-                if (raw === '') {
-                  onChangeSpriteSeed(null);
-                  return;
-                }
-                const next = Number(raw);
-                if (Number.isInteger(next) && next >= 0 && next <= SPRITE_SEED_MAX) {
-                  onChangeSpriteSeed(next);
-                }
+                if (activeOutfit) onChangeOutfitDescription(activeOutfit.id, event.target.value);
               }}
             />
-          </label>
-          <button
-            type="button"
-            className={styles.btnOutline}
-            disabled={generating}
-            onClick={() => onChangeSpriteSeed(Math.floor(Math.random() * SPRITE_SEED_MAX) + 1)}
-          >
-            Randomize
-          </button>
-        </div>
-        <p className={styles.muted}>
-          Saved on this character and reused across every outfit for consistent sprites.
-        </p>
+          </div>
+
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={`${styles.btnOutline} ${styles.btnOutlineGrow}`}
+              disabled={running !== null || !activeOutfit}
+              onClick={generateOutfit}
+            >
+              {running === 'outfit' ? 'Generating…' : 'Generate outfit tags'}
+            </button>
+          </div>
+
+          <div className={styles.field}>
+            <div className={styles.fieldLabelRow}>
+              <label className={styles.fieldLabel} htmlFor={outfitTagsId}>
+                Outfit tags
+              </label>
+              <div className={styles.actions}>
+                <span className={styles.metaText}>
+                  {outfitTagCount} {outfitTagCount === 1 ? 'tag' : 'tags'}
+                </span>
+                <button
+                  type="button"
+                  className={styles.miniBtn}
+                  aria-label="Copy outfit tags"
+                  disabled={!activeTags.trim()}
+                  onClick={() => void copy('outfit')}
+                >
+                  {copied === 'outfit' ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+            </div>
+            <textarea
+              id={outfitTagsId}
+              className={`${styles.textarea} ${styles.tagsArea}`}
+              aria-label="Outfit tags"
+              rows={2}
+              maxLength={OUTFIT_TAGS_MAX}
+              spellCheck={false}
+              value={activeTags}
+              placeholder="Generated outfit tags appear here."
+              onChange={(event) => {
+                if (activeOutfit) onChangeOutfitTags(activeOutfit.id, event.target.value);
+              }}
+            />
+          </div>
+        </section>
+
+        {/* Step 3: Pose & Generation */}
+        <section className={`${styles.stepCard} ${styles.stepCardActive}`}>
+          <div className={styles.stepHead}>
+            <div className={styles.stepKicker}>
+              <span className={styles.stepNum}>3</span>
+              <span>Pose &amp; sprites</span>
+            </div>
+          </div>
+
+          {posesError && (
+            <p className={styles.error} role="alert">
+              {posesError}
+            </p>
+          )}
+          {posesLoading ? (
+            <p className={styles.muted}>Loading pose presets…</p>
+          ) : poses.length === 0 ? (
+            <p className={styles.muted}>
+              No pose presets configured. Add pose tags and skeleton images in Settings → ComfyUI.
+            </p>
+          ) : (
+            <div className={styles.field}>
+              <label className={styles.fieldLabel} htmlFor={poseId}>
+                Pose preset
+              </label>
+              <select
+                id={poseId}
+                className={styles.select}
+                aria-label="Pose preset"
+                value={selectedPoseId}
+                onChange={(event) => {
+                  setSelectedPoseId(event.target.value);
+                  onChangeSpritePoseId(event.target.value || null);
+                  setGenerationError(null);
+                }}
+              >
+                {poses.map((pose) => (
+                  <option key={pose.id} value={pose.id}>
+                    {pose.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </section>
 
         {generationErrorMessage && (
           <p className={styles.error} role="alert">
@@ -623,23 +569,57 @@ export function ComfyGeneratePanel({
             {generationNote}
           </p>
         )}
+      </div>
 
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.btnPrimary}
-            disabled={generating || running !== null || posesLoading}
-            onClick={generateSprites}
+      {/* Sticky Footer: Readiness + Primary CTA */}
+      <div className={styles.drawerFoot}>
+        <div className={styles.readiness} aria-label="Generation readiness">
+          <span
+            className={`${styles.checkChip} ${
+              connected
+                ? styles.checkOk
+                : canAutoStart
+                  ? styles.checkStandby
+                  : styles.checkMissing
+            }`}
           >
-            {generating ? 'Generating sprites…' : 'Generate sprites'}
-          </button>
-          {generating && (
-            <span className={styles.muted}>
-              Running in the background — you can close Sprite Studio and edit other characters
-              while ComfyUI renders the base frame and seven expressions.
-            </span>
-          )}
+            {connected ? '✓ ComfyUI' : canAutoStart ? '● Auto-start' : '✕ ComfyUI'}
+          </span>
+          <span
+            className={`${styles.checkChip} ${appearanceOk ? styles.checkOk : styles.checkMissing}`}
+          >
+            {appearanceOk ? '✓' : '✕'} Appearance
+          </span>
+          <span className={`${styles.checkChip} ${outfitOk ? styles.checkOk : styles.checkMissing}`}>
+            {outfitOk ? '✓' : '✕'} Outfit tags
+          </span>
+          <span className={`${styles.checkChip} ${poseOk ? styles.checkOk : styles.checkMissing}`}>
+            {poseOk ? '✓' : '✕'} Pose
+          </span>
         </div>
+
+        {generating && (
+          <div className={styles.progressWrap} role="status">
+            <div className={styles.progressLabel}>
+              <span>{activeJobLabel}</span>
+              <span>{activeOutfitName}</span>
+            </div>
+            <div className={styles.slashTrack} aria-hidden="true">
+              <span className={`${styles.slashLine} ${styles.slashLine1}`} />
+              <span className={`${styles.slashLine} ${styles.slashLine2}`} />
+              <span className={`${styles.slashLine} ${styles.slashLine3}`} />
+            </div>
+          </div>
+        )}
+
+        <button
+          type="button"
+          className={styles.btnPrimary}
+          disabled={generating || running !== null || !allReady}
+          onClick={generateSprites}
+        >
+          {ctaLabel}
+        </button>
       </div>
     </div>
   );

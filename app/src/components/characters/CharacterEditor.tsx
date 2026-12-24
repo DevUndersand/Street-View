@@ -6,8 +6,6 @@ import {
   CHARACTER_ID_MAX,
   CORE_ROLEPLAY_FIELDS,
   DEFAULT_ACCENT_COLOR,
-  DEFAULT_OUTFIT_ID,
-  OUTFIT_NAME_MAX,
   MOOD_IDS,
   MOOD_LABELS,
   STAT_IDS,
@@ -26,11 +24,9 @@ import {
   type VoiceRelationshipKey,
 } from '@/characters/bible';
 import { contrastRatio, normalizeHex } from '@/ui/theme';
-import { Modal } from '@/components/ui/Modal';
 import { useUI } from '@/store/uiStore';
 import { CharacterImage } from './CharacterImages';
-import { ComfyGeneratePanel } from './ComfyGeneratePanel';
-import { RenderHeightModal } from './RenderHeightModal';
+import { SpriteStudioModal } from './SpriteStudioModal';
 import type { EditorEntry, ImageSlot, SpriteGenerationJob, SpriteGenerationRequest } from './types';
 import styles from './CharactersScreen.module.css';
 
@@ -263,13 +259,14 @@ export function CharacterEditor({
   const [selectedOutfitId, setSelectedOutfitId] = useState<string>(() =>
     resolveOutfitId(outfits, undefined),
   );
+  const [stageOutfitId, setStageOutfitId] = useState<string>(() =>
+    resolveOutfitId(outfits, undefined),
+  );
   const activeOutfitId = resolveOutfitId(outfits, selectedOutfitId);
-  const activeOutfit = outfits.find((outfit) => outfit.id === activeOutfitId) ?? outfits[0]!;
+  const activeStageOutfitId = resolveOutfitId(outfits, stageOutfitId);
   const [openGroups, setOpenGroups] = useState<Record<GroupId, boolean>>(INITIAL_OPEN);
   const [previewMood, setPreviewMood] = useState<MoodId>('neutral');
-  const [renderHeightOpen, setRenderHeightOpen] = useState(false);
   const [spriteStudioOpen, setSpriteStudioOpen] = useState(false);
-  const [spriteStudioTab, setSpriteStudioTab] = useState<'sprites' | 'generate'>('sprites');
   const openSettings = useUI((state) => state.openSettings);
 
   const errorList = showErrors ? Object.keys(errors) : [];
@@ -353,14 +350,13 @@ export function CharacterEditor({
     if (id) setSelectedOutfitId(id);
   };
 
-  const openSpriteStudio = (tab: 'sprites' | 'generate' = 'sprites') => {
-    setSpriteStudioTab(tab);
+  const openSpriteStudio = () => {
     setSpriteStudioOpen(true);
   };
 
   const homeImage = images.find((image) => image.kind === 'home');
   const moodImages = images.filter(
-    (image) => image.kind === 'mood' && imageOutfitId(image, outfits) === activeOutfitId,
+    (image) => image.kind === 'mood' && imageOutfitId(image, outfits) === activeStageOutfitId,
   );
   const moodCount = moodImages.length;
   const fallbackMoodImages = images.filter((image) => image.kind === 'mood');
@@ -437,6 +433,36 @@ export function CharacterEditor({
             );
           })}
         </div>
+
+        {/* Floating vertical outfit preview switcher (display only on this screen) */}
+        {outfits.length > 0 && (
+          <div className={styles.stageOutfits} aria-hidden="true">
+            <span className={styles.stageOutfitTitle}>OUTFIT</span>
+            {outfits.map((outfit) => {
+              const hasArt = images.some(
+                (item) => item.kind === 'mood' && imageOutfitId(item, outfits) === outfit.id,
+              );
+              const active = activeStageOutfitId === outfit.id;
+              return (
+                <button
+                  key={outfit.id}
+                  type="button"
+                  tabIndex={-1}
+                  className={`${styles.stageOutfitBtn} ${active ? styles.stageOutfitBtnOn : ''} ${
+                    hasArt ? styles.stageOutfitHasArt : ''
+                  }`}
+                  title={`Preview ${outfit.name}`}
+                  onClick={() => setStageOutfitId(outfit.id)}
+                >
+                  <span className={styles.unskew}>
+                    <span className={styles.stageMoodDot} />
+                    {outfit.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Giant full-body standing character sprite */}
         <div className={styles.stageSpriteWrap} aria-hidden="true">
@@ -903,237 +929,36 @@ export function CharacterEditor({
       </div>
 
       {spriteStudioOpen && (
-        <Modal
-          wide
-          className={styles.spriteStudioDialog}
-          labelledBy="sprite-studio-title"
-          onClose={() => setSpriteStudioOpen(false)}
-          header={
-            <div className={styles.dialogHeader}>
-              <h2 id="sprite-studio-title" className={styles.dialogTitle}>
-                Sprite Studio
-              </h2>
-            </div>
-          }
-          footer={
-            <div className={styles.dialogFooter}>
-              <button
-                type="button"
-                className={styles.btnGhost}
-                onClick={() => setSpriteStudioOpen(false)}
-              >
-                <span className={styles.unskew}>Close</span>
-              </button>
-            </div>
-          }
-        >
-          <div
-            className={styles.spriteStudioTabs}
-            role="tablist"
-            aria-label="Sprite Studio sections"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={spriteStudioTab === 'sprites'}
-              className={`${styles.spriteStudioTab} ${
-                spriteStudioTab === 'sprites' ? styles.spriteStudioTabActive : ''
-              }`}
-              onClick={() => setSpriteStudioTab('sprites')}
-            >
-              Sprites
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={spriteStudioTab === 'generate'}
-              className={`${styles.spriteStudioTab} ${
-                spriteStudioTab === 'generate' ? styles.spriteStudioTabActive : ''
-              }`}
-              onClick={() => setSpriteStudioTab('generate')}
-            >
-              Generate
-            </button>
-          </div>
-          {spriteStudioTab === 'sprites' ? (
-            <div className={styles.imagesPanel}>
-              <div className={styles.outfitBar}>
-                <div className={styles.outfitTabs} role="tablist" aria-label="Outfits">
-                  {outfits.map((outfit) => {
-                    const active = outfit.id === activeOutfitId;
-                    return (
-                      <button
-                        key={outfit.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        className={`${styles.outfitTab} ${active ? styles.outfitTabActive : ''}`}
-                        onClick={() => setSelectedOutfitId(outfit.id)}
-                      >
-                        {outfit.name}
-                      </button>
-                    );
-                  })}
-                  <button type="button" className={styles.outfitAdd} onClick={handleAddOutfit}>
-                    + Add outfit
-                  </button>
-                </div>
-                <div className={styles.outfitEditor}>
-                  <label htmlFor={`outfit-name-${entry.key}`} className={styles.outfitNameLabel}>
-                    Outfit name
-                  </label>
-                  <input
-                    id={`outfit-name-${entry.key}`}
-                    className={styles.outfitNameInput}
-                    type="text"
-                    value={activeOutfit.name}
-                    maxLength={OUTFIT_NAME_MAX}
-                    onFocus={(event) => event.currentTarget.select()}
-                    onChange={(event) => onRenameOutfit(activeOutfitId, event.target.value)}
-                  />
-                  <button
-                    type="button"
-                    className={styles.tinyBtnDanger}
-                    disabled={outfits.length <= 1}
-                    title={
-                      outfits.length <= 1
-                        ? 'A character needs at least one outfit'
-                        : `Remove ${activeOutfit.name} and its images`
-                    }
-                    onClick={() => onRemoveOutfit(activeOutfitId)}
-                  >
-                    Remove outfit
-                  </button>
-                </div>
-              </div>
-              <div className={styles.moodGrid}>
-                <div className={styles.imageTools}>
-                  <button
-                    type="button"
-                    className={`${styles.btnGhost} ${styles.imageGenWorkshopBtn}`}
-                    onClick={() => {
-                      setSpriteStudioOpen(false);
-                      setRenderHeightOpen(true);
-                    }}
-                  >
-                    <span className={styles.unskew}>Set height</span>
-                  </button>
-                </div>
-                {MOOD_IDS.map((mood) => {
-                  const image = images.find(
-                    (item) =>
-                      item.kind === 'mood' &&
-                      item.mood === mood &&
-                      imageOutfitId(item, outfits) === activeOutfitId,
-                  );
-                  const isPreviewed = previewMood === mood;
-                  return (
-                    <div
-                      key={mood}
-                      className={`${styles.moodCard} ${isPreviewed ? styles.moodCardActive : ''}`}
-                      data-slot={
-                        activeOutfitId === DEFAULT_OUTFIT_ID
-                          ? `mood:${mood}`
-                          : `mood:${activeOutfitId}:${mood}`
-                      }
-                      data-outfit={activeOutfitId}
-                      onMouseEnter={() => {
-                        if (image) setPreviewMood(mood);
-                      }}
-                    >
-                      <span className={styles.moodLabel}>{MOOD_LABELS[mood]}</span>
-                      <div
-                        className={styles.moodPreview}
-                        onClick={() => {
-                          if (image) setPreviewMood(mood);
-                        }}
-                      >
-                        {image ? (
-                          image.pending ? (
-                            <img src={image.pending.previewUrl} alt="" />
-                          ) : image.existing && entry.id ? (
-                            <CharacterImage
-                              characterId={entry.id}
-                              file={image.existing.file}
-                              alt={`${MOOD_LABELS[mood]} sprite`}
-                            />
-                          ) : null
-                        ) : (
-                          <span className={styles.moodEmpty} aria-hidden="true">
-                            —
-                          </span>
-                        )}
-                      </div>
-                      {image && (
-                        <span
-                          className={styles.moodFile}
-                          title={image.pending ? image.pending.name : image.existing?.file}
-                        >
-                          {image.pending ? `${image.pending.name} · unsaved` : image.existing?.file}
-                        </span>
-                      )}
-                      <div className={styles.moodActions}>
-                        <label
-                          className={styles.slotBtn}
-                          title={`Choose the ${MOOD_LABELS[mood]} mood image`}
-                        >
-                          {image ? 'Replace' : 'Add'}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className={styles.fileInput}
-                            aria-label={`${MOOD_LABELS[mood]} mood image`}
-                            onChange={(event) =>
-                              handleUpload(event, { kind: 'mood', mood, outfitId: activeOutfitId })
-                            }
-                          />
-                        </label>
-                        {image && (
-                          <button
-                            type="button"
-                            className={styles.tinyBtnDanger}
-                            onClick={() => onRemoveImage(image.key)}
-                          >
-                            Remove
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <ComfyGeneratePanel
-              bible={draft}
-              characterId={entry.draftId.trim() || entry.id || 'character'}
-              appearanceTags={entry.appearanceTags}
-              onChangeAppearanceTags={onChangeAppearanceTags}
-              spriteSeed={entry.spriteSeed}
-              onChangeSpriteSeed={onChangeSpriteSeed}
-              spritePoseId={entry.spritePoseId}
-              onChangeSpritePoseId={onChangeSpritePoseId}
-              outfits={outfits}
-              activeOutfitId={activeOutfitId}
-              onSelectOutfit={setSelectedOutfitId}
-              onChangeOutfitDescription={onChangeOutfitDescription}
-              onChangeOutfitTags={onChangeOutfitTags}
-              spriteJobs={spriteJobs}
-              onStartSpriteGeneration={onStartSpriteGeneration}
-              onOpenSettings={() => {
-                setSpriteStudioOpen(false);
-                openSettings();
-              }}
-            />
-          )}
-        </Modal>
-      )}
-      {renderHeightOpen && (
-        <RenderHeightModal
+        <SpriteStudioModal
           entry={entry}
-          value={entry.renderHeight}
-          onChange={onChangeRenderHeight}
-          onClose={() => setRenderHeightOpen(false)}
+          draft={draft}
+          outfits={outfits}
+          activeOutfitId={activeOutfitId}
+          previewMood={previewMood}
+          onSelectOutfit={setSelectedOutfitId}
+          onAddOutfit={handleAddOutfit}
+          onRenameOutfit={onRenameOutfit}
+          onRemoveOutfit={onRemoveOutfit}
+          onUpload={handleUpload}
+          onSaveEditedSprites={(outfitId, updates) => {
+            for (const update of updates) {
+              onAddImages([update.file], { kind: 'mood', mood: update.mood, outfitId });
+            }
+          }}
+          onRemoveImage={onRemoveImage}
+          onChangeAppearanceTags={onChangeAppearanceTags}
+          onChangeSpriteSeed={onChangeSpriteSeed}
+          onChangeSpritePoseId={onChangeSpritePoseId}
+          onChangeOutfitDescription={onChangeOutfitDescription}
+          onChangeOutfitTags={onChangeOutfitTags}
+          spriteJobs={spriteJobs}
+          onStartSpriteGeneration={onStartSpriteGeneration}
+          onChangeRenderHeight={onChangeRenderHeight}
+          onOpenSettings={() => {
+            setSpriteStudioOpen(false);
+            openSettings();
+          }}
+          onClose={() => setSpriteStudioOpen(false)}
         />
       )}
     </div>

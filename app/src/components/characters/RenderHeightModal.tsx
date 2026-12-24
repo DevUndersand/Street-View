@@ -11,6 +11,14 @@ import { useCharacterImageUrl, useCharacterPlaceholderUrl } from './CharacterIma
 import type { EditorEntry } from './types';
 import styles from './CharactersScreen.module.css';
 
+export interface RenderHeightPanelProps {
+  entry: EditorEntry;
+  value: CharacterRenderHeight;
+  onChange: (next: CharacterRenderHeight) => void;
+  /** Optional footer action rendered below the Reset button (e.g. "Done — back to Studio"). */
+  onDone?: () => void;
+}
+
 interface RenderHeightModalProps {
   entry: EditorEntry;
   value: CharacterRenderHeight;
@@ -26,12 +34,11 @@ function formatPercent(value: number): string {
 }
 
 /**
- * Render-height modal: shows the uploaded character placeholder image as the
- * fixed baseline next to the neutral sprite, with ±20% sliders for scale and
- * vertical height offset. Values are stored on the editor entry and saved with
- * the character.
+ * Inline render-height calibration panel: shows the uploaded character
+ * placeholder image as the fixed baseline next to the neutral sprite, with ±20%
+ * sliders for scale and vertical height offset.
  */
-export function RenderHeightModal({ entry, value, onChange, onClose }: RenderHeightModalProps) {
+export function RenderHeightPanel({ entry, value, onChange, onDone }: RenderHeightPanelProps) {
   const idPrefix = useId();
   // Preview-only horizontal shift; deliberately never stored or marked dirty.
   const [xOffset, setXOffset] = useState(0);
@@ -58,27 +65,7 @@ export function RenderHeightModal({ entry, value, onChange, onClose }: RenderHei
   const isReset = current.scale === 0 && current.offset === 0 && xOffset === 0;
 
   return (
-    <Modal
-      wide
-      className={styles.renderHeightDialog}
-      bodyClassName={styles.renderHeightBody}
-      labelledBy="render-height-title"
-      onClose={onClose}
-      header={
-        <div className={styles.dialogHeader}>
-          <h2 id="render-height-title" className={styles.dialogTitle}>
-            Render height
-          </h2>
-        </div>
-      }
-      footer={
-        <div className={styles.dialogFooter}>
-          <button type="button" className={styles.btnGhost} onClick={onClose}>
-            Close
-          </button>
-        </div>
-      }
-    >
+    <>
       <p className={styles.renderHeightHint}>
         The character placeholder image is the baseline. Adjust the neutral sprite to match it;
         these values are saved with the character and applied to its images in scenes.
@@ -179,8 +166,44 @@ export function RenderHeightModal({ entry, value, onChange, onClose }: RenderHei
           >
             Reset
           </button>
+          {onDone && (
+            <button type="button" className={styles.btnGhost} onClick={onDone}>
+              <span className={styles.unskew}>Done — back to Studio</span>
+            </button>
+          )}
         </div>
       </div>
+    </>
+  );
+}
+
+/**
+ * Render-height modal wrapper (kept for standalone use).
+ */
+export function RenderHeightModal({ entry, value, onChange, onClose }: RenderHeightModalProps) {
+  return (
+    <Modal
+      wide
+      className={styles.renderHeightDialog}
+      bodyClassName={styles.renderHeightBody}
+      labelledBy="render-height-title"
+      onClose={onClose}
+      header={
+        <div className={styles.dialogHeader}>
+          <h2 id="render-height-title" className={styles.dialogTitle}>
+            Render height
+          </h2>
+        </div>
+      }
+      footer={
+        <div className={styles.dialogFooter}>
+          <button type="button" className={styles.btnGhost} onClick={onClose}>
+            Close
+          </button>
+        </div>
+      }
+    >
+      <RenderHeightPanel entry={entry} value={value} onChange={onChange} />
     </Modal>
   );
 }

@@ -1163,6 +1163,8 @@ export function CharactersScreen() {
   };
 
   const runningSpriteJobs = spriteJobs.filter((job) => job.status === 'running');
+  const activeSpriteJob = runningSpriteJobs[0] ?? null;
+  const activeImportJob = jobs[0] ?? null;
 
   const goBack = () => {
     if (entriesRef.current.some(isEntryDirty) || jobs.length > 0 || runningSpriteJobs.length > 0) {
@@ -1210,6 +1212,32 @@ export function CharactersScreen() {
               <span className={styles.dirtyPip} />
               <span>{dirtyCount} UNSAVED</span>
             </span>
+          )}
+        </div>
+        <div className={styles.topCenter}>
+          {(activeImportJob || activeSpriteJob) && (
+            <div
+              className={styles.topJob}
+              role="status"
+              aria-live="polite"
+              aria-label="Background work"
+            >
+              <span className={styles.jobSpinner} aria-hidden="true" />
+              <span className={styles.jobLabel}>
+                {activeImportJob
+                  ? activeImportJob.label
+                  : `Generating sprites for ${activeSpriteJob!.characterName} — ${activeSpriteJob!.outfitName}…`}
+              </span>
+              {activeImportJob && (
+                <button
+                  type="button"
+                  className={styles.jobCancel}
+                  onClick={() => cancelJob(activeImportJob.id)}
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
           )}
         </div>
         <div className={styles.topActions}>
@@ -1264,28 +1292,6 @@ export function CharactersScreen() {
               ×
             </button>
           </span>
-        </div>
-      )}
-
-      {(jobs.length > 0 || runningSpriteJobs.length > 0) && (
-        <div className={styles.jobs} role="status" aria-live="polite" aria-label="Background work">
-          {jobs.map((job) => (
-            <div key={job.id} className={styles.job}>
-              <span className={styles.jobSpinner} aria-hidden="true" />
-              <span className={styles.jobLabel}>{job.label}</span>
-              <button type="button" className={styles.jobCancel} onClick={() => cancelJob(job.id)}>
-                Cancel
-              </button>
-            </div>
-          ))}
-          {runningSpriteJobs.map((job) => (
-            <div key={job.id} className={styles.job}>
-              <span className={styles.jobSpinner} aria-hidden="true" />
-              <span className={styles.jobLabel}>
-                Generating sprites for {job.characterName} — {job.outfitName}…
-              </span>
-            </div>
-          ))}
         </div>
       )}
 
