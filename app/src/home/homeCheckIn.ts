@@ -4,6 +4,7 @@
  * decides whether any known contact has just sent the protagonist a text.
  * Nothing is committed here; callers apply the parsed result to the save.
  */
+import { recordLlmDebugRequest } from '@/ai/debugLog';
 import { PROMPTS, renderPrompt } from '@/ai/prompts';
 import { requestStructured } from '@/ai/modelRequest';
 import { stripToJsonObject } from '@/ai/modelJson';
@@ -16,6 +17,16 @@ import {
 } from '@/characters/calendar';
 import { DEFAULT_CITY_NAME, resolveCityTag, tagCityName } from '@/city/cityTag';
 import { TIME_OF_DAY_LABELS } from '@/city/timeOfDay';
+import {
+  evaluateDirectorV1,
+  isIncomingMessageReason,
+  parseIncomingMessageInvite,
+  recordDirectorPush,
+  type DirectorBrief,
+  type EmittedDirectorMessage,
+  type IncomingMessageInvite,
+  type IncomingMessageReason,
+} from '@/director/directorV1';
 import type { EngineConnection } from '@/engine/connections';
 import {
   appendPhoneMessage,
@@ -51,6 +62,8 @@ export class HomeCheckInError extends Error {
 export interface HomeIncomingMessage {
   contactId: string;
   text: string;
+  reason?: IncomingMessageReason;
+  invite?: IncomingMessageInvite;
 }
 
 export interface HomeCheckInResponse {
@@ -69,6 +82,8 @@ export interface HomeCheckInPrompt {
   messages: ChatMessage[];
   cityName: string;
   eligibleContactIds: string[];
+  allowedPlaceIds: string[];
+  directorBrief: DirectorBrief;
 }
 
 function addField(lines: string[], label: string, value: string): void {
@@ -306,12 +321,14 @@ export function buildHomeCheckInPrompt(
     '',
     facts.length > 0 ? facts.map((fact) => `* ${fact}`).join('\n') : 'None yet.',
   ].join('\n');
+  const directorBrief = evaluateDirectorV1(save);
   const systemPrompt = homeCheckInSystemPrompt({ nsfw: options.nsfw });
   const userPrompt = [
     buildCityStyleMarkup(save, cityName),
     buildProtagonistMarkup(save, cityName),
     homeLines.join('\n').trim(),
     clockLines.join('\n').trim(),
+    directorBrief.promptNotes,
     buildCalendarMarkup(save, cityName),
     storyFactsMarkup,
     buildRecentEventsMarkup(save, cityName),
@@ -320,6 +337,9 @@ export function buildHomeCheckInPrompt(
   ]
     .filter(Boolean)
     .join('\n\n');
+  const allowedPlaceIds = save.snapshot.city.places
+    .filter((place) => !place.home)
+    .map((place) => place.id);
   return {
     systemPrompt,
     userPrompt,
@@ -329,6 +349,8 @@ export function buildHomeCheckInPrompt(
     ],
     cityName,
     eligibleContactIds: eligibleContactIds(save),
+    allowedPlaceIds,
+    directorBrief,
   };
 }
 
@@ -337,6 +359,7 @@ export function parseHomeCheckInResponse(
   reply: string,
   cityName: string,
   allowedContactIds: readonly string[] = [],
+  allowedPlaceIds: readonly string[] = [],
 ): HomeCheckInResponse {
   let raw: unknown;
   try {
@@ -401,9 +424,25 @@ export function parseHomeCheckInResponse(
     if (typeof entry.text !== 'string' || !entry.text.trim()) {
       throw new HomeCheckInError(`${label}.text must be a non-empty string.`);
     }
+    const reason = isIncomingMessageReason(entry.reason) ? entry.reason : undefined;
+    let invite: IncomingMessageInvite | undefined;
+    if (entry.invite !== undefined && entry.invite !== null) {
+      try {
+        invite = parseIncomingMessageInvite(
+          entry.invite,
+          allowedPlaceIds,
+          cityName,
+          `${label}.invite`,
+        );
+      } catch (err) {
+        throw new HomeCheckInError(err instanceof Error ? err.message : `${label}.invite is invalid.`);
+      }
+    }
     incomingMessages.push({
       contactId,
       text: tagCityName(entry.text.trim(), cityName).slice(0, HOME_INCOMING_TEXT_MAX),
+      ...(reason ? { reason } : null),
+      ...(invite ? { invite } : null),
     });
   });
   return { suggestions, incomingMessages };
@@ -436,6 +475,23 @@ export async function requestHomeCheckIn({
     cityName,
     nsfw: nsfw ?? settings.nsfw,
   });
+  recordLlmDebugRequest({
+    timestamp: new Date().toISOString(),
+    durationMs: 0,
+    providerUrl: 'director://v1',
+    request: {
+      model: 'director-v1',
+      messages: [
+        { role: 'system', content: 'Director V1 evaluation trace' },
+        { role: 'user', content: prompt.directorBrief.promptNotes },
+      ],
+      temperature: 0,
+      max_tokens: 0,
+      stream: false,
+    },
+    ok: true,
+    response: prompt.directorBrief.debug,
+  });
   let rawReply = '';
   const response = await requestStructured<HomeCheckInResponse>({
     connection,
@@ -443,7 +499,13 @@ export async function requestHomeCheckIn({
     signal,
     messages: prompt.messages,
     repairNote: homeCheckInRepairNote(),
-    parse: (reply) => parseHomeCheckInResponse(reply, prompt.cityName, prompt.eligibleContactIds),
+    parse: (reply) =>
+      parseHomeCheckInResponse(
+        reply,
+        prompt.cityName,
+        prompt.eligibleContactIds,
+        prompt.allowedPlaceIds,
+      ),
     onRawReply: (reply) => {
       rawReply = reply;
     },
@@ -464,22 +526,34 @@ export function currentHomeSuggestions(save: GameSave): string[] {
 /** Apply parsed suggestions and append incoming contact messages to save threads. */
 export function applyHomeCheckInToSave(save: GameSave, response: HomeCheckInResponse): GameSave {
   let next: GameSave = save;
+  const emitted: EmittedDirectorMessage[] = [];
   for (const incoming of response.incomingMessages) {
     const existing = getThreadMessages(next, incoming.contactId);
+    const id = createPhoneMessageId(
+      existing.map((entry) => entry.id),
+      next.clock.day,
+      next.clock.slot,
+    );
+    const reason: IncomingMessageReason = incoming.reason ?? (incoming.invite ? 'invite' : 'friendly_chat');
     const message: PhoneMessage = {
-      id: createPhoneMessageId(
-        existing.map((entry) => entry.id),
-        next.clock.day,
-        next.clock.slot,
-      ),
+      id,
       from: 'contact',
       text: incoming.text,
       day: next.clock.day,
       slot: next.clock.slot,
       read: false,
+      reason,
+      ...(incoming.invite ? { invite: incoming.invite } : null),
     };
     next = appendPhoneMessage(next, incoming.contactId, message);
+    emitted.push({
+      contactId: incoming.contactId,
+      messageId: id,
+      reason,
+      ...(incoming.invite ? { invite: incoming.invite } : null),
+    });
   }
+  next = recordDirectorPush(next, emitted);
   return {
     ...next,
     homeSuggestions: [...response.suggestions],

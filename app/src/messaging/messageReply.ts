@@ -12,6 +12,7 @@ import { stripToJsonObject } from '@/ai/modelJson';
 import type { ChatMessage } from '@/ai/provider';
 import { DEFAULT_CITY_NAME, resolveCityTag, tagCityName } from '@/city/cityTag';
 import { TIME_OF_DAY_LABELS } from '@/city/timeOfDay';
+import { parseIncomingMessageInvite, type IncomingMessageInvite } from '@/director/directorV1';
 import type { EngineConnection } from '@/engine/connections';
 import type { GameSave } from '@/repositories/saveRepo';
 import type { Settings } from '@/schemas';
@@ -35,6 +36,7 @@ export class MessageReplyError extends Error {
 
 export interface MessageReplyResponse {
   messages: string[];
+  invite?: IncomingMessageInvite;
 }
 
 export interface MessageReplyPromptOptions {
@@ -194,10 +196,11 @@ export function buildMessageReplyPrompt(
   };
 }
 
-/** Validate `{ messages: [{ text }] }`, tag city names and clamp text. */
+/** Validate `{ messages: [{ text }], invite?: {...} }`, tag city names and clamp text. */
 export function parseMessageReply(
   reply: string,
   cityName: string = DEFAULT_CITY_NAME,
+  allowedPlaceIds: readonly string[] = [],
 ): MessageReplyResponse {
   let raw: unknown;
   try {
@@ -226,7 +229,15 @@ export function parseMessageReply(
     }
     return tagCityName(text.trim(), cityName).slice(0, MESSAGE_REPLY_TEXT_MAX);
   });
-  return { messages };
+  let invite: IncomingMessageInvite | undefined;
+  if (record.invite !== undefined && record.invite !== null) {
+    try {
+      invite = parseIncomingMessageInvite(record.invite, allowedPlaceIds, cityName, 'invite');
+    } catch (err) {
+      throw new MessageReplyError(err instanceof Error ? err.message : 'invite is invalid.');
+    }
+  }
+  return invite ? { messages, invite } : { messages };
 }
 
 export interface RequestMessageReplyParams {
@@ -262,6 +273,9 @@ export async function requestMessageReply({
     cityName: resolvedCityName,
     nsfw: nsfw ?? settings.nsfw,
   });
+  const allowedPlaceIds = save.snapshot.city.places
+    .filter((place) => !place.home)
+    .map((place) => place.id);
   let rawReply = '';
   const response = await requestStructured<MessageReplyResponse>({
     connection,
@@ -269,7 +283,7 @@ export async function requestMessageReply({
     signal,
     messages: prompt.messages,
     repairNote: messageReplyRepairNote(),
-    parse: (reply) => parseMessageReply(reply, resolvedCityName),
+    parse: (reply) => parseMessageReply(reply, resolvedCityName, allowedPlaceIds),
     onRawReply: (reply) => {
       rawReply = reply;
     },

@@ -20,6 +20,7 @@ import { normalizeCastSummary } from '@/characters/castSummary';
 import { normalizeMinorCharacters } from '@/characters/minor';
 import { tagCityName } from '@/city/cityTag';
 import { TIME_OF_DAY_IDS } from '@/city/timeOfDay';
+import { recordDirectorSceneEnd } from '@/director/directorV1';
 import type { GameSave, GameSaveClock } from '@/repositories/saveRepo';
 import { clampMeter, normalizeRelationshipSetting } from '@/wizard/setup';
 import type { ActiveScene } from './activeScene';
@@ -122,6 +123,8 @@ export function applySceneEnd(
   const protagonistName = cityText(snapshot.protagonist.name.trim() || 'Protagonist', cityName);
 
   // Time, money, stats and the last-scene recap.
+  const sceneDay = Math.max(1, Math.trunc(next.clock.day));
+  const sceneId = `scene_d${sceneDay}_${next.clock.slot}_${scene.startingLocationId}`;
   next.clock = advanceSaveClock(next.clock, summary.timeAdvance);
   next.cash += summary.moneyChange;
   for (const stat of STAT_IDS) {
@@ -262,7 +265,7 @@ export function applySceneEnd(
     }
   }
 
-  return next;
+  return recordDirectorSceneEnd(next, sceneId, [...presentRawIds], sceneDay);
 }
 
 function applyPlaceUpdates(save: GameSave, scene: ActiveScene, summary: SceneEndResponse): void {

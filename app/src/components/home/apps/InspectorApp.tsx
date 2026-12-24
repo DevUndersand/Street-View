@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { resolveCityTag } from '@/city/cityTag';
+import { explainDirectorV1 } from '@/director/directorV1';
 import { useUI } from '@/store/uiStore';
 import { formatDayDate, formatLongDateNoYear, formatSlot, rentDueDate, rentDueDay, runDate } from '../hubFormat';
 import styles from '../HomeScreen.module.css';
@@ -150,9 +151,10 @@ function TreeNode({
   );
 }
 
-/** Live state explorer: expandable tree of the full current save. */
+/** Live state explorer: expandable tree of the full current save + Director V1 trace. */
 export function InspectorApp({ save, cityName }: AppProps) {
   const engineConnected = useUI((s) => s.engineConnected);
+  const [view, setView] = useState<'state' | 'director'>('state');
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(INSPECTOR_DEFAULT_EXPANDED));
   const snapshot = save.snapshot;
   const nowDate = runDate(snapshot.startDate, save.clock.day);
@@ -178,23 +180,95 @@ export function InspectorApp({ save, cityName }: AppProps) {
     });
   };
 
+  const directorTrace = view === 'director' ? explainDirectorV1(save) : null;
+
   return (
     <div className={`${styles.appScreen} ${styles.inspectorScreen}`}>
-      <div className={styles.appHead}>
-        <span className={styles.appSub}>live state</span>
+      <div className={styles.appHead} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <span className={styles.appSub}>{view === 'state' ? 'live state' : 'director v1 trace'}</span>
+        <div style={{ display: 'flex', gap: 4 }}>
+          <button
+            type="button"
+            className={styles.ghost}
+            aria-pressed={view === 'state'}
+            onClick={() => setView('state')}
+          >
+            State
+          </button>
+          <button
+            type="button"
+            className={styles.ghost}
+            aria-pressed={view === 'director'}
+            onClick={() => setView('director')}
+          >
+            Director
+          </button>
+        </div>
       </div>
-      <div className={`${styles.appCard} ${styles.treeCard}`}>
-        <ul role="tree" aria-label="Save state" className={styles.tree}>
-          <TreeNode
-            label="state"
-            value={data}
-            path=""
-            depth={0}
-            expanded={expanded}
-            onToggle={toggle}
-          />
-        </ul>
-      </div>
+      {view === 'state' ? (
+        <div className={`${styles.appCard} ${styles.treeCard}`}>
+          <ul role="tree" aria-label="Save state" className={styles.tree}>
+            <TreeNode
+              label="state"
+              value={data}
+              path=""
+              depth={0}
+              expanded={expanded}
+              onToggle={toggle}
+            />
+          </ul>
+        </div>
+      ) : (
+        directorTrace && (
+          <div className={`${styles.appCard} ${styles.appCardPad}`} style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12 }}>
+            <div>
+              <strong>World</strong>: {directorTrace.world.date} (Day {directorTrace.world.day}, {directorTrace.world.slot}) · {directorTrace.world.season}
+              {directorTrace.world.seasonNoteInjected ? ' (season note active)' : ''}
+              <div>Tie-break key: <code>{directorTrace.tieBreakKey}</code></div>
+              <div>Today dates: {directorTrace.world.todayDates.length} · Upcoming: {directorTrace.world.upcomingDates.length}</div>
+            </div>
+            <div>
+              <strong>Guardrails</strong>
+              <div>• planned_event: {directorTrace.guardrails.planned_event.passed ? 'PASS' : 'BLOCK'} — {directorTrace.guardrails.planned_event.detail}</div>
+              <div>• slot_cap: {directorTrace.guardrails.slot_cap.passed ? 'PASS' : 'BLOCK'} — {directorTrace.guardrails.slot_cap.detail}</div>
+              <div>• eligible_contacts: {directorTrace.guardrails.no_eligible_contacts.passed ? 'PASS' : 'BLOCK'} — {directorTrace.guardrails.no_eligible_contacts.detail}</div>
+              {directorTrace.quietRollSkipped && <div>• quiet_roll: skipped (low-urgency-only slot)</div>}
+            </div>
+            <div>
+              <strong>Selected ({directorTrace.selected.length})</strong>
+              {directorTrace.selected.length === 0 ? (
+                <div>None</div>
+              ) : (
+                directorTrace.selected.map((pick) => (
+                  <div key={pick.contactId}>
+                    • {pick.contactName} (<code>{pick.contactId}</code>) — <code>{pick.reason}</code> (p{pick.priority})
+                  </div>
+                ))
+              )}
+            </div>
+            <div>
+              <strong>Contacts ({directorTrace.contacts.length})</strong>
+              {directorTrace.contacts.map((contact) => (
+                <div key={contact.contactId} style={{ marginTop: 6 }}>
+                  <div>
+                    <strong>{contact.contactName}</strong> (<code>{contact.contactId}</code>):{' '}
+                    {contact.passedGate
+                      ? contact.selectedReason
+                        ? `SELECTED (${contact.selectedReason})`
+                        : 'eligible'
+                      : `skipped (${contact.gateSkipReason})`}
+                  </div>
+                  {contact.reasons.map((r) => (
+                    <div key={r.reason} style={{ paddingLeft: 10, opacity: r.qualified ? 1 : 0.72 }}>
+                      {r.qualified ? '✓' : '·'} <code>{r.reason}</code> (p{r.priority}): {r.detail}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      )}
     </div>
   );
 }

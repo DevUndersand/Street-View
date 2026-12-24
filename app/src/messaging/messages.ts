@@ -9,6 +9,7 @@
  * clock when read.
  */
 import { isTimeOfDayId, type TimeOfDayId } from '@/city/timeOfDay';
+import type { IncomingMessageInvite, IncomingMessageReason } from '@/director/directorV1';
 import type { GameSave } from '@/repositories/saveRepo';
 
 export const MESSAGE_TEXT_MAX = 500;
@@ -33,6 +34,10 @@ export interface PhoneMessage {
   replyError?: string;
   /** Contact messages only: true/false once read state is tracked (missing = read legacy). */
   read?: boolean;
+  /** Contact messages only: optional Director V1 reason tag. */
+  reason?: IncomingMessageReason;
+  /** Contact messages only: optional structured hangout/event invite payload. */
+  invite?: IncomingMessageInvite;
 }
 
 export interface MessageThread {
@@ -97,6 +102,23 @@ function normalizePhoneMessage(value: unknown, save: GameSave): PhoneMessage | n
   }
   if (typeof value.replyError === 'string') message.replyError = value.replyError;
   if (typeof value.read === 'boolean') message.read = value.read;
+  if (
+    value.reason === 'invite' ||
+    value.reason === 'follow_up' ||
+    value.reason === 'check_in' ||
+    value.reason === 'friendly_chat'
+  ) {
+    message.reason = value.reason;
+  }
+  if (isRecord(value.invite) && typeof value.invite.date === 'string' && isTimeOfDayId(value.invite.time) && typeof value.invite.title === 'string') {
+    message.invite = {
+      date: value.invite.date,
+      time: value.invite.time,
+      title: value.invite.title,
+      locationId: typeof value.invite.locationId === 'string' ? value.invite.locationId : null,
+      ...(value.invite.newLocation === true ? { newLocation: true } : null),
+    };
+  }
   return message;
 }
 

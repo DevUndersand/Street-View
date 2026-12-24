@@ -3,6 +3,7 @@ import { requestErrorMessage } from '@/ai/modelRequest';
 import { resolveCityTag } from '@/city/cityTag';
 import { TIME_OF_DAY_IDS, type TimeOfDayId } from '@/city/timeOfDay';
 import { activeConnection, isConnectionConfigured } from '@/engine/connections';
+import { resolveUnansweredOnLeaveHub } from '@/director/directorV1';
 import {
   applyHomeCheckInToSave,
   currentHomeSuggestions,
@@ -401,12 +402,19 @@ export function HomeScreen() {
     setSceneMessageIndex(0);
     const current = saveRef.current;
     if (current) {
+      const resolved = resolveUnansweredOnLeaveHub(current);
+      if (resolved !== current) {
+        const stamped: GameSave = { ...resolved, updatedAt: Date.now() };
+        saveRef.current = stamped;
+        setSave(stamped);
+        void saveGameSave(stamped).catch(() => undefined);
+      }
       const sceneSave: GameSave = {
-        ...current,
+        ...resolved,
         activeScene: createPersistedActiveSceneState(scene, 0),
       };
       void autosaveGameSave(sceneSave, 'Scene start').catch(() => undefined);
-      void summarizeMessageHistories(current);
+      void summarizeMessageHistories(resolved);
     }
   };
 
