@@ -145,7 +145,7 @@ describe('LoadGame', () => {
     expect(newest).not.toHaveTextContent('Turn');
     expect(newest).toHaveTextContent('$5,000');
     expect(newest).toHaveTextContent('Rent $950 due 24 Dec');
-    expect(newest).toHaveTextContent('You wake in Lantern City as trams ring below.');
+    expect(newest).toHaveTextContent('You wake in St. Clair Falls as trams ring below.');
     const cast = within(newest).getByRole('list', { name: 'Known cast' });
     expect(cast).toHaveTextContent('Maya Chen');
     expect(cast).toHaveTextContent('+4');

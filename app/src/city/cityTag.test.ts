@@ -4,7 +4,10 @@ import { CITY_TAG, CITY_TAG_RULE, DEFAULT_CITY_NAME, resolveCityTag, tagCityName
 describe('city name tag', () => {
   it('replaces literal default city names with {{city}} (case-insensitively)', () => {
     expect(CITY_TAG).toBe('{{city}}');
-    expect(DEFAULT_CITY_NAME).toBe('Lantern City');
+    expect(DEFAULT_CITY_NAME).toBe('St. Clair Falls');
+    expect(tagCityName('Moved to St. Clair Falls last spring.')).toBe(
+      'Moved to {{city}} last spring.',
+    );
     expect(tagCityName('Moved to Lantern City last spring.')).toBe(
       'Moved to {{city}} last spring.',
     );

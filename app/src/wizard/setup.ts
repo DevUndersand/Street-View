@@ -17,7 +17,12 @@ import {
   type CharacterBible,
   type StatId,
 } from '@/characters/bible';
-import type { CitySeasonNotes, ImportantDate } from '@/city/calendarDates';
+import {
+  normalizeCitySeasonNotes,
+  normalizeImportantDates,
+  type CitySeasonNotes,
+  type ImportantDate,
+} from '@/city/calendarDates';
 import type { SpecialDayOverride } from '@/characters/schedule';
 import {
   BACKDROP_IDS,
@@ -28,6 +33,7 @@ import {
   normalizePlaceColor,
   normalizePlaceIcon,
   type BackdropPreset,
+  type CityDistrict,
   type CityPlace,
   type CityRecord,
   type PlaceIconId,
@@ -267,6 +273,8 @@ export interface RunPlaceDraft {
   color: string;
   summary: string;
   description: string;
+  /** Optional district id (references `CityRecord.districts` / `snapshot.city.districts`). */
+  districtId?: string;
   images: RunPlaceImage[];
   /** Minor characters tied to this place (copied from the library, editable for this run). */
   minorCharacters: MinorCharacter[];
@@ -278,6 +286,8 @@ export interface CityFieldsDraft {
   premise: string;
   styleGuide: string;
   openingInstructions: string;
+  /** Optional per-season atmosphere notes (`spring | summer | autumn | winter`). */
+  seasonNotes?: CitySeasonNotes;
 }
 
 export interface SetupDraft {
@@ -328,6 +338,12 @@ export interface SetupDraft {
   saveTitleEdited: boolean;
   /** Ordered narrator messages for the first morning (added at the end of the Generate pass). */
   openingMessages: string[];
+  /** Generated/seeded annual holidays and opening-season local events. */
+  importantDates?: ImportantDate[];
+  /** Inclusive end date (`YYYY-MM-DD`) of the latest generated season window. */
+  importantDatesGeneratedThrough?: string;
+  /** Layer 2 special-day overrides keyed by `importantDateId -> characterId`. */
+  specialDayOverrides?: Record<string, Record<string, SpecialDayOverride>>;
 }
 
 /** Split one legacy opening-narration string into paragraph-sized narrator messages. */
@@ -498,7 +514,17 @@ export interface SetupDraftSelection {
  * 50, unknown ids dropped, duplicates removed).
  */
 export function createSetupDraft(
-  city: Pick<CityRecord, 'cityName' | 'premise' | 'styleGuide' | 'openingInstructions' | 'places'>,
+  city: Pick<
+    CityRecord,
+    | 'cityName'
+    | 'premise'
+    | 'styleGuide'
+    | 'openingInstructions'
+    | 'places'
+    | 'districts'
+    | 'seasonNotes'
+    | 'importantDates'
+  >,
   availableCharacterIds: readonly string[],
   now: number = Date.now(),
   characterBibles: Record<string, CharacterBible> = {},
@@ -535,6 +561,7 @@ export function createSetupDraft(
       premise: city.premise,
       styleGuide: city.styleGuide,
       openingInstructions: city.openingInstructions,
+      ...(city.seasonNotes ? { seasonNotes: { ...city.seasonNotes } } : null),
     },
     placeIds,
     places,
@@ -571,6 +598,7 @@ export function createSetupDraft(
     saveTitle: '',
     saveTitleEdited: false,
     openingMessages: [],
+    ...(city.importantDates ? { importantDates: city.importantDates.map((d) => ({ ...d })) } : null),
   };
 }
 
@@ -1314,6 +1342,8 @@ export interface SnapshotPlace {
   color: string;
   summary: string;
   description: string;
+  /** Optional district id (references `snapshot.city.districts`). */
+  districtId?: string;
   images: RunPlaceImage[];
   minorCharacters: MinorCharacter[];
   backdrop: BackdropPreset;
@@ -1385,6 +1415,8 @@ export interface NewGameSnapshot {
     openingInstructions: string;
     places: SnapshotPlace[];
     startingHomePlaceId: 'apartment';
+    /** Optional neighborhood/district definitions for future map and grouping support. */
+    districts?: CityDistrict[];
     /** Optional annual holidays, local events, and seasonal happenings (Phase 2). */
     importantDates?: ImportantDate[];
     /** Optional per-season city atmosphere notes (Phase 2). */
@@ -1433,7 +1465,10 @@ function safeStat(value: number): number {
  */
 export function buildNewGameSnapshot(
   draft: SetupDraft,
-  city: Pick<CityRecord, 'cityName' | 'premise' | 'styleGuide' | 'openingInstructions' | 'places'>,
+  city: Pick<
+    CityRecord,
+    'cityName' | 'premise' | 'styleGuide' | 'openingInstructions' | 'places' | 'districts'
+  >,
   now: number = Date.now(),
 ): NewGameSnapshot {
   const cityName = draft.city.cityName.trim() || city.cityName.trim() || 'Lantern City';
@@ -1512,6 +1547,7 @@ export function buildNewGameSnapshot(
       color: normalizePlaceColor(run.color),
       summary,
       description,
+      ...(place.districtId ? { districtId: place.districtId } : null),
       images: (run.images ?? []).map((image) => ({ ...image })),
       minorCharacters: (run.minorCharacters ?? []).map((minor) => ({ ...minor })),
       backdrop,
@@ -1638,6 +1674,11 @@ export function buildNewGameSnapshot(
     cityName,
   );
 
+  const seasonNotes = normalizeCitySeasonNotes(draft.city.seasonNotes);
+  const importantDates = normalizeImportantDates(draft.importantDates, cityName);
+  const importantDatesGeneratedThrough = draft.importantDatesGeneratedThrough?.trim() || undefined;
+  const specialDayOverrides = draft.specialDayOverrides;
+
   return {
     saveTitle: title.slice(0, SAVE_TITLE_MAX),
     startDate: normalizedStartDate,
@@ -1653,6 +1694,15 @@ export function buildNewGameSnapshot(
       openingInstructions,
       places,
       startingHomePlaceId: 'apartment',
+      ...(city.districts && city.districts.length > 0
+        ? { districts: city.districts.map((district) => ({ ...district })) }
+        : null),
+      ...(Object.keys(seasonNotes).length > 0 ? { seasonNotes } : null),
+      ...(importantDates.length > 0 ? { importantDates } : null),
+      ...(importantDatesGeneratedThrough ? { importantDatesGeneratedThrough } : null),
+      ...(specialDayOverrides && Object.keys(specialDayOverrides).length > 0
+        ? { specialDayOverrides }
+        : null),
     },
     castIds,
     cast,

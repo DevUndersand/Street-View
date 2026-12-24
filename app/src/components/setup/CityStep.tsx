@@ -6,6 +6,14 @@ import {
   createMinorCharacter,
 } from '@/characters/minor';
 import {
+  SEASON_IDS,
+  SEASON_LABELS,
+  SEASON_NOTE_MAX,
+  seasonForDate,
+  seasonStartDate,
+  type SeasonId,
+} from '@/city/calendarDates';
+import {
   CITY_LIMITS,
   PLACE_LIMITS,
   TIME_OF_DAY_IDS,
@@ -13,7 +21,6 @@ import {
   normalizePlaceColor,
   type CityPlace,
   type CityRecord,
-  type CitySetup,
   type TimeOfDayId,
 } from '@/city/city';
 import { PlaceIcon } from '@/components/city/PlaceIcon';
@@ -23,6 +30,7 @@ import {
   formatStartDate,
   isPlaceEdited,
   runPlaceFor,
+  type CityFieldsDraft,
   type PlaceFieldErrors,
   type RunPlaceDraft,
   type SetupDraft,
@@ -43,7 +51,7 @@ interface CityStepProps {
   openingError?: string;
   placesError?: string;
   placeErrors: Record<string, PlaceFieldErrors>;
-  patchCity: (patch: Partial<CitySetup>) => void;
+  patchCity: (patch: Partial<CityFieldsDraft>) => void;
   setStartDate: (value: string) => void;
   openAddPlace: () => void;
   setFocusedPlaceId: (id: string) => void;
@@ -117,18 +125,29 @@ export function CityStep({
             </div>
             <div className={styles.field}>
               <div className={styles.fieldHead}>
-                <label htmlFor="start-date" className={styles.fieldLabel}>
-                  Start date
+                <label htmlFor="start-season" className={styles.fieldLabel}>
+                  Starting season
                 </label>
                 <span className={styles.countdown}>Day 1 · Morning</span>
               </div>
-              <input
-                id="start-date"
+              <select
+                id="start-season"
                 className={styles.input}
-                type="date"
-                value={draft.startDate}
-                onChange={(event) => setStartDate(event.target.value)}
-              />
+                aria-label="Starting season"
+                value={seasonForDate(draft.startDate)}
+                onChange={(event) => {
+                  const season = event.target.value as SeasonId;
+                  const year =
+                    Number(draft.startDate.slice(0, 4)) || new Date().getUTCFullYear();
+                  setStartDate(seasonStartDate(season, year));
+                }}
+              >
+                {SEASON_IDS.map((season) => (
+                  <option key={season} value={season}>
+                    {SEASON_LABELS[season]}
+                  </option>
+                ))}
+              </select>
               <span className={styles.datePreviewText} aria-live="polite">
                 {formatStartDate(draft.startDate)}
                 {dateFellBack ? ' · today' : ''}
@@ -180,6 +199,35 @@ export function CityStep({
               )}
             </div>
           ))}
+        </div>
+        <div className={styles.formGrid} aria-label="Seasonal city notes" style={{ marginTop: 14 }}>
+          {SEASON_IDS.map((season) => {
+            const fieldId = `wizard-city-season-${season}`;
+            return (
+              <div key={season} className={styles.field}>
+                <label htmlFor={fieldId} className={styles.fieldLabel}>
+                  City in {SEASON_LABELS[season]}
+                </label>
+                <textarea
+                  id={fieldId}
+                  className={styles.textarea}
+                  rows={2}
+                  value={draft.city.seasonNotes?.[season] ?? ''}
+                  maxLength={SEASON_NOTE_MAX}
+                  spellCheck={false}
+                  placeholder={`Optional atmosphere, weather, and rhythms for ${SEASON_LABELS[season].toLowerCase()}.`}
+                  onChange={(event) =>
+                    patchCity({
+                      seasonNotes: {
+                        ...(draft.city.seasonNotes ?? {}),
+                        [season]: event.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
+            );
+          })}
         </div>
       </section>
 

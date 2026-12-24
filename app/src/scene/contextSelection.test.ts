@@ -53,7 +53,7 @@ function makeSave(): GameSave {
       maya_chen: { ...base.characters.maya_chen!, name: 'Maya Chen', bio: 'New in {{city}}.' },
     },
     characterSummaries: {
-      maya_chen: '  Runs the counter in Lantern City and keeps late hours.  ',
+      maya_chen: '  Runs the counter in St. Clair Falls and keeps late hours.  ',
     },
     characterCalendars: {
       maya_chen: [
@@ -158,7 +158,7 @@ describe('scene context selection payload', () => {
       stats: { fitness: 20, appearance: 15, smarts: 15, charm: 15 },
       skills: [{ name: 'Lockpicking', progress: 1 }],
     });
-    expect(context.city.premise).toContain('Lantern City');
+    expect(context.city.premise).toContain('St. Clair Falls');
     expect(context.city.premise).not.toContain('{{city}}');
     expect(context.city.styleGuide).not.toContain('{{city}}');
     expect(context.city).not.toHaveProperty('openingInstructions');
@@ -168,7 +168,7 @@ describe('scene context selection payload', () => {
       id: 'apartment',
       name: 'The Blue Loft',
       summary: 'A loft above an old print shop.',
-      description: 'Two rooms and a tall window onto Lantern City.',
+      description: 'Two rooms and a tall window onto St. Clair Falls.',
     });
     expect(context.cash).toBe(5000);
     expect(context.rent).toEqual({ amount: 950, dueDay: 8, dueDate: '24 Dec' });
@@ -178,7 +178,7 @@ describe('scene context selection payload', () => {
     expect(context.calendar).toEqual([
       {
         time: 'morning',
-        title: 'Morning walk in Lantern City',
+        title: 'Morning walk in St. Clair Falls',
         detail: 'Down the block.',
         locationId: null,
         newLocation: true,
@@ -195,13 +195,13 @@ describe('scene context selection payload', () => {
       {
         id: 'cast:maya_chen',
         name: 'Maya Chen',
-        summary: 'Runs the counter in Lantern City and keeps late hours.',
+        summary: 'Runs the counter in St. Clair Falls and keeps late hours.',
         metProtagonist: true,
         gaveContactInfo: true,
         relationshipWithPlayer: {
           status: 'Friend',
-          summary: 'Trusts Wren in Lantern City.',
-          details: 'Trusts Wren in Lantern City. Keeps the back door unlocked for her.',
+          summary: 'Trusts Wren in St. Clair Falls.',
+          details: 'Trusts Wren in St. Clair Falls. Keeps the back door unlocked for her.',
         },
         currentLocation: expect.objectContaining({
           source: 'calendar',
@@ -214,7 +214,7 @@ describe('scene context selection payload', () => {
             locationId: null,
             newLocation: true,
             locationName: 'New location',
-            summary: 'Errand done in Lantern City.',
+            summary: 'Errand done in St. Clair Falls.',
             attendees: [],
           },
         ],

@@ -10,7 +10,8 @@ import { PROMPTS } from '@/ai/prompts';
  * is shown or assembled into a prompt.
  */
 export const CITY_TAG = '{{city}}';
-export const DEFAULT_CITY_NAME = 'Lantern City';
+export const DEFAULT_CITY_NAME = 'St. Clair Falls';
+const LEGACY_CITY_NAMES = ['Lantern City'] as const;
 
 export const CITY_TAG_RULE = PROMPTS.shared.cityTagRule;
 
@@ -23,7 +24,9 @@ function escapeRegExp(value: string): string {
 /** Normalise tag spacing/casing and replace literal city names with `{{city}}`. */
 export function tagCityName(value: string, cityName: string = DEFAULT_CITY_NAME): string {
   if (!value) return value;
-  const names = [...new Set([DEFAULT_CITY_NAME, cityName.trim()].filter(Boolean))]
+  const names = [
+    ...new Set([DEFAULT_CITY_NAME, ...LEGACY_CITY_NAMES, cityName.trim()].filter(Boolean)),
+  ]
     .sort((a, b) => b.length - a.length)
     .map(escapeRegExp);
   if (names.length === 0) return value.replace(CITY_TAG_PATTERN, CITY_TAG);

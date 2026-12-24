@@ -333,6 +333,63 @@ export function GenerateStep({
       );
     }
 
+    if (task.stage === 'seasonEvents') {
+      const events = draft.importantDates ?? [];
+      return (
+        <div className={styles.field}>
+          <span className={styles.fieldLabel}>Opening-season events</span>
+          {events.length === 0 ? (
+            <p className={styles.hint}>No seasonal events generated yet.</p>
+          ) : (
+            <ul className={styles.reviewBullets} aria-label="Generated season events">
+              {events.map((event) => (
+                <li key={event.id}>
+                  <strong>
+                    {event.year ? `${event.year}-` : ''}
+                    {String(event.month).padStart(2, '0')}-{String(event.day).padStart(2, '0')}
+                  </strong>{' '}
+                  ({event.scale}) · <strong>{event.title}</strong>
+                  {event.detail ? `: ${event.detail}` : ''}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      );
+    }
+
+    if (task.stage === 'specialDays') {
+      const characterId = task.id.startsWith('special-days-')
+        ? task.id.slice('special-days-'.length)
+        : '';
+      const entries = Object.entries(draft.specialDayOverrides ?? {})
+        .map(([dateId, byChar]) => {
+          const override = byChar[characterId];
+          if (!override) return null;
+          const dateEntry = (draft.importantDates ?? []).find((d) => d.id === dateId);
+          return { dateId, title: dateEntry?.title ?? dateId, override };
+        })
+        .filter((item): item is NonNullable<typeof item> => item !== null);
+      return (
+        <div className={styles.field}>
+          <span className={styles.fieldLabel}>Special-day reactions</span>
+          {entries.length === 0 ? (
+            <p className={styles.hint}>No special-day overrides generated yet.</p>
+          ) : (
+            <ul className={styles.reviewBullets} aria-label="Special-day overrides">
+              {entries.map((item) => (
+                <li key={item.dateId}>
+                  <strong>{item.title}</strong>: {item.override.mode}
+                  {'location' in item.override ? ` → ${item.override.location}` : ''}
+                  {item.override.note ? ` (${item.override.note})` : ''}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      );
+    }
+
     if (task.stage === 'characters') {
       const characterId = task.id.startsWith('character-')
         ? task.id.slice('character-'.length)
@@ -588,7 +645,7 @@ export function GenerateStep({
         <ol className={styles.generateTree} aria-label="Generation order">
           {generationGroups.map((group) => {
             const summary = groupSummary(group.tasks);
-            if (group.stage === 'opening') {
+            if (group.stage === 'opening' || group.stage === 'seasonEvents') {
               return renderTaskLi(group.tasks[0]!, styles.generateLeaf, group.id);
             }
             const meta =

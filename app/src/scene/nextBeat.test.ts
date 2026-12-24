@@ -269,7 +269,7 @@ describe('scene tracking across beats', () => {
           speaker: 'narrator',
           mood: null,
           visible: [],
-          location: 'place:corner_cafe',
+          location: 'place:granite_and_pour',
           newLocation: null,
           message: 'You walk into the Corner Cafe.',
         },
@@ -277,7 +277,7 @@ describe('scene tracking across beats', () => {
           speaker: 'cast:maya_chen',
           mood: 'warm',
           visible: ['cast:maya_chen'],
-          location: 'place:corner_cafe',
+          location: 'place:granite_and_pour',
           newLocation: null,
           message: 'Welcome in.',
         },
@@ -285,24 +285,24 @@ describe('scene tracking across beats', () => {
           speaker: 'narrator',
           mood: null,
           visible: ['cast:maya_chen'],
-          location: 'place:corner_cafe',
+          location: 'place:granite_and_pour',
           newLocation: null,
           message: 'The espresso machine hisses.',
         },
       ],
       choices: ['Order coffee.', 'Sit by the window.', 'Browse the shelf.'],
     });
-    expect(moved.currentLocationId).toBe('place:corner_cafe');
-    expect(moved.visitedLocations).toEqual(['place:apartment', 'place:corner_cafe']);
+    expect(moved.currentLocationId).toBe('place:granite_and_pour');
+    expect(moved.visitedLocations).toEqual(['place:apartment', 'place:granite_and_pour']);
     const prompt = buildNextBeatPrompt(moved, 'Order coffee.', {
       cityName: 'Lantern City',
       suggestedReplies: true,
     });
-    expect(prompt.userPrompt).toContain('<!-- id: place:corner_cafe -->');
-    expect(prompt.userPrompt).toContain('### The Corner Caf');
+    expect(prompt.userPrompt).toContain('<!-- id: place:granite_and_pour -->');
+    expect(prompt.userPrompt).toContain('### Granite & Pour');
     expect(prompt.userPrompt).toContain('## Known Locations');
     expect(prompt.userPrompt).toContain('(id: place:apartment, current home)');
-    expect(prompt.userPrompt).toContain('[Location: The Corner Caf');
+    expect(prompt.userPrompt).toContain('[Location: Granite & Pour');
     expect(prompt.userPrompt).toContain('[Left view: Maya Chen]');
     expect(prompt.userPrompt).toContain('[Entered: Maya Chen]');
     expect(prompt.userPrompt).toContain('| visible: Maya Chen]');

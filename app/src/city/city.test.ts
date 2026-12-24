@@ -65,31 +65,37 @@ describe('default starter city', () => {
 
     expect(city.schemaVersion).toBe(1);
     expect(city.updatedAt).toBe(1234);
-    expect(city.cityName).toBe('Lantern City');
+    expect(city.cityName).toBe('St. Clair Falls');
     // Descriptive fields use the {{city}} tag instead of the literal city name.
     expect(city.premise).toContain('{{city}}');
-    expect(city.premise).not.toContain('Lantern City');
+    expect(city.premise).not.toContain('St. Clair Falls');
     expect(city.openingInstructions).toContain('{{city}}');
-    expect(city.openingInstructions).not.toContain('Lantern City');
-    const marlowe = city.places.find((place) => place.id === 'marlowe_park')!;
-    expect(marlowe.description).toContain('{{city}}');
-    expect(marlowe.description).not.toContain('Lantern City');
-    expect(city.styleGuide).not.toContain('Lantern City');
-    expect(city.places.filter((place) => place.summary.includes('Lantern City'))).toEqual([]);
+    expect(city.openingInstructions).not.toContain('St. Clair Falls');
+    const athenaeum = city.places.find((place) => place.id === 'st_clair_athenaeum')!;
+    expect(athenaeum.description).toContain('{{city}}');
+    expect(athenaeum.description).not.toContain('St. Clair Falls');
+    expect(city.styleGuide).not.toContain('St. Clair Falls');
+    expect(city.places.filter((place) => place.summary.includes('St. Clair Falls'))).toEqual([]);
     for (const place of city.places) {
-      expect(place.name).not.toContain('Lantern City');
-      expect(place.description).not.toContain('Lantern City');
+      expect(place.name).not.toContain('St. Clair Falls');
+      expect(place.description).not.toContain('St. Clair Falls');
     }
+    expect(city.districts).toHaveLength(4);
+    expect(city.importantDates).toHaveLength(9);
+    expect(city.seasonNotes?.spring).toBeTruthy();
+    expect(city.seasonNotes?.summer).toBeTruthy();
+    expect(city.seasonNotes?.autumn).toBeTruthy();
+    expect(city.seasonNotes?.winter).toBeTruthy();
     expect(city.premise.length).toBeGreaterThan(80);
     expect(city.premise.length).toBeLessThanOrEqual(CITY_LIMITS.premise);
     expect(city.styleGuide.length).toBeGreaterThan(200);
     expect(city.styleGuide.length).toBeLessThanOrEqual(CITY_LIMITS.styleGuide);
     expect(city.openingInstructions.length).toBeGreaterThan(80);
     expect(city.openingInstructions.length).toBeLessThanOrEqual(CITY_LIMITS.openingInstructions);
-    expect(city.places).toHaveLength(8);
+    expect(city.places).toHaveLength(10);
 
-    expect(new Set(city.places.map((place) => place.id)).size).toBe(8);
-    expect(new Set(city.places.map((place) => place.name.toLowerCase())).size).toBe(8);
+    expect(new Set(city.places.map((place) => place.id)).size).toBe(10);
+    expect(new Set(city.places.map((place) => place.name.toLowerCase())).size).toBe(10);
 
     for (const place of city.places) {
       expect(isValidPlaceId(place.id)).toBe(true);
@@ -113,9 +119,10 @@ describe('default starter city', () => {
     }
 
     expect(city.places[0]).toMatchObject({
-      id: 'corner_cafe',
+      id: 'granite_and_pour',
       icon: 'coffee',
       color: '#e0a066',
+      districtId: 'market_square',
     });
     expect(BACKDROP_ICONS.cafe).toBe('coffee');
     expect(PLACE_ICON_LABELS.pin).toBe('Pin');
@@ -253,7 +260,7 @@ describe('normalisation', () => {
   it('seeds the built-in city when stored data is missing, corrupt, or left with no places', () => {
     const fromNull = normalizeCityRecord(null, 500);
     expect(fromNull.cityName).toBe(DEFAULT_CITY.cityName);
-    expect(fromNull.places).toHaveLength(8);
+    expect(fromNull.places).toHaveLength(10);
     expect(fromNull.updatedAt).toBe(500);
     // Freshly seeded content is valid as-is.
     expect(hasCityErrors(validatePlaces(draftsFromCity(fromNull)))).toBe(false);
@@ -262,14 +269,14 @@ describe('normalisation', () => {
       places: [{ id: 'apartment', home: true, name: 'Apartment', description: 'Home.' }],
     });
     expect(onlyApartment.cityName).toBe(DEFAULT_CITY.cityName);
-    expect(onlyApartment.places).toHaveLength(8);
-    expect(onlyApartment.places[0]!.id).toBe('corner_cafe');
+    expect(onlyApartment.places).toHaveLength(10);
+    expect(onlyApartment.places[0]!.id).toBe('granite_and_pour');
 
     const noPlaces = normalizeCityRecord({ cityName: '   ' });
-    expect(noPlaces.cityName).toBe('Lantern City');
-    expect(noPlaces.places).toHaveLength(8);
+    expect(noPlaces.cityName).toBe('St. Clair Falls');
+    expect(noPlaces.places).toHaveLength(10);
 
-    expect(normalizeCityRecord('not-an-object').places).toHaveLength(8);
+    expect(normalizeCityRecord('not-an-object').places).toHaveLength(10);
   });
 
   it('rewrites literal city names in setup and places to the {{city}} tag', () => {
@@ -471,11 +478,11 @@ describe('drafts, dirtiness and save building', () => {
   it('maps saved places to drafts, creates blank new drafts, and detects edits', () => {
     const city = createDefaultCity(1);
     const drafts = draftsFromCity(city);
-    expect(drafts).toHaveLength(8);
+    expect(drafts).toHaveLength(10);
     expect(drafts[0]).toMatchObject({
-      key: 'corner_cafe',
-      id: 'corner_cafe',
-      name: 'The Corner Café',
+      key: 'granite_and_pour',
+      id: 'granite_and_pour',
+      name: 'Granite & Pour',
       backdrop: 'cafe',
     });
 
@@ -577,17 +584,17 @@ describe('drafts, dirtiness and save building', () => {
     expect(built.schemaVersion).toBe(1);
     expect(built.cityName).toBe(base.cityName);
     expect(built.premise).toBe(base.premise);
-    expect(built.places).toHaveLength(11);
+    expect(built.places).toHaveLength(13);
 
     expect(built.places[1]).toMatchObject({
-      id: 'old_town_diner',
+      id: 'falls_view_diner',
       name: 'Renamed Diner',
       backdrop: 'diner',
       summary: 'S'.repeat(200),
       description: 'D'.repeat(1200),
     });
 
-    expect(built.places[8]).toMatchObject({
+    expect(built.places[10]).toMatchObject({
       id: 'cafe',
       name: 'Café',
       backdrop: 'cafe',
@@ -596,12 +603,12 @@ describe('drafts, dirtiness and save building', () => {
       summary: 'New café summary.',
       description: 'A tiny new café.',
     });
-    expect(built.places[9]).toMatchObject({
+    expect(built.places[11]).toMatchObject({
       id: 'cafe_2',
       icon: BACKDROP_ICONS.bar,
       color: DEFAULT_PLACE_COLOR,
     });
-    expect(built.places[10]).toMatchObject({
+    expect(built.places[12]).toMatchObject({
       id: 'blank_summary',
       icon: 'market',
       color: '#aabbcc',

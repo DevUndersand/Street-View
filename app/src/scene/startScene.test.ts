@@ -164,7 +164,7 @@ function makeSave(): GameSave {
   maya.gaveContactInfo = true;
   maya.affinity = 12;
   maya.attraction = 5;
-  const cafe = snapshot.city.places.find((place) => place.id === 'corner_cafe')!;
+  const cafe = snapshot.city.places.find((place) => place.id === 'granite_and_pour')!;
   cafe.minorCharacters = [
     { id: 'minor_toni', name: 'Old Toni', summary: 'Runs the counter in {{city}}.' },
   ];
@@ -173,7 +173,7 @@ function makeSave(): GameSave {
 
 const EXISTING_SELECTION = {
   characterIds: ['cast:maya_chen'],
-  locationId: 'place:corner_cafe',
+  locationId: 'place:granite_and_pour',
   requestNewLocation: false,
 };
 
@@ -198,10 +198,10 @@ describe('buildSceneStartPromptPayload', () => {
       id: 'cast:maya_chen',
       name: 'Maya Chen',
       age: 27,
-      bio: 'New in Lantern City and runs the counter.',
+      bio: 'New in St. Clair Falls and runs the counter.',
       appearance: 'Ink on her hands and a dark apron.',
       personality: 'Grounded and observant.',
-      voice: 'Dry, low humor about Lantern City traffic.',
+      voice: 'Dry, low humor about St. Clair Falls traffic.',
       voiceByRelationship: {
         unknown: 'Polite but brisk.',
         friend: 'Warm, teasing, and easygoing.',
@@ -209,28 +209,28 @@ describe('buildSceneStartPromptPayload', () => {
       romance: 'Slow to trust.',
       sexuality: 'Keeps intimacy private.',
       statPreference: 'charm',
-      summary: 'Keeps the café running in Lantern City.',
+      summary: 'Keeps the café running in St. Clair Falls.',
       metProtagonist: true,
       gaveContactInfo: true,
       affinity: 12,
       attraction: 5,
       relationshipWithPlayer: {
         status: 'Friend',
-        summary: 'Trusts Wren in Lantern City.',
-        details: 'Trusts Wren in Lantern City. Keeps the back door unlocked for her.',
+        summary: 'Trusts Wren in St. Clair Falls.',
+        details: 'Trusts Wren in St. Clair Falls. Keeps the back door unlocked for her.',
       },
       home: {
-        name: "Maya's Loft in Lantern City",
+        name: "Maya's Loft in St. Clair Falls",
         summary: 'A small flat over a print shop.',
-        description: 'Warm lamps and shelves of mugs in Lantern City.',
+        description: 'Warm lamps and shelves of mugs in St. Clair Falls.',
       },
       relationships: {
         'cast:theo_park': {
           id: 'cast:theo_park',
           name: 'Theo Park',
           status: 'Friend',
-          summary: 'They trade shifts in Lantern City.',
-          details: 'They trade shifts in Lantern City. He covers for her on Fridays.',
+          summary: 'They trade shifts in St. Clair Falls.',
+          details: 'They trade shifts in St. Clair Falls. He covers for her on Fridays.',
           isInScene: false,
         },
       },
@@ -245,12 +245,12 @@ describe('buildSceneStartPromptPayload', () => {
     });
     expect(payload.presentCast.map((entry) => entry.id)).toEqual(['cast:maya_chen']);
 
-    expect(payload.location.id).toBe('place:corner_cafe');
+    expect(payload.location.id).toBe('place:granite_and_pour');
     expect(payload.location.name).not.toContain('{{city}}');
     expect(payload.location.summary).not.toContain('{{city}}');
     expect(payload.location.description).not.toContain('{{city}}');
     expect(payload.location.minorCharacters).toEqual([
-      { id: 'minor_toni', name: 'Old Toni', summary: 'Runs the counter in Lantern City.' },
+      { id: 'minor_toni', name: 'Old Toni', summary: 'Runs the counter in St. Clair Falls.' },
     ]);
     expect(payload.location.home).toBe(false);
     expect(payload.location.minor).toBe(false);
@@ -277,7 +277,7 @@ describe('buildSceneStartPromptPayload', () => {
     const withMaya = buildSceneStartPromptPayload(save, 'Coffee.', EXISTING_SELECTION);
     const mayaIds = withMaya.knownLocations.map((location) => location.id);
     expect(mayaIds).toContain('place:apartment');
-    expect(mayaIds).toContain('place:corner_cafe');
+    expect(mayaIds).toContain('place:granite_and_pour');
     expect(mayaIds).toContain('place:home_maya_chen');
     expect(mayaIds).not.toContain('place:home_theo_park');
 
@@ -307,8 +307,8 @@ describe('buildSceneStartPromptPayload', () => {
         id: 'cast:theo_park',
         name: 'Theo Park',
         status: 'Friend',
-        summary: 'They trade shifts in Lantern City.',
-        details: 'They trade shifts in Lantern City. He covers for her on Fridays.',
+        summary: 'They trade shifts in St. Clair Falls.',
+        details: 'They trade shifts in St. Clair Falls. He covers for her on Fridays.',
         isInScene: true,
       },
     });
@@ -317,15 +317,15 @@ describe('buildSceneStartPromptPayload', () => {
         id: 'cast:maya_chen',
         name: 'Maya Chen',
         status: 'Rival',
-        summary: 'Argues with Maya about Lantern City parking.',
-        details: 'Argues with Maya about Lantern City parking. It is mostly banter.',
+        summary: 'Argues with Maya about St. Clair Falls parking.',
+        details: 'Argues with Maya about St. Clair Falls parking. It is mostly banter.',
         isInScene: true,
       },
     });
     expect(theo!.relationshipWithPlayer).toEqual({
       status: 'Acquaintance',
-      summary: 'Knows Wren by name in Lantern City.',
-      details: 'Knows Wren by name in Lantern City. Waves from the bike rack.',
+      summary: 'Knows Wren by name in St. Clair Falls.',
+      details: 'Knows Wren by name in St. Clair Falls. Waves from the bike rack.',
     });
     expect(payload.location).toMatchObject({
       id: 'place:apartment',
@@ -353,12 +353,12 @@ describe('buildSceneStartPromptPayload', () => {
     );
     expect(payload.location).toEqual({
       id: null,
-      name: 'The Lantern City Ember Room',
+      name: 'The St. Clair Falls Ember Room',
       backdrop: 'bar',
       icon: 'drink',
       color: '#b76e4a',
-      summary: 'A low-lit room above Lantern City.',
-      description: 'Warm lamps over Lantern City.',
+      summary: 'A low-lit room above St. Clair Falls.',
+      description: 'Warm lamps over St. Clair Falls.',
       minorCharacters: [],
       home: false,
       minor: true,
@@ -439,7 +439,8 @@ describe('buildSceneStartPrompt', () => {
     expect(prompt.cityStyleMarkup).not.toContain('Opening instructions');
     expect(prompt.cityStyleMarkup).toContain(`**Tone:** ${tonePrompt(DEFAULT_TONE)}`);
     expect(prompt.cityStyleMarkup).toContain(`**Pace:** ${pacePrompt(DEFAULT_PACE)}`);
-    expect(prompt.sceneTimeMarkup).toBe('## Scene Time\n\nThursday 17 December 2026 · morning (Winter)');
+    expect(prompt.sceneTimeMarkup).toContain('## Scene Time\n\nThursday 17 December 2026 · morning (Winter)');
+    expect(prompt.sceneTimeMarkup).toContain('**Winter in St. Clair Falls:**');
     expect(prompt.playerActionMarkup).toBe('## Player Action\n\nMeet Maya for coffee.');
     expect(prompt.userPrompt).toBe(
       [
@@ -468,16 +469,16 @@ describe('buildSceneStartPrompt', () => {
     );
     expect(prompt.protagonistMarkup).toContain("* **Today's Schedule:**");
     expect(prompt.protagonistMarkup).toContain(
-      '  * **Morning – New location:** Morning walk in Lantern City — Down the block.',
+      '  * **Morning – New location:** Morning walk in St. Clair Falls — Down the block.',
     );
     expect(prompt.protagonistMarkup).not.toContain('*(silent');
     expect(prompt.protagonistMarkup).not.toContain('[Map 0');
     expect(prompt.protagonistMarkup).not.toContain('{{');
     expect(prompt.locationMarkup).toContain('## Current Location');
-    expect(prompt.locationMarkup).toContain('<!-- id: place:corner_cafe -->');
-    expect(prompt.locationMarkup).toContain('### The Corner Caf');
+    expect(prompt.locationMarkup).toContain('<!-- id: place:granite_and_pour -->');
+    expect(prompt.locationMarkup).toContain('### Granite & Pour');
     expect(prompt.locationMarkup).toContain('#### Recurring Background Regulars');
-    expect(prompt.locationMarkup).toContain('* **Old Toni:** Runs the counter in Lantern City.');
+    expect(prompt.locationMarkup).toContain('* **Old Toni:** Runs the counter in St. Clair Falls.');
     expect(prompt.locationMarkup).not.toContain('[Omit');
     expect(prompt.locationMarkup).not.toContain('Ambient scenery');
     expect(prompt.presentCastMarkup).toContain('<!-- id: cast:maya_chen -->');
@@ -490,7 +491,7 @@ describe('buildSceneStartPrompt', () => {
     );
     expect(prompt.presentCastMarkup).not.toContain('Polite but brisk.');
     expect(prompt.presentCastMarkup).toContain(
-      '* **Theo Park (Friend):** They trade shifts in Lantern City.',
+      '* **Theo Park (Friend):** They trade shifts in St. Clair Falls.',
     );
     expect(prompt.presentCastMarkup).toContain('**Morning — New location:** Morning errand');
     expect(prompt.presentCastMarkup).not.toContain('Friday plans');
@@ -532,13 +533,13 @@ describe('buildSceneStartPrompt', () => {
       requestNewLocation: false,
     });
     expect(prompt.presentCastMarkup).toContain('### Memories');
-    expect(prompt.presentCastMarkup).toContain('- Wren stayed for a second cup in Lantern City.');
+    expect(prompt.presentCastMarkup).toContain('- Wren stayed for a second cup in St. Clair Falls.');
     expect(prompt.presentCastMarkup).toContain('### Message History');
     expect(prompt.presentCastMarkup).toContain(
-      'Maya and Wren talked about meeting in Lantern City.',
+      'Maya and Wren talked about meeting in St. Clair Falls.',
     );
     expect(prompt.presentCastMarkup).toContain('### Recent Messages');
-    expect(prompt.presentCastMarkup).toContain('**You:** New message about Lantern City.');
+    expect(prompt.presentCastMarkup).toContain('**You:** New message about St. Clair Falls.');
     expect(prompt.presentCastMarkup).not.toContain('Old message');
     expect(prompt.presentCastMarkup).not.toContain('{{city}}');
   });
@@ -567,7 +568,7 @@ describe('buildSceneStartPrompt', () => {
     expect(prompt.locationMarkup).toContain('## Current Location');
     expect(prompt.locationMarkup).toContain('<!-- id: place:apartment -->');
     expect(prompt.locationMarkup).toContain('### The Blue Loft');
-    expect(prompt.locationMarkup).toContain('Two rooms and a tall window onto Lantern City.');
+    expect(prompt.locationMarkup).toContain('Two rooms and a tall window onto St. Clair Falls.');
     expect(prompt.locationMarkup).not.toContain('#### Recurring Background Regulars');
     expect(prompt.userPrompt).not.toContain('## Present Cast');
   });
@@ -593,8 +594,8 @@ describe('buildSceneStartPrompt', () => {
         '## Current Location',
         '',
         '<!-- id: new -->',
-        '### The Lantern City Ember Room',
-        'Warm lamps over Lantern City.',
+        '### The St. Clair Falls Ember Room',
+        'Warm lamps over St. Clair Falls.',
       ].join('\n'),
     );
     expect(prompt.locationMarkup).not.toContain('Recurring Background Regulars');

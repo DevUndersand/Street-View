@@ -18,7 +18,6 @@ import {
   DEFAULT_TONE,
   PACES,
   TONES,
-  formatStartDate,
   todayIsoDate,
 } from '@/wizard/setup';
 import { SetupWizard } from './SetupWizard';
@@ -122,7 +121,7 @@ function echoGenerationResponse(req: { body?: string }) {
     });
   } else if (system.includes('short cast summary')) {
     content = JSON.stringify({
-      summary: `${name} keeps a steady routine in Lantern City and notices more than they say. They are slow to ask for help. They are saving for something they have not named.`,
+      summary: `${name} keeps a steady routine in St. Clair Falls and notices more than they say. They are slow to ask for help. They are saving for something they have not named.`,
     });
   } else if (system.includes('opening narration')) {
     content = JSON.stringify({
@@ -130,7 +129,7 @@ function echoGenerationResponse(req: { body?: string }) {
         {
           speaker: 'narrator',
           mood: null,
-          message: 'You wake in a half-unpacked apartment as Lantern City stirs outside.',
+          message: 'You wake in a half-unpacked apartment as St. Clair Falls stirs outside.',
         },
         {
           speaker: 'narrator',
@@ -152,19 +151,31 @@ function echoGenerationResponse(req: { body?: string }) {
         description: 'A cozy residence shaped by the character’s routines.',
       },
     });
-  } else if (system.includes('personal Calendar')) {
+  } else if (system.includes('seasonal local events')) {
+    const assignedDates = [...user.matchAll(/^\* (\d{4}-\d{2}-\d{2}) \(/gm)].map((m) => m[1]!);
     content = JSON.stringify({
-      calendar: [
-        {
-          kind: 'recurring',
-          attendees: [],
-          weekday: 'monday',
-          time: 'evening',
-          title: `${name} evening shift`,
-          detail: 'At The Corner Café.',
-          locationId: 'corner_cafe',
-          newLocation: false,
+      events: assignedDates.map((date, idx) => ({
+        date,
+        title: `St. Clair Falls Event ${idx + 1}`,
+        detail: `A seasonal gathering on ${date}.`,
+        locationId: 'granite_and_pour',
+      })),
+    });
+  } else if (system.includes('reacts to this season')) {
+    const dateIds = [...user.matchAll(/^\* id: ([^ |]+)/gm)].map((m) => m[1]!);
+    const overrides: Record<string, { mode: string; note?: string }> = {};
+    for (const id of dateIds) {
+      overrides[id] = { mode: 'ignore', note: 'Normal routine.' };
+    }
+    content = JSON.stringify({ overrides });
+  } else if (system.includes('weekly default schedule')) {
+    content = JSON.stringify({
+      schedule: {
+        monday: {
+          evening: { location: 'granite_and_pour', activity: `${name} evening shift` },
         },
+      },
+      calendar: [
         {
           kind: 'once',
           attendees: [],
@@ -361,7 +372,7 @@ describe('SetupWizard', () => {
 
     const rail = screen.getByLabelText('Setup steps');
     const items = within(rail).getAllByRole('listitem');
-    expect(items).toHaveLength(8);
+    expect(items).toHaveLength(10);
     expect(items.map((item) => item.textContent)).toEqual([
       '1The City',
       '2Characters',
@@ -379,7 +390,7 @@ describe('SetupWizard', () => {
     // The city defaults are editable for this run only (not saved back to Data/city.json).
     const defaultCity = createDefaultCity(1);
     const cityNameInput = screen.getByLabelText(/^City name/);
-    expect(cityNameInput).toHaveValue('Lantern City');
+    expect(cityNameInput).toHaveValue('St. Clair Falls');
     expect(cityNameInput).toHaveAttribute('maxlength', '80');
     const premiseInput = screen.getByLabelText(/^Premise/) as HTMLTextAreaElement;
     expect(premiseInput).toHaveValue(defaultCity.premise);
@@ -407,26 +418,26 @@ describe('SetupWizard', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Add places' }));
     addAllAvailableInDialog('Add places');
     const placeList = screen.getByRole('list', { name: 'Places for this run' });
-    expect(within(placeList).getAllByRole('listitem')).toHaveLength(8);
+    expect(within(placeList).getAllByRole('listitem')).toHaveLength(10);
     expect(within(placeList).queryByRole('checkbox')).not.toBeInTheDocument();
     expect(
-      within(placeList).getByRole('button', { name: 'Edit The Corner Café for this run' }),
+      within(placeList).getByRole('button', { name: 'Edit Granite & Pour for this run' }),
     ).toBeInTheDocument();
-    expect(runPlaceInput('Name')).toHaveValue('The Corner Café');
+    expect(runPlaceInput('Name')).toHaveValue('Granite & Pour');
     expect(runPlaceInput('Summary')).toHaveValue(constantCafeSummary());
     const runEditor = screen.getByLabelText('Run-only place editor');
     expect(
-      within(runEditor).getByRole('heading', { level: 4, name: 'The Corner Café' }),
+      within(runEditor).getByRole('heading', { level: 4, name: 'Granite & Pour' }),
     ).toBeInTheDocument();
     // Clicking another card switches the run-copy editor.
     fireEvent.click(
-      within(placeList).getByRole('button', { name: 'Edit Marlowe Park for this run' }),
+      within(placeList).getByRole('button', { name: 'Edit Lower Falls Green for this run' }),
     );
-    expect(runPlaceInput('Name')).toHaveValue('Marlowe Park');
+    expect(runPlaceInput('Name')).toHaveValue('Lower Falls Green');
     fireEvent.click(
-      within(placeList).getByRole('button', { name: 'Edit The Corner Café for this run' }),
+      within(placeList).getByRole('button', { name: 'Edit Granite & Pour for this run' }),
     );
-    expect(runPlaceInput('Name')).toHaveValue('The Corner Café');
+    expect(runPlaceInput('Name')).toHaveValue('Granite & Pour');
     expect(runEditor).not.toHaveTextContent('Run copy:');
     expect(runEditor).not.toHaveTextContent('Edits apply only to this run');
     expect(screen.queryByText(/Edits apply only to this run/)).not.toBeInTheDocument();
@@ -516,7 +527,7 @@ describe('SetupWizard', () => {
     expect(saved!.stepIndex).toBe(2);
     expect(saved!.draft.protagonist.name).toBe('Wren');
     expect(saved!.draft.apartment.name).toBe('Harbor Flat');
-    expect(saved!.draft.placeIds).toHaveLength(8);
+    expect(saved!.draft.placeIds).toHaveLength(10);
     view.unmount();
 
     // Back at the Main Menu, Resume New Game reopens the wizard where it left off.
@@ -549,7 +560,7 @@ describe('SetupWizard', () => {
     expect(stepTitle()).toBe('Character Sheet');
     fireEvent.click(within(header).getByRole('button', { name: /The City/ }));
     expect(stepTitle()).toBe('The City');
-    expect(screen.getByLabelText(/^City name/)).toHaveValue('Lantern City');
+    expect(screen.getByLabelText(/^City name/)).toHaveValue('St. Clair Falls');
   });
 
   it('runs the multi-step Generate pass with LLM requests, unlocks Review only when done, and can be cancelled', async () => {
@@ -580,7 +591,8 @@ describe('SetupWizard', () => {
     const placesTasks = () =>
       screen.getByRole('list', { name: 'Minor characters generation tasks' });
     const homeTasks = () => screen.getByRole('list', { name: 'Character homes generation tasks' });
-    const characterTasks = () => screen.getByRole('list', { name: 'Calendars generation tasks' });
+    const characterTasks = () =>
+      screen.getByRole('list', { name: 'Schedules & calendars generation tasks' });
     const summaryTasks = () =>
       screen.getByRole('list', { name: 'Cast summaries generation tasks' });
     const allTopGroups = () => planGroups();
@@ -594,27 +606,29 @@ describe('SetupWizard', () => {
     expect(screen.queryByText('City & first home details')).not.toBeInTheDocument();
     expect(screen.queryByText('Protagonist details')).not.toBeInTheDocument();
 
-    // Top-level groups in order: locations, character homes, calendars, cast summaries, then opening narration.
+    // Top-level groups in order.
     expect(allTopGroups().map((item) => item.getAttribute('data-group-id'))).toEqual([
       'places',
       'homes',
+      'seasonEvents',
       'characters',
+      'specialDays',
       'summaries',
       'opening',
     ]);
 
-    // Minor characters are tracked per location: 8 locations = 8 rows, no batches.
+    // Minor characters are tracked per location: 10 locations = 8 rows, no batches.
     expect(groupToggle('places')).toHaveAttribute('aria-expanded', 'true');
     expect(groupToggle('places')).toHaveTextContent('Minor characters');
-    expect(groupToggle('places')).toHaveTextContent('8 locations');
+    expect(groupToggle('places')).toHaveTextContent('10 locations');
     expect(groupToggle('places')).toHaveTextContent('Waiting');
     expect(group('places')).toHaveAttribute('data-status', 'pending');
     const placeItems = within(placesTasks()).getAllByRole('listitem');
-    expect(placeItems).toHaveLength(8);
+    expect(placeItems).toHaveLength(10);
     expect(
       placeItems.map((item) => item.querySelector('[class*=generateItemTitle]')?.textContent ?? ''),
     ).toEqual(createDefaultCity(1).places.map((place) => place.name));
-    expect(placeItems[0]).toHaveTextContent('The Corner Café');
+    expect(placeItems[0]).toHaveTextContent('Granite & Pour');
     expect(placeItems[0]).toHaveTextContent('Waiting');
     expect(placeItems[0]).toHaveAttribute('data-status', 'pending');
     expect(placeItems[0]?.querySelector('[class*=generateItemDesc]')).toBeNull();
@@ -639,9 +653,9 @@ describe('SetupWizard', () => {
     ).toBe(true);
     expect(homeItems.every((item) => item.getAttribute('data-status') === 'pending')).toBe(true);
 
-    // Calendars: one row per cast member, title only (description cut).
+    // Schedules & calendars: one row per cast member, title only (description cut).
     expect(groupToggle('characters')).toHaveAttribute('aria-expanded', 'true');
-    expect(groupToggle('characters')).toHaveTextContent('Calendars');
+    expect(groupToggle('characters')).toHaveTextContent('Schedules & calendars');
     expect(groupToggle('characters')).toHaveTextContent('3 characters');
     const characterItems = within(characterTasks()).getAllByRole('listitem');
     expect(characterItems).toHaveLength(3);
@@ -685,21 +699,21 @@ describe('SetupWizard', () => {
     // Every request row also carries its own Generate button.
     expect(
       within(placeItems[0]!).getByRole('button', {
-        name: 'Generate minor characters for The Corner Café',
+        name: 'Generate minor characters for Granite & Pour',
       }),
     ).toBeEnabled();
     expect(
       within(homeItems[0]!).getByRole('button', { name: 'Generate home for Maya Chen' }),
     ).toBeEnabled();
     const calendarBeforeHome = within(characterItems[0]!).getByRole('button', {
-      name: 'Generate calendar for Maya Chen',
+      name: 'Generate schedule & calendar for Maya Chen',
     });
     expect(calendarBeforeHome).toBeDisabled();
     expect(calendarBeforeHome).toHaveAttribute('title', "Generate this character's home first.");
     expect(
       within(summaryItems[0]!).getByRole('button', { name: 'Generate summary for Maya Chen' }),
     ).toBeEnabled();
-    expect(screen.getByTestId('generate-progress')).toHaveTextContent('0 of 18 complete');
+    expect(screen.getByTestId('generate-progress')).toHaveTextContent('0 of 24 complete');
 
     // Branches collapse and expand without losing their progress summary.
     fireEvent.click(groupToggle('places'));
@@ -711,7 +725,7 @@ describe('SetupWizard', () => {
     expect(group('homes')).toHaveTextContent('3 characters');
     fireEvent.click(groupToggle('places'));
     expect(groupToggle('places')).toHaveAttribute('aria-expanded', 'true');
-    expect(within(placesTasks()).getAllByRole('listitem')).toHaveLength(8);
+    expect(within(placesTasks()).getAllByRole('listitem')).toHaveLength(10);
     fireEvent.click(groupToggle('homes'));
     expect(groupToggle('homes')).toHaveAttribute('aria-expanded', 'false');
     expect(
@@ -723,7 +737,7 @@ describe('SetupWizard', () => {
     fireEvent.click(groupToggle('characters'));
     expect(groupToggle('characters')).toHaveAttribute('aria-expanded', 'false');
     expect(
-      screen.queryByRole('list', { name: 'Calendars generation tasks' }),
+      screen.queryByRole('list', { name: 'Schedules & calendars generation tasks' }),
     ).not.toBeInTheDocument();
     fireEvent.click(groupToggle('characters'));
     expect(groupToggle('characters')).toHaveAttribute('aria-expanded', 'true');
@@ -767,7 +781,7 @@ describe('SetupWizard', () => {
     );
     clickButton('Generate All');
     expect(
-      await screen.findByText('Generating minor characters for The Corner Café.'),
+      await screen.findByText('Generating minor characters for Granite & Pour.'),
     ).toBeInTheDocument();
     expect(within(header).getByRole('button', { name: /The City/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
@@ -778,7 +792,7 @@ describe('SetupWizard', () => {
       'aria-current',
       'step',
     );
-    expect(groupToggle('places')).toHaveTextContent('0 of 8 done');
+    expect(groupToggle('places')).toHaveTextContent('0 of 10 done');
     expect(group('homes')).toHaveAttribute('data-status', 'pending');
     expect(groupToggle('homes')).toHaveTextContent('Waiting');
     expect(group('characters')).toHaveAttribute('data-status', 'pending');
@@ -786,7 +800,7 @@ describe('SetupWizard', () => {
     expect(group('summaries')).toHaveAttribute('data-status', 'pending');
     expect(groupToggle('summaries')).toHaveTextContent('Waiting');
     expect(group('opening')).toHaveAttribute('data-status', 'pending');
-    expect(screen.getByTestId('generate-progress')).toHaveTextContent('0 of 18 complete');
+    expect(screen.getByTestId('generate-progress')).toHaveTextContent('0 of 24 complete');
     await waitFor(() => expect(pending).toHaveLength(1));
     expect(pending[0]!.signal?.aborted).toBe(false);
 
@@ -795,22 +809,22 @@ describe('SetupWizard', () => {
       pending[0]!.resolve(echoGenerationResponse(pending[0]!.req));
     });
     expect(
-      await screen.findByText('Generating minor characters for The Old Town Diner.'),
+      await screen.findByText('Generating minor characters for Falls View Late Diner.'),
     ).toBeInTheDocument();
     await waitFor(() => expect(pending).toHaveLength(2));
     expect(pending[1]!.signal?.aborted).toBe(false);
-    expect(groupToggle('places')).toHaveTextContent('1 of 8 done');
+    expect(groupToggle('places')).toHaveTextContent('1 of 10 done');
     expect(within(placesTasks()).getAllByRole('listitem')[0]).toHaveAttribute(
       'data-status',
       'done',
     );
-    expect(screen.getByTestId('generate-progress')).toHaveTextContent('1 of 18 complete');
+    expect(screen.getByTestId('generate-progress')).toHaveTextContent('1 of 24 complete');
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel generation' }));
     expect(screen.getByText('Generation cancelled.')).toBeInTheDocument();
     expect(pending[1]!.signal?.aborted).toBe(true);
     expect(
-      screen.queryByText('Generating minor characters for The Old Town Diner.'),
+      screen.queryByText('Generating minor characters for Falls View Late Diner.'),
     ).not.toBeInTheDocument();
     expect(within(header).getByRole('button', { name: /Review/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
@@ -824,25 +838,25 @@ describe('SetupWizard', () => {
       'data-status',
       'pending',
     );
-    expect(groupToggle('places')).toHaveTextContent('1 of 8 done');
+    expect(groupToggle('places')).toHaveTextContent('1 of 10 done');
     expect(groupToggle('homes')).toHaveTextContent('Waiting');
     expect(groupToggle('characters')).toHaveTextContent('Waiting');
     expect(groupToggle('summaries')).toHaveTextContent('Waiting');
     expect(group('opening')).toHaveTextContent('Waiting');
-    expect(screen.getByTestId('generate-progress')).toHaveTextContent('1 of 18 complete');
+    expect(screen.getByTestId('generate-progress')).toHaveTextContent('1 of 24 complete');
     // The generated minor character survived the cancel and can still be edited.
     fireEvent.click(
       within(within(placesTasks()).getAllByRole('listitem')[0]!).getByRole('button', {
-        name: 'Edit result for minor characters for The Corner Café',
+        name: 'Edit result for minor characters for Granite & Pour',
       }),
     );
     const keptPlacePanel = within(within(placesTasks()).getAllByRole('listitem')[0]!).getByRole(
       'group',
       {
-        name: 'Edit result for minor characters for The Corner Café',
+        name: 'Edit result for minor characters for Granite & Pour',
       },
     );
-    expect(within(keptPlacePanel).getByLabelText('Name')).toHaveValue('Mina of The Corner Café');
+    expect(within(keptPlacePanel).getByLabelText('Name')).toHaveValue('Mina of Granite & Pour');
 
     // Generate All resumes after cancel: the kept first location is skipped, the rest run.
     requestSpy.mockClear();
@@ -851,8 +865,8 @@ describe('SetupWizard', () => {
     await screen.findByText('Details generated \u2014 Review is ready.', undefined, {
       timeout: 20000,
     });
-    // 7 remaining locations + 3 homes + 3 calendars + 3 cast summaries + opening narration = 17 requests.
-    expect(requestSpy.mock.calls.length).toBe(7 + 3 + 3 + 3 + 1);
+    // 7 remaining locations + 3 homes + 1 season events + 3 calendars + 3 special days + 3 cast summaries + opening narration = 21 requests.
+    expect(requestSpy.mock.calls.length).toBe(9 + 3 + 1 + 3 + 3 + 3 + 1);
     expect(within(header).getByRole('button', { name: /Review/ })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Generate All' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
@@ -875,7 +889,7 @@ describe('SetupWizard', () => {
     ).toBe(true);
     expect(group('places')).not.toHaveAttribute('aria-current');
     expect(group('opening')).toHaveAttribute('data-status', 'done');
-    expect(screen.getByTestId('generate-progress')).toHaveTextContent('18 of 18 complete');
+    expect(screen.getByTestId('generate-progress')).toHaveTextContent('24 of 24 complete');
     goNext();
     expect(stepTitle()).toBe('Review');
     // Review shows generated homes and the calendar populated from the cast schedules.
@@ -890,20 +904,19 @@ describe('SetupWizard', () => {
     expect(castCalendars).toHaveTextContent('Maya Chen evening shift');
     expect(castCalendars).toHaveTextContent('Theo Park evening shift');
     expect(castCalendars).toHaveTextContent('Rin Sato hobby afternoon');
-    expect(castCalendars).toHaveTextContent('Recurring');
     expect(castCalendars).toHaveTextContent('Once-off');
     expect(calendarReview).toHaveTextContent('Your Calendar app shows only your own calendar.');
     // Cast summaries appear per character in Review with the city tag resolved.
     const summariesReview = screen.getByRole('region', { name: 'Cast summaries' });
     expect(summariesReview).toHaveTextContent(
-      'Maya Chen keeps a steady routine in Lantern City and notices more than they say.',
+      'Maya Chen keeps a steady routine in St. Clair Falls and notices more than they say.',
     );
-    expect(summariesReview).toHaveTextContent('Rin Sato keeps a steady routine in Lantern City');
+    expect(summariesReview).toHaveTextContent('Rin Sato keeps a steady routine in St. Clair Falls');
     expect(summariesReview).not.toHaveTextContent('{{city}}');
     // Generated opening narration is shown in Review with the city tag resolved.
     const openingReview = screen.getByRole('region', { name: 'Opening narration' });
     expect(openingReview).toHaveTextContent(
-      'You wake in a half-unpacked apartment as Lantern City stirs outside.',
+      'You wake in a half-unpacked apartment as St. Clair Falls stirs outside.',
     );
     expect(openingReview).toHaveTextContent('A tram bell rings below the window.');
     expect(openingReview).not.toHaveTextContent('{{city}}');
@@ -924,9 +937,9 @@ describe('SetupWizard', () => {
       if (!row) throw new Error(`Missing task row ${title}`);
       return row;
     };
-    const placeRow = () => taskRow('Minor characters generation tasks', 'The Corner Café');
+    const placeRow = () => taskRow('Minor characters generation tasks', 'Granite & Pour');
     const homeRow = () => taskRow('Character homes generation tasks', 'Maya Chen');
-    const calendarRow = () => taskRow('Calendars generation tasks', 'Maya Chen');
+    const calendarRow = () => taskRow('Schedules & calendars generation tasks', 'Maya Chen');
     const summaryRow = () => taskRow('Cast summaries generation tasks', 'Maya Chen');
     const openingRow = () => {
       const row = within(orderTree())
@@ -939,37 +952,37 @@ describe('SetupWizard', () => {
     // Individual Generate on one location only marks that request done.
     fireEvent.click(
       within(placeRow()).getByRole('button', {
-        name: 'Generate minor characters for The Corner Café',
+        name: 'Generate minor characters for Granite & Pour',
       }),
     );
     expect(
-      await screen.findByText('Generated minor characters for The Corner Café.'),
+      await screen.findByText('Generated minor characters for Granite & Pour.'),
     ).toBeInTheDocument();
     expect(requestSpy).toHaveBeenCalledTimes(1);
     expect(
       within(placeRow()).getByRole('button', {
-        name: 'Regenerate minor characters for The Corner Café',
+        name: 'Regenerate minor characters for Granite & Pour',
       }),
     ).toBeEnabled();
     expect(
-      within(taskRow('Minor characters generation tasks', 'The Old Town Diner')).getByRole(
+      within(taskRow('Minor characters generation tasks', 'Falls View Late Diner')).getByRole(
         'button',
-        { name: 'Generate minor characters for The Old Town Diner' },
+        { name: 'Generate minor characters for Falls View Late Diner' },
       ),
     ).toBeEnabled();
-    expect(screen.getByTestId('generate-progress')).toHaveTextContent('1 of 18 complete');
+    expect(screen.getByTestId('generate-progress')).toHaveTextContent('1 of 24 complete');
     expect(within(header).getByRole('button', { name: /Review/ })).toBeDisabled();
 
     // Open the generated minor characters and edit them manually.
     fireEvent.click(
       within(placeRow()).getByRole('button', {
-        name: 'Edit result for minor characters for The Corner Café',
+        name: 'Edit result for minor characters for Granite & Pour',
       }),
     );
     let panel = within(placeRow()).getByRole('group', {
-      name: 'Edit result for minor characters for The Corner Café',
+      name: 'Edit result for minor characters for Granite & Pour',
     });
-    expect(within(panel).getByLabelText('Name')).toHaveValue('Mina of The Corner Café');
+    expect(within(panel).getByLabelText('Name')).toHaveValue('Mina of Granite & Pour');
     expect(within(panel).getByLabelText('Summary')).toHaveValue(
       'Behind the counter, warm and brisk.',
     );
@@ -979,25 +992,25 @@ describe('SetupWizard', () => {
     // Regenerate adds a new minor character while keeping the manual edit.
     fireEvent.click(
       within(placeRow()).getByRole('button', {
-        name: 'Regenerate minor characters for The Corner Café',
+        name: 'Regenerate minor characters for Granite & Pour',
       }),
     );
     expect(
-      await screen.findByText('Regenerated minor characters for The Corner Café.'),
+      await screen.findByText('Regenerated minor characters for Granite & Pour.'),
     ).toBeInTheDocument();
     expect(requestSpy).toHaveBeenCalledTimes(2);
     panel = within(placeRow()).getByRole('group', {
-      name: 'Edit result for minor characters for The Corner Café',
+      name: 'Edit result for minor characters for Granite & Pour',
     });
     const minorList = within(panel).getByRole('list', {
-      name: 'Minor characters for The Corner Café',
+      name: 'Minor characters for Granite & Pour',
     });
     expect(within(minorList).getAllByRole('listitem')).toHaveLength(2);
     expect(within(minorList).getByText('Mira')).toBeInTheDocument();
 
     // Calendars require their character's generated home first.
     const calendarButton = within(calendarRow()).getByRole('button', {
-      name: 'Generate calendar for Maya Chen',
+      name: 'Generate schedule & calendar for Maya Chen',
     });
     expect(calendarButton).toBeDisabled();
     expect(calendarButton).toHaveAttribute('title', "Generate this character's home first.");
@@ -1006,7 +1019,7 @@ describe('SetupWizard', () => {
     fireEvent.click(within(homeRow()).getByRole('button', { name: 'Generate home for Maya Chen' }));
     expect(await screen.findByText('Generated home for Maya Chen.')).toBeInTheDocument();
     expect(
-      within(calendarRow()).getByRole('button', { name: 'Generate calendar for Maya Chen' }),
+      within(calendarRow()).getByRole('button', { name: 'Generate schedule & calendar for Maya Chen' }),
     ).toBeEnabled();
     fireEvent.click(
       within(homeRow()).getByRole('button', { name: 'Edit result for home for Maya Chen' }),
@@ -1020,16 +1033,18 @@ describe('SetupWizard', () => {
     });
     expect(within(homePanel).getByLabelText('Home name')).toHaveValue('The Blue Loft');
 
-    // Calendar result opens and edits: each event is recurring or once-off.
+    // Calendar result opens and edits: strictly once-off events (Phase 1).
     fireEvent.click(
-      within(calendarRow()).getByRole('button', { name: 'Generate calendar for Maya Chen' }),
+      within(calendarRow()).getByRole('button', { name: 'Generate schedule & calendar for Maya Chen' }),
     );
-    expect(await screen.findByText('Generated calendar for Maya Chen.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Generated schedule & calendar for Maya Chen.'),
+    ).toBeInTheDocument();
     const calendarRequest = requestSpy.mock.calls.find(([req]) => {
       const body = JSON.parse(req.body ?? '{}') as {
         messages?: { role: string; content: string }[];
       };
-      return (body.messages?.[0]?.content ?? '').includes('personal Calendar');
+      return (body.messages?.[0]?.content ?? '').includes('weekly default schedule');
     });
     const calendarBody = JSON.parse(calendarRequest![0].body ?? '{}') as {
       messages?: { role: string; content: string }[];
@@ -1039,44 +1054,31 @@ describe('SetupWizard', () => {
     expect(calendarUser).toContain('**Location id:** home_maya_chen');
     expect(calendarUser).toContain('**Name:** The Blue Loft');
     fireEvent.click(
-      within(calendarRow()).getByRole('button', { name: 'Edit result for calendar for Maya Chen' }),
+      within(calendarRow()).getByRole('button', { name: 'Edit result for schedule & calendar for Maya Chen' }),
     );
     const calendarPanel = within(calendarRow()).getByRole('group', {
-      name: 'Edit result for calendar for Maya Chen',
+      name: 'Edit result for schedule & calendar for Maya Chen',
     });
     expect(
       within(calendarPanel).getByRole('list', { name: 'Calendar events for Maya Chen' }),
     ).toBeInTheDocument();
-    const typeSelects = within(calendarPanel).getAllByLabelText('Type');
-    expect(typeSelects.map((select) => (select as HTMLSelectElement).value)).toEqual([
-      'recurring',
-      'once',
-    ]);
-    expect(within(calendarPanel).getAllByLabelText('Weekday')[0]).toHaveValue('monday');
     expect(within(calendarPanel).getAllByLabelText('Date')[0]).toHaveValue(
       shiftCalendarDate(todayIsoDate(), 2),
     );
     const locationSelects = within(calendarPanel).getAllByLabelText('Location');
-    expect(locationSelects.map((select) => (select as HTMLSelectElement).value)).toEqual([
-      'corner_cafe',
-      '',
-    ]);
+    expect(locationSelects.map((select) => (select as HTMLSelectElement).value)).toEqual(['']);
     const homeOption = Array.from((locationSelects[0] as HTMLSelectElement).options).find(
       (option) => option.value === 'home_maya_chen',
     );
     expect(homeOption?.textContent).toBe('The Blue Loft');
-    fireEvent.change(locationSelects[1]!, { target: { value: 'corner_cafe' } });
+    fireEvent.change(locationSelects[0]!, { target: { value: 'granite_and_pour' } });
     expect(
-      (within(calendarPanel).getAllByLabelText('Location')[1] as HTMLSelectElement).value,
-    ).toBe('corner_cafe');
+      (within(calendarPanel).getAllByLabelText('Location')[0] as HTMLSelectElement).value,
+    ).toBe('granite_and_pour');
     const titleInputs = within(calendarPanel).getAllByLabelText('Title');
-    expect(titleInputs[0]).toHaveValue('Maya Chen evening shift');
-    fireEvent.change(titleInputs[0]!, { target: { value: 'Evening shift' } });
-    expect(within(calendarPanel).getAllByLabelText('Title')[0]).toHaveValue('Evening shift');
-    // Switching an event's type to once-off keeps its title and asks for a date.
-    fireEvent.change(typeSelects[0]!, { target: { value: 'once' } });
-    expect(within(calendarPanel).getAllByLabelText('Date')).toHaveLength(2);
-    expect(within(calendarPanel).getAllByLabelText('Title')[0]).toHaveValue('Evening shift');
+    expect(titleInputs[0]).toHaveValue('Maya Chen hobby afternoon');
+    fireEvent.change(titleInputs[0]!, { target: { value: 'Hobby afternoon' } });
+    expect(within(calendarPanel).getAllByLabelText('Title')[0]).toHaveValue('Hobby afternoon');
 
     // Cast summary result opens and edits.
     fireEvent.click(
@@ -1113,7 +1115,7 @@ describe('SetupWizard', () => {
     expect(narrationInput).toHaveValue('You wake to sunlight.');
 
     expect(requestSpy).toHaveBeenCalledTimes(6);
-    expect(screen.getByTestId('generate-progress')).toHaveTextContent('5 of 18 complete');
+    expect(screen.getByTestId('generate-progress')).toHaveTextContent('5 of 24 complete');
     expect(within(header).getByRole('button', { name: /Review/ })).toBeDisabled();
   });
 
@@ -1128,7 +1130,7 @@ describe('SetupWizard', () => {
       fireEvent.click(screen.getByRole('button', { name: /^Remove .+ from this run$/ }));
       removeGuard += 1;
     }
-    expect(removeGuard).toBe(8);
+    expect(removeGuard).toBe(10);
     expect(screen.queryByRole('list', { name: 'Places for this run' })).not.toBeInTheDocument();
     expect(
       screen.getByText(
@@ -1149,13 +1151,13 @@ describe('SetupWizard', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Add places' }));
     const addDialog = screen.getByRole('dialog', { name: 'Add places' });
     const availablePlaces = within(addDialog).getByRole('list', { name: 'Available places' });
-    expect(within(availablePlaces).getAllByRole('listitem')).toHaveLength(8);
+    expect(within(availablePlaces).getAllByRole('listitem')).toHaveLength(10);
     // No instruction hint above the list; the checkboxes and Add selected button are self-explanatory.
     expect(within(addDialog).queryByText(/Select one or more places/)).not.toBeInTheDocument();
     const addSelectedPlacesBtn = within(addDialog).getByRole('button', { name: 'Add selected' });
     expect(addSelectedPlacesBtn).toBeDisabled();
-    const cafeCheck = within(addDialog).getByRole('checkbox', { name: 'Select The Corner Café' });
-    const parkCheck = within(addDialog).getByRole('checkbox', { name: 'Select Marlowe Park' });
+    const cafeCheck = within(addDialog).getByRole('checkbox', { name: 'Select Granite & Pour' });
+    const parkCheck = within(addDialog).getByRole('checkbox', { name: 'Select Lower Falls Green' });
     expect(cafeCheck).not.toBeChecked();
     expect(parkCheck).not.toBeChecked();
     fireEvent.click(cafeCheck);
@@ -1168,13 +1170,13 @@ describe('SetupWizard', () => {
     const restoredPlaceList = screen.getByRole('list', { name: 'Places for this run' });
     expect(within(restoredPlaceList).getAllByRole('listitem')).toHaveLength(2);
     expect(
-      within(restoredPlaceList).getByRole('button', { name: 'Edit The Corner Café for this run' }),
+      within(restoredPlaceList).getByRole('button', { name: 'Edit Granite & Pour for this run' }),
     ).toBeInTheDocument();
     expect(
-      within(restoredPlaceList).getByRole('button', { name: 'Edit Marlowe Park for this run' }),
+      within(restoredPlaceList).getByRole('button', { name: 'Edit Lower Falls Green for this run' }),
     ).toBeInTheDocument();
     // The first newly added place in library order gets focus.
-    expect(runPlaceInput('Name')).toHaveValue('The Corner Café');
+    expect(runPlaceInput('Name')).toHaveValue('Granite & Pour');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     goNext();
     expect(stepTitle()).toBe('Characters');
@@ -1184,7 +1186,7 @@ describe('SetupWizard', () => {
     // Run-only editing: update the copy, see the Edited flag, and reset it.
     const cafe = useCity.getState().city!.places[0]!;
     fireEvent.change(runPlaceInput('Name'), {
-      target: { value: '  The Corner Café (Run)  ' },
+      target: { value: '  Granite & Pour (Run)  ' },
     });
     fireEvent.change(runPlaceInput('Summary'), {
       target: { value: 'Run-only summary.' },
@@ -1194,7 +1196,7 @@ describe('SetupWizard', () => {
     });
     expect(screen.getByRole('button', { name: 'Reset to library' })).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /Edit The Corner Café \(Run\) for this run/ }),
+      screen.getByRole('button', { name: /Edit Granite & Pour \(Run\) for this run/ }),
     ).toHaveTextContent('Edited');
     expect(useCity.getState().city!.places[0]).toEqual(cafe);
     fireEvent.click(screen.getByRole('button', { name: 'Reset to library' }));
@@ -1207,7 +1209,7 @@ describe('SetupWizard', () => {
 
     // Run-only icon: the detail header icon button opens the picker; choosing a new
     // icon flags the copy as edited without touching the library place. Reset restores it.
-    fireEvent.click(screen.getByRole('button', { name: 'Change icon for The Corner Café' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change icon for Granite & Pour' }));
     let iconDialog = screen.getByRole('dialog', { name: 'Choose icon' });
     let iconGroup = within(iconDialog).getByRole('group', { name: 'Place icons' });
     expect(within(iconGroup).getAllByRole('button')).toHaveLength(PLACE_ICON_IDS.length);
@@ -1220,7 +1222,7 @@ describe('SetupWizard', () => {
     // The list card picks up the chosen Star glyph for this run.
     expect(
       screen
-        .getByRole('button', { name: 'Edit The Corner Café for this run' })
+        .getByRole('button', { name: 'Edit Granite & Pour for this run' })
         .querySelector('path')
         ?.getAttribute('d'),
     ).toBe('M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z');
@@ -1230,7 +1232,7 @@ describe('SetupWizard', () => {
     expect(useCity.getState().city!.places[0]).toEqual(cafe);
     fireEvent.click(screen.getByRole('button', { name: 'Reset to library' }));
     expect(screen.queryByRole('button', { name: 'Reset to library' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Change icon for The Corner Café' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change icon for Granite & Pour' }));
     iconDialog = screen.getByRole('dialog', { name: 'Choose icon' });
     iconGroup = within(iconDialog).getByRole('group', { name: 'Place icons' });
     expect(within(iconGroup).getByRole('button', { name: 'Coffee' })).toHaveAttribute(
@@ -1337,7 +1339,7 @@ describe('SetupWizard', () => {
 
     // Editing the wizard fields never rewrites the saved city defaults.
     expect(useCity.getState().city).toBe(libraryCity);
-    expect(useCity.getState().city!.cityName).toBe('Lantern City');
+    expect(useCity.getState().city!.cityName).toBe('St. Clair Falls');
     expect(useCity.getState().city!.premise).toBe(libraryCity.premise);
 
     // Blank required city fields block Next with clear errors.
@@ -1386,7 +1388,7 @@ describe('SetupWizard', () => {
     );
     expect(screen.getByText('Default title: unnamed — Harbor City')).toBeInTheDocument();
     // The city library defaults remain untouched.
-    expect(useCity.getState().city!.cityName).toBe('Lantern City');
+    expect(useCity.getState().city!.cityName).toBe('St. Clair Falls');
     expect(useCity.getState().city!.premise).toBe(libraryCity.premise);
   });
 
@@ -1912,22 +1914,25 @@ describe('SetupWizard', () => {
     expect(stepTitle()).toBe('Tone & Pace');
   });
 
-  it('sets the start date on The City step (falling back to today) and sets tone and pace', async () => {
+  it('sets the starting season on The City step and sets tone and pace', async () => {
     await openWizard();
 
-    const today = todayIsoDate();
-    const todayFormatted = formatStartDate(today);
-    const dateInput = () => screen.getByLabelText('Start date');
-    expect(dateInput()).toHaveValue(today);
-    expect(screen.getByText(todayFormatted)).toBeInTheDocument();
+    const seasonSelect = () => screen.getByLabelText('Starting season');
     expect(screen.getByText('Day 1 · Morning')).toBeInTheDocument();
 
-    fireEvent.change(dateInput(), { target: { value: '2026-12-17' } });
-    expect(screen.getByText('Thursday 17 December 2026')).toBeInTheDocument();
+    fireEvent.change(seasonSelect(), { target: { value: 'spring' } });
+    expect(seasonSelect()).toHaveValue('spring');
+    expect(screen.getByText(/1 March/)).toBeInTheDocument();
 
-    // Blank dates fall back to today and say so.
-    fireEvent.change(dateInput(), { target: { value: '' } });
-    expect(screen.getByText(`${todayFormatted} · today`)).toBeInTheDocument();
+    fireEvent.change(seasonSelect(), { target: { value: 'winter' } });
+    expect(seasonSelect()).toHaveValue('winter');
+    expect(screen.getByText(/1 December/)).toBeInTheDocument();
+
+    // Optional seasonal note fields are present for all four seasons.
+    expect(screen.getByLabelText('City in Spring')).toBeInTheDocument();
+    expect(screen.getByLabelText('City in Summer')).toBeInTheDocument();
+    expect(screen.getByLabelText('City in Autumn')).toBeInTheDocument();
+    expect(screen.getByLabelText('City in Winter')).toBeInTheDocument();
 
     const header = screen.getByLabelText('Setup steps');
     fireEvent.click(within(header).getByRole('button', { name: /Tone & Pace/ }));
@@ -1992,7 +1997,7 @@ describe('SetupWizard', () => {
     const requestSpy = vi.spyOn(platform.http, 'request');
     useUI.setState({ screen: 'setup' });
     await openWizard();
-    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-12-17' } });
+    fireEvent.change(screen.getByLabelText('Starting season'), { target: { value: 'winter' } });
     goNext(); // Characters
 
     // Enter the protagonist on the way through so the Review can show it.
@@ -2271,7 +2276,7 @@ describe('SetupWizard', () => {
     const callsAfterGeneration = requestSpy.mock.calls.length;
 
     // Every choice is summarized.
-    expect(screen.getByRole('region', { name: 'City & home' })).toHaveTextContent('Lantern City');
+    expect(screen.getByRole('region', { name: 'City & home' })).toHaveTextContent('St. Clair Falls');
     expect(screen.getByRole('region', { name: 'City & home' })).toHaveTextContent(
       'Flat 3B, Mercer Court · $800 / week · first due Day 8',
     );
@@ -2300,7 +2305,8 @@ describe('SetupWizard', () => {
     expect(sheet).toHaveTextContent('$5,000 starting cash');
     expect(sheet).toHaveTextContent('$800 weekly rent (first due Day 8)');
     const world = screen.getByRole('region', { name: 'When, tone & pace' });
-    expect(world).toHaveTextContent('Day 1 · Thursday 17 December 2026 · Morning');
+    expect(world).toHaveTextContent('Day 1 · Winter ·');
+    expect(world).toHaveTextContent('Morning');
     expect(world).toHaveTextContent('Dreamlike and wistful');
     expect(world).toHaveTextContent('Quick scenes with long pauses');
     const relationships = screen.getByRole('region', {
@@ -2324,14 +2330,14 @@ describe('SetupWizard', () => {
 
     // Save title defaults to <protagonist> — <city name>; editing sticks and can be reset.
     const title = screen.getByRole('textbox', { name: 'Save title' });
-    expect(title).toHaveValue('Wren — Lantern City');
-    expect(screen.getByText('Default title: Wren — Lantern City')).toBeInTheDocument();
+    expect(title).toHaveValue('Wren — St. Clair Falls');
+    expect(screen.getByText('Default title: Wren — St. Clair Falls')).toBeInTheDocument();
     fireEvent.change(title, { target: { value: 'A Lamp in the Window' } });
     expect(title).toHaveValue('A Lamp in the Window');
-    expect(screen.getByText('Default title: Wren — Lantern City')).toBeInTheDocument();
+    expect(screen.getByText('Default title: Wren — St. Clair Falls')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Use default title' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Use default title' }));
-    expect(title).toHaveValue('Wren — Lantern City');
+    expect(title).toHaveValue('Wren — St. Clair Falls');
     expect(screen.queryByRole('button', { name: 'Use default title' })).not.toBeInTheDocument();
 
     // Clearing the title is invalid and blocks Start.
@@ -2351,15 +2357,15 @@ describe('SetupWizard', () => {
     const saved = await loadGameSave(saveId!);
     expect(saved).not.toBeNull();
     expect(saved).toMatchObject({
-      schemaVersion: 6,
+      schemaVersion: 7,
       title: 'A Lamp in the Window',
       clock: { day: 1, slot: 'morning' },
       cash: 5000,
     });
     expect(saved).not.toHaveProperty('turn');
     expect(saved!.snapshot.saveTitle).toBe('A Lamp in the Window');
-    expect(saved!.snapshot.city.cityName).toBe('Lantern City');
-    expect(saved!.snapshot.city.places.map((place) => place.id)).toContain('corner_cafe');
+    expect(saved!.snapshot.city.cityName).toBe('St. Clair Falls');
+    expect(saved!.snapshot.city.places.map((place) => place.id)).toContain('granite_and_pour');
     expect(saved!.snapshot.castIds).toEqual(['maya_chen', 'theo_park', 'rin_sato']);
     expect(saved!.snapshot.protagonist).toMatchObject({
       name: 'Wren',
@@ -2372,19 +2378,16 @@ describe('SetupWizard', () => {
     expect(saved!.snapshot.protagonist).not.toHaveProperty('background');
     expect(saved!.snapshot).not.toHaveProperty('calendar');
     expect(saved!.snapshot).not.toHaveProperty('bibles');
-    expect(saved!.snapshot.cast.maya_chen!.calendar.length).toBeGreaterThan(0);
-    expect(saved!.snapshot.cast.maya_chen!.calendar[0]).toMatchObject({
-      kind: 'recurring',
-      attendees: [],
-      weekday: 'monday',
+    expect(saved!.snapshot.cast.maya_chen!.schedule.monday.evening).toEqual({
+      location: 'granite_and_pour',
+      activity: 'Maya Chen evening shift',
     });
-    expect(saved!.snapshot.cast.maya_chen!.calendar[1]).toMatchObject({
+    expect(saved!.snapshot.cast.maya_chen!.calendar).toHaveLength(1);
+    expect(saved!.snapshot.cast.maya_chen!.calendar[0]).toMatchObject({
       kind: 'once',
       attendees: [],
-      date: '2026-12-19',
       summary: '',
     });
-    // The generated date came from the explicit 2026-12-17 opening week.
     expect(saved!.snapshot.protagonist.calendar).toEqual([]);
     expect(saved!.snapshot.openingMessages).toHaveLength(3);
     expect(saved!.snapshot.openingMessages[0]).toContain('{{city}}');
@@ -2433,28 +2436,28 @@ describe('SetupWizard', () => {
       place: 'Flat 3B, Mercer Court',
       cash: 5000,
     });
-    expect(useGame.getState().recentSaves[0]!.excerpt).toContain('Lantern City');
+    expect(useGame.getState().recentSaves[0]!.excerpt).toContain('St. Clair Falls');
     expect(loadSetupSession()).toBeNull();
     // Start made no model requests beyond the Generate pass.
     expect(requestSpy.mock.calls.length).toBe(callsAfterGeneration);
-  }, 90000);
+  }, 180000);
 
   it('flags run-only place edits and unselected places in Review without touching the library', async () => {
     await openWizard();
 
     fireEvent.change(runPlaceInput('Name'), {
-      target: { value: 'The Corner Café (Run)' },
+      target: { value: 'Granite & Pour (Run)' },
     });
     fireEvent.change(runPlaceInput('Summary'), {
       target: { value: 'Run-only summary.' },
     });
-    // Remove The Old Town Diner from the run; it should vanish from the run summary.
-    fireEvent.click(screen.getByRole('button', { name: 'Edit The Old Town Diner for this run' }));
+    // Remove Falls View Late Diner from the run; it should vanish from the run summary.
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Falls View Late Diner for this run' }));
     fireEvent.click(
-      screen.getByRole('button', { name: 'Remove The Old Town Diner from this run' }),
+      screen.getByRole('button', { name: 'Remove Falls View Late Diner from this run' }),
     );
     expect(
-      screen.queryByRole('button', { name: 'Edit The Old Town Diner for this run' }),
+      screen.queryByRole('button', { name: 'Edit Falls View Late Diner for this run' }),
     ).not.toBeInTheDocument();
 
     goNext(); // Characters
@@ -2470,15 +2473,15 @@ describe('SetupWizard', () => {
     expect(stepTitle()).toBe('Review');
 
     const cityReview = screen.getByRole('region', { name: 'City & home' });
-    expect(cityReview).toHaveTextContent('The Corner Café (Run)');
-    expect(cityReview).not.toHaveTextContent('The Old Town Diner');
+    expect(cityReview).toHaveTextContent('Granite & Pour (Run)');
+    expect(cityReview).not.toHaveTextContent('Falls View Late Diner');
     expect(cityReview).toHaveTextContent('Edited for this run');
     expect(cityReview).toHaveTextContent('(7 of 8)');
 
     // The city library is untouched.
-    expect(useCity.getState().city!.places[0]!.name).toBe('The Corner Café');
+    expect(useCity.getState().city!.places[0]!.name).toBe('Granite & Pour');
     expect(
-      useCity.getState().city!.places.find((place) => place.id === 'corner_cafe')!.summary,
+      useCity.getState().city!.places.find((place) => place.id === 'granite_and_pour')!.summary,
     ).toBe(createDefaultCity(1).places[0]!.summary);
 
     // Earlier steps remain reachable with their edits intact.
@@ -2492,9 +2495,9 @@ describe('SetupWizard', () => {
     clickButton('Back');
     clickButton('Back');
     expect(stepTitle()).toBe('The City');
-    expect(runPlaceInput('Name')).toHaveValue('The Corner Café (Run)');
+    expect(runPlaceInput('Name')).toHaveValue('Granite & Pour (Run)');
     expect(
-      screen.queryByRole('button', { name: 'Edit The Old Town Diner for this run' }),
+      screen.queryByRole('button', { name: 'Edit Falls View Late Diner for this run' }),
     ).not.toBeInTheDocument();
   });
 
@@ -2555,11 +2558,11 @@ describe('SetupWizard', () => {
       })
       .filter((prompt): prompt is string => prompt !== undefined);
     // One request per selected location (tracked per location).
-    expect(placePrompts).toHaveLength(8);
-    const cafePrompt = placePrompts.find((prompt) => prompt.includes('**Name:** The Corner Café'));
+    expect(placePrompts).toHaveLength(10);
+    const cafePrompt = placePrompts.find((prompt) => prompt.includes('**Name:** Granite & Pour'));
     expect(cafePrompt).toContain('## City & Style');
     expect(cafePrompt).toContain('## Location');
-    expect(cafePrompt).toContain('**Name:** The Corner Café');
+    expect(cafePrompt).toContain('**Name:** Granite & Pour');
     expect(cafePrompt).toContain('**Summary:**');
     expect(cafePrompt).toContain('**Description:**');
     expect(cafePrompt).toContain('## Major Cast');
@@ -2572,12 +2575,12 @@ describe('SetupWizard', () => {
     expect(stepTitle()).toBe('Review');
     const cityReview = screen.getByRole('region', { name: 'City & home' });
     const minorLines = within(cityReview).getByRole('list', { name: 'Minor characters' });
-    expect(minorLines).toHaveTextContent('Mira (The Corner Café)');
+    expect(minorLines).toHaveTextContent('Mira (Granite & Pour)');
     expect(minorLines).toHaveTextContent(
       'Flour-dusted apron, runs the early shift, dry and warm with regulars.',
     );
     // Generated minor characters for the location are appended and shown too.
-    expect(minorLines).toHaveTextContent('Mina of The Corner Café');
+    expect(minorLines).toHaveTextContent('Mina of Granite & Pour');
     expect(minorLines).toHaveTextContent('Behind the counter, warm and brisk.');
     // The library place still has no minor characters.
     expect(useCity.getState().city!.places[0]!.minorCharacters).toEqual([]);

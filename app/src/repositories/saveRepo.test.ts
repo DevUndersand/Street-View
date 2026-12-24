@@ -94,8 +94,8 @@ describe('save repository', () => {
     });
     expect(save).not.toHaveProperty('turn');
     expect(save.storyFacts).toEqual([]);
-    expect(save.snapshot.city.cityName).toBe('Lantern City');
-    expect(save.snapshot.city.places.map((place) => place.id)).toContain('corner_cafe');
+    expect(save.snapshot.city.cityName).toBe('St. Clair Falls');
+    expect(save.snapshot.city.places.map((place) => place.id)).toContain('granite_and_pour');
     expect(save.snapshot.openingMessages).toEqual(['You wake in {{city}} as trams ring below.']);
     expect(save.snapshot).not.toHaveProperty('openingNarration');
     expect(save.snapshot.apartment.rent).toBe(950);
@@ -119,7 +119,7 @@ describe('save repository', () => {
     snapshot.openingMessages = ['Mutated narration.'];
     const loaded = await loadGameSave(save.id);
     expect(loaded).toEqual(save);
-    expect(loaded!.snapshot.city.cityName).toBe('Lantern City');
+    expect(loaded!.snapshot.city.cityName).toBe('St. Clair Falls');
     expect(loaded!.snapshot.protagonist.name).toBe('Wren');
     expect(loaded!.snapshot.openingMessages).toEqual(['You wake in {{city}} as trams ring below.']);
 
@@ -650,7 +650,7 @@ describe('save repository', () => {
         title: 'Coffee shift',
         detail: '',
         attendees: [],
-        locationId: 'corner_cafe',
+        locationId: 'granite_and_pour',
         newLocation: false,
       },
       {
@@ -662,7 +662,7 @@ describe('save repository', () => {
         detail: 'Catch up',
         summary: '',
         attendees: [],
-        locationId: 'corner_cafe',
+        locationId: 'granite_and_pour',
         newLocation: false,
       },
     ];
@@ -671,7 +671,7 @@ describe('save repository', () => {
     const loaded = await loadGameSave(original.id);
     expect(loaded?.schemaVersion).toBe(7);
     expect(loaded?.snapshot.cast.maya_chen!.schedule.tuesday.morning).toEqual({
-      location: 'corner_cafe',
+      location: 'granite_and_pour',
       activity: 'Coffee shift',
     });
     expect(loaded?.snapshot.cast.maya_chen!.schedule.monday.evening.location).toBe('floating');
@@ -712,7 +712,7 @@ describe('save repository', () => {
       updatedAt: 5000,
     });
     expect(card).not.toHaveProperty('turn');
-    expect(card.excerpt).toBe('You wake in Lantern City as trams ring below.');
+    expect(card.excerpt).toBe('You wake in St. Clair Falls as trams ring below.');
     expect(card.excerpt).not.toContain('{{city}}');
     expect(card.excerpt.length).toBeLessThanOrEqual(200);
   });

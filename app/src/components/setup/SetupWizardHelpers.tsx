@@ -171,8 +171,12 @@ export function generationTaskTarget(task: GenerationTask): string {
       return `minor characters for ${task.title}`;
     case 'homes':
       return `home for ${task.title}`;
+    case 'seasonEvents':
+      return 'opening-season events';
     case 'characters':
-      return `calendar for ${task.title}`;
+      return `schedule & calendar for ${task.title}`;
+    case 'specialDays':
+      return `special-day overrides for ${task.title}`;
     case 'summaries':
       return `summary for ${task.title}`;
     case 'opening':

@@ -19,6 +19,8 @@ import {
   generationOpeningSystemPrompt,
   generationPlacesMessages,
   generationPlacesSystemPrompt,
+  generationSeasonEventsSystemPrompt,
+  generationSpecialDaysSystemPrompt,
   generationTaskIndex,
   generationTaskProgress,
   groupGenerationPlan,
@@ -103,14 +105,14 @@ describe('generation pass parsers and prompts', () => {
     const city = createDefaultCity(1);
     const draft = makeDraft();
     const places = selectedGenerationPlaces(draft, city);
-    expect(places).toHaveLength(8);
-    expect(places[0]).toMatchObject({ id: 'corner_cafe', name: 'The Corner Café' });
+    expect(places).toHaveLength(10);
+    expect(places[0]).toMatchObject({ id: 'granite_and_pour', name: 'Granite & Pour' });
     // Duplicate and unknown ids are skipped.
     const deduped = selectedGenerationPlaces(
-      makeDraft({ placeIds: ['corner_cafe', 'corner_cafe', 'missing_place', 'harbor_market'] }),
+      makeDraft({ placeIds: ['granite_and_pour', 'granite_and_pour', 'missing_place', 'old_mill_market'] }),
       city,
     );
-    expect(deduped.map((place) => place.id)).toEqual(['corner_cafe', 'harbor_market']);
+    expect(deduped.map((place) => place.id)).toEqual(['granite_and_pour', 'old_mill_market']);
 
     // Run-only icon, accent color and background overrides travel with the location,
     // but run-image data URLs never go to the model.
@@ -122,8 +124,8 @@ describe('generation pass parsers and prompts', () => {
     const iconDraft = makeDraft({
       places: {
         ...draft.places,
-        corner_cafe: {
-          ...draft.places.corner_cafe!,
+        granite_and_pour: {
+          ...draft.places.granite_and_pour!,
           icon: 'star',
           color: '#38bdf8',
           images: [runOnlyImage],
@@ -132,7 +134,7 @@ describe('generation pass parsers and prompts', () => {
     });
     const iconPlace = selectedGenerationPlaces(iconDraft, city)[0]!;
     expect(iconPlace).toMatchObject({
-      id: 'corner_cafe',
+      id: 'granite_and_pour',
       icon: 'star',
       color: '#38bdf8',
       images: [runOnlyImage],
@@ -145,7 +147,7 @@ describe('generation pass parsers and prompts', () => {
     expect(modelPrompt).toContain('**Tone:**');
     expect(modelPrompt).toContain('**Pace:**');
     expect(modelPrompt).toContain('## Location');
-    expect(modelPrompt).toContain('**Name:** The Corner Café');
+    expect(modelPrompt).toContain('**Name:** Granite & Pour');
     expect(modelPrompt).toContain('**Summary:**');
     expect(modelPrompt).toContain('**Description:**');
     expect(modelPrompt).toContain('## Major Cast\n\n* Maya Chen\n* Theo Park');
@@ -306,7 +308,7 @@ describe('generation pass parsers and prompts', () => {
     expect(user).toContain(`**Tone:** ${tonePrompt(DEFAULT_TONE)}`);
     expect(user).toContain(`**Pace:** ${pacePrompt(DEFAULT_PACE)}`);
     expect(user).toContain('## Protagonist Home\n\nFlat 3B, Mercer Court');
-    expect(user).toContain(`## Selected Places\n\n* ${draft.places.corner_cafe!.name}`);
+    expect(user).toContain(`## Selected Places\n\n* ${draft.places.granite_and_pour!.name}`);
     expect(user).toContain(
       `## Existing Character Homes\n\n* ${draft.characterHomes.theo_park!.name}`,
     );
@@ -401,11 +403,11 @@ describe('generation pass parsers and prompts', () => {
     expect(user).toContain('**Summary:** A narrow walk-up above a bakery.');
     expect(user).toContain('**Description:** Warm lamps and a window onto the street.');
     expect(user).toContain('## Protagonist Home\n\nFlat 3B, Mercer Court');
-    expect(user).toContain(`## Selected Places\n\n* ${draft.places.corner_cafe!.name}`);
-    expect(user).toContain(`* ${draft.places.corner_cafe!.name} (id: corner_cafe)`);
+    expect(user).toContain(`## Selected Places\n\n* ${draft.places.granite_and_pour!.name}`);
+    expect(user).toContain(`* ${draft.places.granite_and_pour!.name} (id: granite_and_pour)`);
     expect(user).toContain("* Theo's Garage Loft (id: home_theo_park)");
     expect(user).not.toContain('* The Lantern Loft (id: home_maya_chen)');
-    expect(user).toContain('* Harbor Market');
+    expect(user).toContain('* Foundry Hall Studio');
     expect(user).toContain('<!-- id: maya_chen -->');
     expect(user).toContain('## Character: Maya Chen');
     expect(user).toContain('Birthday: 14 March');
@@ -429,7 +431,7 @@ describe('generation pass parsers and prompts', () => {
         ],
       }),
       'Lantern City',
-      ['corner_cafe', 'home_maya_chen'],
+      ['granite_and_pour', 'home_maya_chen'],
     );
     expect(atHome[0]).toMatchObject({
       locationId: 'home_maya_chen',
@@ -590,9 +592,9 @@ describe('generation pass parsers and prompts', () => {
             attendees: [],
             weekday: 'Monday',
             time: 'morning',
-            title: '  Morning shift at The Corner Café in Lantern City.  ',
+            title: '  Morning shift at Granite & Pour in Lantern City.  ',
             detail: '  Opens up and serves the breakfast rush.  ',
-            locationId: 'corner_cafe',
+            locationId: 'granite_and_pour',
             newLocation: false,
           },
           {
@@ -607,7 +609,7 @@ describe('generation pass parsers and prompts', () => {
         ],
       }),
       'Lantern City',
-      ['corner_cafe'],
+      ['granite_and_pour'],
     );
     expect(parsed).toEqual([
       {
@@ -775,7 +777,7 @@ describe('generation pass parsers and prompts', () => {
           calendar: [{ kind: 'once', date: '2026-12-17', time: 'morning', title: 'One' }],
         }),
         'Lantern City',
-        ['corner_cafe'],
+        ['granite_and_pour'],
       ),
     ).toThrow('needs a locationId from an allowed location or newLocation true');
     expect(() =>
@@ -792,7 +794,7 @@ describe('generation pass parsers and prompts', () => {
           ],
         }),
         'Lantern City',
-        ['corner_cafe'],
+        ['granite_and_pour'],
       ),
     ).toThrow('locationId must be one of the allowed location ids or null');
     expect(() =>
@@ -804,13 +806,13 @@ describe('generation pass parsers and prompts', () => {
               date: '2026-12-17',
               time: 'morning',
               title: 'One',
-              locationId: 'corner_cafe',
+              locationId: 'granite_and_pour',
               newLocation: true,
             },
           ],
         }),
         'Lantern City',
-        ['corner_cafe'],
+        ['granite_and_pour'],
       ),
     ).toThrow('cannot set both locationId and newLocation true');
   });
@@ -893,7 +895,7 @@ describe('runGenerationPass orchestration', () => {
                 weekday: 'monday',
                 time: 'morning',
                 title: `${name}'s morning shift`,
-                detail: 'Starts the week at The Corner Café.',
+                detail: 'Starts the week at Granite & Pour.',
                 locationId: `home_${characterId}`,
                 newLocation: false,
               },
@@ -910,6 +912,29 @@ describe('runGenerationPass orchestration', () => {
             ],
           }),
         );
+      }
+      if (system === generationSeasonEventsSystemPrompt()) {
+        const user = body.messages?.find((m) => m.role === 'user')?.content ?? '';
+        const assignedDates = [...user.matchAll(/^\* (\d{4}-\d{2}-\d{2}) \(/gm)].map((m) => m[1]!);
+        return reply(
+          JSON.stringify({
+            events: assignedDates.map((date, idx) => ({
+              date,
+              title: `Lantern City Event ${idx + 1}`,
+              detail: `A seasonal gathering in Lantern City on ${date}.`,
+              locationId: 'granite_and_pour',
+            })),
+          }),
+        );
+      }
+      if (system === generationSpecialDaysSystemPrompt()) {
+        const user = body.messages?.find((m) => m.role === 'user')?.content ?? '';
+        const dateIds = [...user.matchAll(/^\* id: ([^ |]+)/gm)].map((m) => m[1]!);
+        const overrides: Record<string, { mode: string; note?: string }> = {};
+        for (const id of dateIds) {
+          overrides[id] = { mode: 'ignore', note: 'Normal routine.' };
+        }
+        return reply(JSON.stringify({ overrides }));
       }
       if (system === generationCastSummarySystemPrompt()) {
         const name = characterName;
@@ -948,79 +973,96 @@ describe('runGenerationPass orchestration', () => {
     });
 
     // Every finished task is reported in plan order as soon as its response arrives.
-    expect(completedTaskIds).toHaveLength(15);
-    expect(completedTaskIds[0]).toBe('place-corner_cafe');
-    expect(completedTaskIds[7]).toBe('place-harbor_market');
-    expect(completedTaskIds[14]).toBe('opening');
+    expect(completedTaskIds).toHaveLength(20);
+    expect(completedTaskIds[0]).toBe('place-granite_and_pour');
+    expect(completedTaskIds[9]).toBe('place-foundry_hall_studio');
+    expect(completedTaskIds[12]).toBe('season-events');
+    expect(completedTaskIds[19]).toBe('opening');
 
-    // 8 locations + 2 homes + 2 calendars + 2 cast summaries + 1 opening narration = 15 requests.
-    expect(requestSpy).toHaveBeenCalledTimes(15);
-    expect(requestSpy.mock.calls[14]![0].body).toContain('opening narration');
+    // 10 locations + 2 homes + 1 season events + 2 calendars + 2 special days + 2 cast summaries + 1 opening narration = 20 requests.
+    expect(requestSpy).toHaveBeenCalledTimes(20);
+    expect(requestSpy.mock.calls[19]![0].body).toContain('opening narration');
     expect(requestSpy.mock.calls[0]![0].url).toBe('https://api.test/v1/chat/completions');
-    expect(progress).toHaveLength(15);
+    expect(progress).toHaveLength(20);
     expect(progress[0]).toEqual({
       stage: 'places',
       index: 1,
-      total: 8,
-      label: 'Generating minor characters for The Corner Café.',
+      total: 10,
+      label: 'Generating minor characters for Granite & Pour.',
     });
-    expect(progress[7]).toEqual({
+    expect(progress[9]).toEqual({
       stage: 'places',
-      index: 8,
-      total: 8,
-      label: 'Generating minor characters for Harbor Market.',
+      index: 10,
+      total: 10,
+      label: 'Generating minor characters for Foundry Hall Studio.',
     });
-    expect(progress[8]).toEqual({
+    expect(progress[10]).toEqual({
       stage: 'homes',
       index: 1,
       total: 2,
       label: "Generating Maya Chen's home.",
     });
-    expect(progress[9]).toEqual({
+    expect(progress[11]).toEqual({
       stage: 'homes',
       index: 2,
       total: 2,
       label: "Generating Theo Park's home.",
     });
-    expect(progress[10]).toEqual({
+    expect(progress[12]).toEqual({
+      stage: 'seasonEvents',
+      label: 'Generating opening-season local events.',
+    });
+    expect(progress[13]).toEqual({
       stage: 'characters',
       index: 1,
       total: 2,
       label: "Generating Maya Chen's calendar (1 of 2).",
     });
-    expect(progress[11]).toEqual({
+    expect(progress[14]).toEqual({
       stage: 'characters',
       index: 2,
       total: 2,
       label: "Generating Theo Park's calendar (2 of 2).",
     });
-    expect(progress[12]).toEqual({
+    expect(progress[15]).toEqual({
+      stage: 'specialDays',
+      index: 1,
+      total: 2,
+      label: "Generating Maya Chen's holiday & event reactions (1 of 2).",
+    });
+    expect(progress[16]).toEqual({
+      stage: 'specialDays',
+      index: 2,
+      total: 2,
+      label: "Generating Theo Park's holiday & event reactions (2 of 2).",
+    });
+    expect(progress[17]).toEqual({
       stage: 'summaries',
       index: 1,
       total: 2,
       label: "Generating Maya Chen's summary (1 of 2).",
     });
-    expect(progress[13]).toEqual({
+    expect(progress[18]).toEqual({
       stage: 'summaries',
       index: 2,
       total: 2,
       label: "Generating Theo Park's summary (2 of 2).",
     });
-    expect(progress[14]).toEqual({
+    expect(progress[19]).toEqual({
       stage: 'opening',
       label: 'Generating the opening narration.',
     });
 
-    expect(Object.keys(details.places)).toHaveLength(8);
-    expect(details.places.corner_cafe).toMatchObject({
-      name: 'The Corner Café',
+    expect(Object.keys(details.places)).toHaveLength(10);
+    expect(details.places.granite_and_pour).toMatchObject({
+      name: 'Granite & Pour',
       // Summary/description are not rewritten by the Generate pass.
-      summary: draft.places.corner_cafe!.summary,
-      description: draft.places.corner_cafe!.description,
+      summary: draft.places.granite_and_pour!.summary,
+      description: draft.places.granite_and_pour!.description,
       minorCharacters: [
         {
-          id: 'mc_mina_of_the_corner_cafe',
-          name: 'Mina of The Corner Café',
+          id: 'mc_mina_of_granite_pour',
+          name: 'Mina of Granite & Pour',
           summary: 'Works the counter, warm and brisk.',
         },
       ],
@@ -1094,11 +1136,11 @@ describe('runGenerationPass orchestration', () => {
     expect(applied.apartment.name).toBe('My Flat');
     expect(applied.apartment.rent).toBe(700);
     expect(applied.apartment.summary).toBe(draft.apartment.summary);
-    expect(applied.places.corner_cafe!.summary).toBe(draft.places.corner_cafe!.summary);
-    expect(applied.places.corner_cafe!.minorCharacters).toEqual([
+    expect(applied.places.granite_and_pour!.summary).toBe(draft.places.granite_and_pour!.summary);
+    expect(applied.places.granite_and_pour!.minorCharacters).toEqual([
       {
-        id: 'mc_mina_of_the_corner_cafe',
-        name: 'Mina of The Corner Café',
+        id: 'mc_mina_of_granite_pour',
+        name: 'Mina of Granite & Pour',
         summary: 'Works the counter, warm and brisk.',
       },
     ]);
@@ -1131,7 +1173,7 @@ describe('runGenerationPass orchestration', () => {
       'The day is open.',
     ]);
     // The source draft stays untouched.
-    expect(draft.places.corner_cafe!.minorCharacters).toEqual([]);
+    expect(draft.places.granite_and_pour!.minorCharacters).toEqual([]);
     expect(draft.places).not.toHaveProperty('home_maya_chen');
     expect(draft.characterHomes.maya_chen!.name).toBe('');
     expect(draft.characterCalendars.maya_chen).toEqual([]);
@@ -1199,6 +1241,29 @@ describe('runGenerationPass orchestration', () => {
           }),
         );
       }
+      if (system === generationSeasonEventsSystemPrompt()) {
+        const user = body.messages?.find((m) => m.role === 'user')?.content ?? '';
+        const assignedDates = [...user.matchAll(/^\* (\d{4}-\d{2}-\d{2}) \(/gm)].map((m) => m[1]!);
+        return reply(
+          JSON.stringify({
+            events: assignedDates.map((date, idx) => ({
+              date,
+              title: `Lantern City Event ${idx + 1}`,
+              detail: `A seasonal gathering in Lantern City on ${date}.`,
+              locationId: 'granite_and_pour',
+            })),
+          }),
+        );
+      }
+      if (system === generationSpecialDaysSystemPrompt()) {
+        const user = body.messages?.find((m) => m.role === 'user')?.content ?? '';
+        const dateIds = [...user.matchAll(/^\* id: ([^ |]+)/gm)].map((m) => m[1]!);
+        const overrides: Record<string, { mode: string; note?: string }> = {};
+        for (const id of dateIds) {
+          overrides[id] = { mode: 'ignore', note: 'Normal routine.' };
+        }
+        return reply(JSON.stringify({ overrides }));
+      }
       if (system === generationCastSummarySystemPrompt()) {
         return reply(
           JSON.stringify({
@@ -1228,8 +1293,8 @@ describe('runGenerationPass orchestration', () => {
       city,
       signal: new AbortController().signal,
     });
-    // 2 home attempts (repair) + 1 calendar + 1 cast summary + 1 opening narration; no location requests.
-    expect(requestSpy).toHaveBeenCalledTimes(5);
+    // 2 home attempts (repair) + 1 season events + 1 calendar + 1 special days + 1 cast summary + 1 opening narration; no location requests.
+    expect(requestSpy).toHaveBeenCalledTimes(7);
     expect(details.places).toEqual({});
     expect(details.homes.maya_chen).toEqual({
       name: 'Maya’s Loft',
@@ -1278,39 +1343,52 @@ describe('runGenerationPass orchestration', () => {
     const draft = makeDraft();
     const plan = planGenerationPass(draft, city);
 
-    // 8 locations, 2 homes, 2 calendars, 2 cast summaries, then opening narration.
-    expect(plan).toHaveLength(15);
-    expect(plan.slice(0, 8).map((task) => task.title)).toEqual(
+    // 10 locations, 2 homes, 1 seasonEvents, 2 calendars, 2 specialDays, 2 cast summaries, then opening narration.
+    expect(plan).toHaveLength(20);
+    expect(plan.slice(0, 10).map((task) => task.title)).toEqual(
       city.places.map((place) => place.name),
     );
-    expect(plan.slice(0, 8).map((task) => task.id)).toEqual(
+    expect(plan.slice(0, 10).map((task) => task.id)).toEqual(
       city.places.map((place) => `place-${place.id}`),
     );
-    expect(plan.slice(8, 10).map((task) => [task.id, task.title])).toEqual([
+    expect(plan.slice(10, 12).map((task) => [task.id, task.title])).toEqual([
       ['home-maya_chen', 'Maya Chen'],
       ['home-theo_park', 'Theo Park'],
     ]);
-    expect(plan.slice(10, 12).map((task) => [task.id, task.title])).toEqual([
+    expect(plan[12]).toEqual({
+      id: 'season-events',
+      stage: 'seasonEvents',
+      title: 'Opening-season events',
+      description: '',
+    });
+    expect(plan.slice(13, 15).map((task) => [task.id, task.title])).toEqual([
       ['character-maya_chen', 'Maya Chen'],
       ['character-theo_park', 'Theo Park'],
     ]);
-    expect(plan.slice(12, 14).map((task) => [task.id, task.title])).toEqual([
+    expect(plan.slice(15, 17).map((task) => [task.id, task.title])).toEqual([
+      ['special-days-maya_chen', 'Maya Chen'],
+      ['special-days-theo_park', 'Theo Park'],
+    ]);
+    expect(plan.slice(17, 19).map((task) => [task.id, task.title])).toEqual([
       ['summary-maya_chen', 'Maya Chen'],
       ['summary-theo_park', 'Theo Park'],
     ]);
     // The opening narration is generated last, at the end of the pass.
-    expect(plan[14]).toEqual({
+    expect(plan[19]).toEqual({
       id: 'opening',
       stage: 'opening',
       title: 'Opening narration',
       description: '',
     });
     expect(plan.map((task) => task.stage)).toEqual([
-      ...Array.from({ length: 8 }, () => 'places'),
+      ...Array.from({ length: 10 }, () => 'places'),
       'homes',
       'homes',
+      'seasonEvents',
       'characters',
       'characters',
+      'specialDays',
+      'specialDays',
       'summaries',
       'summaries',
       'opening',
@@ -1321,84 +1399,101 @@ describe('runGenerationPass orchestration', () => {
     expect(plan.some((task) => /city|protagonist|batch/i.test(`${task.id} ${task.title}`))).toBe(
       false,
     );
-    expect(plan[0]).toMatchObject({ index: 1, total: 8 });
-    expect(plan[7]).toMatchObject({ index: 8, total: 8 });
-    expect(plan[8]).toMatchObject({ index: 1, total: 2 });
-    expect(plan[9]).toMatchObject({ index: 2, total: 2 });
+    expect(plan[0]).toMatchObject({ index: 1, total: 10 });
+    expect(plan[9]).toMatchObject({ index: 10, total: 10 });
     expect(plan[10]).toMatchObject({ index: 1, total: 2 });
     expect(plan[11]).toMatchObject({ index: 2, total: 2 });
-    expect(plan[12]).toMatchObject({ index: 1, total: 2 });
-    expect(plan[13]).toMatchObject({ index: 2, total: 2 });
+    expect(plan[13]).toMatchObject({ index: 1, total: 2 });
+    expect(plan[14]).toMatchObject({ index: 2, total: 2 });
+    expect(plan[15]).toMatchObject({ index: 1, total: 2 });
+    expect(plan[16]).toMatchObject({ index: 2, total: 2 });
+    expect(plan[17]).toMatchObject({ index: 1, total: 2 });
+    expect(plan[18]).toMatchObject({ index: 2, total: 2 });
 
-    expect(generationTaskIndex(plan, { stage: 'places', index: 1, total: 8, label: 'x' })).toBe(0);
-    expect(generationTaskIndex(plan, { stage: 'places', index: 8, total: 8, label: 'x' })).toBe(7);
-    expect(generationTaskIndex(plan, { stage: 'homes', index: 1, total: 2, label: 'x' })).toBe(8);
-    expect(generationTaskIndex(plan, { stage: 'homes', index: 2, total: 2, label: 'x' })).toBe(9);
+    expect(generationTaskIndex(plan, { stage: 'places', index: 1, total: 10, label: 'x' })).toBe(0);
+    expect(generationTaskIndex(plan, { stage: 'places', index: 10, total: 10, label: 'x' })).toBe(9);
+    expect(generationTaskIndex(plan, { stage: 'homes', index: 1, total: 2, label: 'x' })).toBe(10);
+    expect(generationTaskIndex(plan, { stage: 'homes', index: 2, total: 2, label: 'x' })).toBe(11);
+    expect(generationTaskIndex(plan, { stage: 'seasonEvents', label: 'x' })).toBe(12);
     expect(generationTaskIndex(plan, { stage: 'characters', index: 1, total: 2, label: 'x' })).toBe(
-      10,
+      13,
     );
     expect(generationTaskIndex(plan, { stage: 'characters', index: 2, total: 2, label: 'x' })).toBe(
-      11,
+      14,
     );
     expect(generationTaskIndex(plan, { stage: 'characters', index: 9, total: 2, label: 'x' })).toBe(
       -1,
     );
+    expect(
+      generationTaskIndex(plan, { stage: 'specialDays', index: 1, total: 2, label: 'x' }),
+    ).toBe(15);
+    expect(
+      generationTaskIndex(plan, { stage: 'specialDays', index: 2, total: 2, label: 'x' }),
+    ).toBe(16);
     expect(generationTaskIndex(plan, { stage: 'summaries', index: 1, total: 2, label: 'x' })).toBe(
-      12,
+      17,
     );
     expect(generationTaskIndex(plan, { stage: 'summaries', index: 2, total: 2, label: 'x' })).toBe(
-      13,
+      18,
     );
-    expect(generationTaskIndex(plan, { stage: 'opening', label: 'x' })).toBe(14);
+    expect(generationTaskIndex(plan, { stage: 'opening', label: 'x' })).toBe(19);
     expect(generationTaskProgress(plan[0]!)).toEqual({
       stage: 'places',
       index: 1,
-      total: 8,
-      label: 'Generating minor characters for The Corner Café.',
+      total: 10,
+      label: 'Generating minor characters for Granite & Pour.',
     });
-    expect(generationTaskProgress(plan[8]!)).toEqual({
+    expect(generationTaskProgress(plan[10]!)).toEqual({
       stage: 'homes',
       index: 1,
       total: 2,
       label: "Generating Maya Chen's home.",
     });
-    expect(generationTaskProgress(plan[11]!)).toEqual({
+    expect(generationTaskProgress(plan[12]!)).toEqual({
+      stage: 'seasonEvents',
+      label: 'Generating opening-season local events.',
+    });
+    expect(generationTaskProgress(plan[14]!)).toEqual({
       stage: 'characters',
       index: 2,
       total: 2,
       label: "Generating Theo Park's calendar (2 of 2).",
     });
-    expect(generationTaskProgress(plan[12]!)).toEqual({
+    expect(generationTaskProgress(plan[17]!)).toEqual({
       stage: 'summaries',
       index: 1,
       total: 2,
       label: "Generating Maya Chen's summary (1 of 2).",
     });
-    expect(generationTaskProgress(plan[13]!)).toEqual({
+    expect(generationTaskProgress(plan[18]!)).toEqual({
       stage: 'summaries',
       index: 2,
       total: 2,
       label: "Generating Theo Park's summary (2 of 2).",
     });
-    expect(generationTaskProgress(plan[14]!)).toEqual({
+    expect(generationTaskProgress(plan[19]!)).toEqual({
       stage: 'opening',
       label: 'Generating the opening narration.',
     });
 
-    // The tree has five groups in order: Minor characters, Character homes, Calendars, Cast summaries, Opening narration.
+    // The tree has seven groups in order.
     const groups = groupGenerationPlan(plan);
     expect(groups.map((group) => [group.id, group.title, group.tasks.length])).toEqual([
-      ['places', 'Minor characters', 8],
+      ['places', 'Minor characters', 10],
       ['homes', 'Character homes', 2],
-      ['characters', 'Calendars', 2],
+      ['seasonEvents', 'Opening-season events', 1],
+      ['characters', 'Schedules & calendars', 2],
+      ['specialDays', 'Special-day overrides', 2],
       ['summaries', 'Cast summaries', 2],
       ['opening', 'Opening narration', 1],
     ]);
     expect(groups[0]!.tasks[0]).toBe(plan[0]);
-    expect(groups[1]!.tasks[0]).toBe(plan[8]);
-    expect(groups[2]!.tasks[1]).toBe(plan[11]);
-    expect(groups[3]!.tasks[0]).toBe(plan[12]);
-    expect(groups[4]!.tasks[0]).toBe(plan[14]);
+    expect(groups[1]!.tasks[0]).toBe(plan[10]);
+    expect(groups[2]!.tasks[0]).toBe(plan[12]);
+    expect(groups[3]!.tasks[1]).toBe(plan[14]);
+    expect(groups[4]!.tasks[0]).toBe(plan[15]);
+    expect(groups[5]!.tasks[0]).toBe(plan[17]);
+    expect(groups[6]!.tasks[0]).toBe(plan[19]);
   });
 
   it('adapts the Generate plan to fewer places and an empty cast, keeping opening narration last', () => {
@@ -1409,11 +1504,13 @@ describe('runGenerationPass orchestration', () => {
     );
     expect(singlePlace.map((task) => task.title)).toEqual([
       city.places[0]!.name,
+      'Opening-season events',
       'Opening narration',
     ]);
     expect(singlePlace[0]).toMatchObject({ stage: 'places', index: 1, total: 1, description: '' });
     expect(groupGenerationPlan(singlePlace).map((group) => group.title)).toEqual([
       'Minor characters',
+      'Opening-season events',
       'Opening narration',
     ]);
 
@@ -1423,18 +1520,28 @@ describe('runGenerationPass orchestration', () => {
     );
     expect(oneCast.map((task) => [task.stage, task.title])).toEqual([
       ['homes', 'Maya Chen'],
+      ['seasonEvents', 'Opening-season events'],
       ['characters', 'Maya Chen'],
+      ['specialDays', 'Maya Chen'],
       ['summaries', 'Maya Chen'],
       ['opening', 'Opening narration'],
     ]);
     expect(groupGenerationPlan(oneCast).map((group) => group.id)).toEqual([
       'homes',
+      'seasonEvents',
       'characters',
+      'specialDays',
       'summaries',
       'opening',
     ]);
 
     expect(planGenerationPass(makeDraft({ placeIds: [], characterIds: [] }), city)).toEqual([
+      {
+        id: 'season-events',
+        stage: 'seasonEvents',
+        title: 'Opening-season events',
+        description: '',
+      },
       { id: 'opening', stage: 'opening', title: 'Opening narration', description: '' },
     ]);
   });

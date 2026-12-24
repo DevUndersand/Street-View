@@ -81,7 +81,7 @@ function makeSave(): GameSave {
       title: 'Meet the landlord',
       detail: 'Hand over the deposit.',
       summary: '',
-      locationId: 'corner_cafe',
+      locationId: 'granite_and_pour',
       newLocation: false,
     },
   ];
@@ -164,7 +164,7 @@ function makeScene(save: GameSave) {
 
 function rawSummary(overrides: Record<string, unknown> = {}): string {
   return JSON.stringify({
-    recap: 'You shared tea with Maya in Lantern City and learned about her morning routine.',
+    recap: 'You shared tea with Maya in St. Clair Falls and learned about her morning routine.',
     timeAdvance: 2,
     statGrowth: { fitness: 0, appearance: 0, smarts: 1, charm: 1 },
     moneyChange: -5,
@@ -175,12 +175,12 @@ function rawSummary(overrides: Record<string, unknown> = {}): string {
         id: 'cast:maya_chen',
         affinity: 3,
         attraction: 1,
-        memory: 'Wren asked about the café in Lantern City.',
+        memory: 'Wren asked about the café in St. Clair Falls.',
         contactExchange: true,
         protagonistRelationship: {
           status: 'Friend',
           summary: 'She enjoyed the morning.',
-          details: 'They talked over tea in Lantern City.',
+          details: 'They talked over tea in St. Clair Falls.',
         },
         summary: 'Runs the counter and made tea with Wren.',
       },
@@ -196,8 +196,8 @@ function rawSummary(overrides: Record<string, unknown> = {}): string {
         date: '2026-12-19',
         time: 'afternoon',
         title: 'Coffee with Maya',
-        detail: 'Meet at the café in Lantern City.',
-        locationId: 'corner_cafe',
+        detail: 'Meet at the café in St. Clair Falls.',
+        locationId: 'granite_and_pour',
         newLocation: false,
       },
       {
@@ -208,11 +208,11 @@ function rawSummary(overrides: Record<string, unknown> = {}): string {
     placeUpdates: [
       {
         locationId: 'place:apartment',
-        description: 'A warm loft above an old print shop in Lantern City.',
+        description: 'A warm loft above an old print shop in St. Clair Falls.',
         minorCharacters: [{ name: 'Nora', summary: 'A neighbour who borrows sugar.' }],
       },
     ],
-    homeUpdate: 'A tidier loft with two clean cups by the window in Lantern City.',
+    homeUpdate: 'A tidier loft with two clean cups by the window in St. Clair Falls.',
     ...overrides,
   });
 }
@@ -257,11 +257,11 @@ describe('end-of-scene prompt', () => {
     expect(user).toContain('**Player action:** Ask about the cafe.');
     expect(user).toContain('Maya smiles over her cup.');
     expect(user).toContain('id: ce_once_d2_morning');
-    expect(user).toContain('location: The Corner Café (id: place:corner_cafe)');
-    expect(user).toContain('**The Corner Café** (id: place:corner_cafe');
+    expect(user).toContain('location: Granite & Pour (id: place:granite_and_pour)');
+    expect(user).toContain('**Granite & Pour** (id: place:granite_and_pour');
     expect(user).toContain('The café closes early on Sundays.');
     expect(user).toContain('She remembered Wren from the counter.');
-    expect(user).toContain('Two rooms and a tall window onto Lantern City.');
+    expect(user).toContain('Two rooms and a tall window onto St. Clair Falls.');
     expect(prompt.messages).toHaveLength(2);
   });
 });
@@ -289,7 +289,7 @@ describe('scene-end visited locations', () => {
           speaker: 'narrator',
           mood: null,
           visible: [],
-          location: 'place:corner_cafe',
+          location: 'place:granite_and_pour',
           newLocation: null,
           message: 'You step into the cafe.',
         },
@@ -297,7 +297,7 @@ describe('scene-end visited locations', () => {
           speaker: 'narrator',
           mood: null,
           visible: [],
-          location: 'place:corner_cafe',
+          location: 'place:granite_and_pour',
           newLocation: null,
           message: 'The espresso machine hisses.',
         },
@@ -305,7 +305,7 @@ describe('scene-end visited locations', () => {
           speaker: 'protagonist',
           mood: null,
           visible: [],
-          location: 'place:corner_cafe',
+          location: 'place:granite_and_pour',
           newLocation: null,
           message: 'One coffee, please.',
         },
@@ -318,21 +318,21 @@ describe('scene-end visited locations', () => {
     expect(user).not.toContain('## Current Location');
     expect(user).toContain('<!-- id: place:apartment -->');
     expect(user).toContain('### The Blue Loft');
-    expect(user).toContain('<!-- id: place:corner_cafe -->');
-    expect(user).toContain('### The Corner Caf');
+    expect(user).toContain('<!-- id: place:granite_and_pour -->');
+    expect(user).toContain('### Granite & Pour');
     expect(user).toContain('## Known Locations');
     expect(user).toContain('(id: place:apartment, current home)');
-    expect(user).toContain('(id: place:corner_cafe)');
+    expect(user).toContain('(id: place:granite_and_pour)');
     expect(user).not.toContain('home_theo_park');
-    expect(user).toContain('[Location: The Corner Caf');
-    expect(user).toContain('[Stage: The Corner Caf');
+    expect(user).toContain('[Location: Granite & Pour');
+    expect(user).toContain('[Stage: Granite & Pour');
   });
 });
 
 describe('parseSceneEndResponse', () => {
   const options = {
     presentCastIds: ['cast:maya_chen'],
-    cityName: 'Lantern City',
+    cityName: 'St. Clair Falls',
     visitedLocationIds: ['place:apartment'],
   };
 
@@ -372,7 +372,7 @@ describe('parseSceneEndResponse', () => {
       time: 'afternoon',
       title: 'Coffee with Maya',
       detail: 'Meet at the café in {{city}}.',
-      locationId: 'corner_cafe',
+      locationId: 'granite_and_pour',
       newLocation: false,
     });
     expect(parsed.calendarChanges[1]).toMatchObject({
@@ -393,12 +393,12 @@ describe('parseSceneEndResponse', () => {
             title: 'Coffee with Maya',
             detail: 'Meet at the cafAc.',
             summary: 'They talked for an hour.',
-            locationId: 'corner_cafe',
+            locationId: 'granite_and_pour',
             newLocation: false,
           },
         ],
       }),
-      { ...options, placeIds: ['corner_cafe'] },
+      { ...options, placeIds: ['granite_and_pour'] },
     );
     expect(withSummary.calendarChanges[0]).toMatchObject({
       date: '2026-12-19',
@@ -417,12 +417,12 @@ describe('parseSceneEndResponse', () => {
             time: 'afternoon',
             title: 'Coffee with Maya',
             detail: 'Meet at the cafAc.',
-            locationId: 'corner_cafe',
+            locationId: 'granite_and_pour',
             newLocation: false,
           },
         ],
       }),
-      { ...options, placeIds: ['corner_cafe'] },
+      { ...options, placeIds: ['granite_and_pour'] },
     );
     expect(readableDate.calendarChanges[0]).toMatchObject({ date: '2026-12-19' });
     const readableDateWithTime = parseSceneEndResponse(
@@ -437,12 +437,12 @@ describe('parseSceneEndResponse', () => {
             time: 'afternoon',
             title: 'Coffee with Maya',
             detail: 'Meet at the cafAc.',
-            locationId: 'corner_cafe',
+            locationId: 'granite_and_pour',
             newLocation: false,
           },
         ],
       }),
-      { ...options, placeIds: ['corner_cafe'] },
+      { ...options, placeIds: ['granite_and_pour'] },
     );
     expect(readableDateWithTime.calendarChanges[0]).toMatchObject({ date: '2026-12-19' });
     // Story facts allow up to 1000 characters.
@@ -471,13 +471,13 @@ describe('parseSceneEndResponse', () => {
             minorCharacters: [],
           },
           {
-            locationId: 'place:corner_cafe',
+            locationId: 'place:granite_and_pour',
             description: null,
             minorCharacters: [{ name: 'Nora', summary: 'Draws at the counter.' }],
           },
         ],
       }),
-      { ...options, visitedLocationIds: ['place:apartment', 'place:corner_cafe'] },
+      { ...options, visitedLocationIds: ['place:apartment', 'place:granite_and_pour'] },
     );
     expect(parsed.placeUpdates).toEqual([
       {
@@ -486,7 +486,7 @@ describe('parseSceneEndResponse', () => {
         minorCharacters: [],
       },
       {
-        locationId: 'place:corner_cafe',
+        locationId: 'place:granite_and_pour',
         description: null,
         minorCharacters: [{ name: 'Nora', summary: 'Draws at the counter.' }],
       },
@@ -521,7 +521,7 @@ describe('parseSceneEndResponse', () => {
   it('accepts a minimal solo/cast-free summary with optional sections omitted', () => {
     const parsed = parseSceneEndResponse(
       JSON.stringify({ recap: 'You rested at home.', timeAdvance: 1 }),
-      { presentCastIds: [], cityName: 'Lantern City' },
+      { presentCastIds: [], cityName: 'St. Clair Falls' },
     );
     expect(parsed).toEqual({
       recap: 'You rested at home.',
@@ -682,12 +682,12 @@ describe('parseSceneEndResponse', () => {
               time: 'morning',
               title: 'Both',
               detail: '',
-              locationId: 'corner_cafe',
+              locationId: 'granite_and_pour',
               newLocation: true,
             },
           ],
         }),
-        { ...options, placeIds: ['corner_cafe'] },
+        { ...options, placeIds: ['granite_and_pour'] },
       ),
     ).toThrow('calendarChanges entries cannot set both locationId and newLocation true.');
     expect(() =>
@@ -707,7 +707,7 @@ describe('parseSceneEndResponse', () => {
             },
           ],
         }),
-        { ...options, placeIds: ['corner_cafe'] },
+        { ...options, placeIds: ['granite_and_pour'] },
       ),
     ).toThrow('calendarChanges.locationId "nowhere" is not a known location id.');
   });
@@ -729,7 +729,7 @@ describe('requestSceneEnd', () => {
       signal: new AbortController().signal,
       save,
       scene,
-      cityName: 'Lantern City',
+      cityName: 'St. Clair Falls',
     });
     expect(result.rawReply).toBe(raw);
     expect(result.response.recap).toContain('{{city}}');

@@ -15,7 +15,9 @@ import {
   type MinorCharacter,
   type MinorCharacterErrors,
 } from '@/characters/minor';
-import { DEFAULT_CITY } from '@/content/defaultCity';
+import type { CitySeasonNotes, ImportantDate } from '@/city/calendarDates';
+import { DEFAULT_CITY, type CityDistrict } from '@/content/defaultCity';
+export type { CityDistrict };
 import { normalizeHex } from '@/ui/theme';
 import { tagCityName } from './cityTag';
 import { TIME_OF_DAY_IDS, TIME_OF_DAY_LABELS, isTimeOfDayId, type TimeOfDayId } from './timeOfDay';
@@ -280,6 +282,8 @@ export interface CityPlace {
   summary: string;
   /** Longer sense of the place (≤ 1200): scene prompts and the place sheet. */
   description: string;
+  /** Optional district id (references `CityRecord.districts` / `snapshot.city.districts`). */
+  districtId?: string;
   /** Uploaded backgrounds, at most one per time-of-day slot. */
   images: PlaceImage[];
   /** Minor characters tied to this place (name + short summary). */
@@ -295,6 +299,12 @@ export interface CityRecord {
   styleGuide: string;
   openingInstructions: string;
   places: CityPlace[];
+  /** Optional neighborhood/district definitions for future map and grouping support. */
+  districts?: CityDistrict[];
+  /** Optional per-season city atmosphere notes (`spring | summer | autumn | winter`). */
+  seasonNotes?: CitySeasonNotes;
+  /** Optional annual major holidays and starter important dates. */
+  importantDates?: ImportantDate[];
   updatedAt: number;
 }
 
@@ -426,6 +436,7 @@ function buildSeedPlaces(): CityPlace[] {
       color,
       summary,
       description,
+      ...(seed.districtId ? { districtId: seed.districtId } : null),
       images: [],
       minorCharacters: [],
       order: index,
@@ -442,6 +453,9 @@ function buildDefaultCity(updatedAt: number): CityRecord {
     styleGuide: DEFAULT_CITY.styleGuide,
     openingInstructions: DEFAULT_CITY.openingInstructions,
     places: buildSeedPlaces(),
+    districts: DEFAULT_CITY.districts.map((district) => ({ ...district })),
+    seasonNotes: { ...DEFAULT_CITY.seasonNotes },
+    importantDates: DEFAULT_CITY.importantDates.map((date) => ({ ...date })),
     updatedAt,
   };
 }

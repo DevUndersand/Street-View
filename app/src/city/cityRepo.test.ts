@@ -92,7 +92,7 @@ function memoryPlaceStore(initial: Record<string, string> = {}) {
 describe('cityRepo file layout', () => {
   it('exposes the Data/city.json and Data/Places/<id>/ paths', () => {
     expect(CITY_FILE_DISPLAY).toBe('Data/city.json');
-    expect(displayPlaceFolder('corner_cafe')).toBe('Data/Places/corner_cafe/');
+    expect(displayPlaceFolder('granite_and_pour')).toBe('Data/Places/granite_and_pour/');
   });
 
   it('returns the built-in starter city when city.json and place folders are missing (without writing)', async () => {
@@ -100,9 +100,9 @@ describe('cityRepo file layout', () => {
     const placeStore = memoryPlaceStore();
     const city = await loadCityRecord(cityStore.store, placeStore.store);
 
-    expect(city.cityName).toBe('Lantern City');
+    expect(city.cityName).toBe('St. Clair Falls');
     expect(city.premise).toContain('{{city}}');
-    expect(city.premise).not.toContain('Lantern City');
+    expect(city.premise).not.toContain('St. Clair Falls');
     expect(city.places).toHaveLength(DEFAULT_CITY.places.length);
     expect(city.places.map((place) => place.id)).toEqual(
       DEFAULT_CITY.places.map((place) => place.id),
@@ -126,7 +126,7 @@ describe('cityRepo file layout', () => {
     const cityJson = JSON.parse(cityStore.text!) as Record<string, unknown>;
     expect(cityJson).toMatchObject({
       schemaVersion: 1,
-      cityName: 'Lantern City',
+      cityName: 'St. Clair Falls',
       updatedAt: 1234,
     });
     expect(typeof cityJson.premise).toBe('string');
@@ -134,16 +134,16 @@ describe('cityRepo file layout', () => {
 
     // One place.json per place; stale folders are removed.
     expect(await placeStore.store.listIds()).toEqual([
-      'corner_cafe',
-      'fifth_street_library',
-      'old_town_diner',
+      'falls_view_diner',
+      'granite_and_pour',
+      'st_clair_athenaeum',
     ]);
     expect(placeStore.map.has('stale_place')).toBe(false);
-    const corner = JSON.parse(placeStore.map.get('corner_cafe')!) as Record<string, unknown>;
+    const corner = JSON.parse(placeStore.map.get('granite_and_pour')!) as Record<string, unknown>;
     expect(corner).toMatchObject({
       schemaVersion: 1,
-      id: 'corner_cafe',
-      name: 'The Corner Café',
+      id: 'granite_and_pour',
+      name: 'Granite & Pour',
       backdrop: 'cafe',
       icon: 'coffee',
       color: '#e0a066',
@@ -160,7 +160,7 @@ describe('cityRepo file layout', () => {
     expect(loaded.places).toHaveLength(3);
     expect(loaded.updatedAt).toBe(1234);
     expect(serializeCityFile(original)).toBe(cityStore.text);
-    expect(serializePlaceFile(original.places[0]!)).toBe(placeStore.map.get('corner_cafe'));
+    expect(serializePlaceFile(original.places[0]!)).toBe(placeStore.map.get('granite_and_pour'));
   });
 
   it('keeps the saved order when places load from separate folders', async () => {
@@ -172,14 +172,14 @@ describe('cityRepo file layout', () => {
     expect(loaded.places.map((place) => place.id)).toEqual(
       original.places.map((place) => place.id),
     );
-    expect(loaded.places.map((place) => place.order)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(loaded.places.map((place) => place.order)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 
   it('reads legacy places embedded in city.json when no place folders exist yet', async () => {
     const cityStore = memoryCityStore(
       JSON.stringify({
         schemaVersion: 1,
-        cityName: 'Lantern City',
+        cityName: 'St. Clair Falls',
         updatedAt: 7,
         places: [
           { id: 'apartment', home: true, locked: true, rent: 800, name: 'Apartment' },
@@ -194,7 +194,7 @@ describe('cityRepo file layout', () => {
     );
     const placeStore = memoryPlaceStore();
     const city = await loadCityRecord(cityStore.store, placeStore.store);
-    expect(city.cityName).toBe('Lantern City');
+    expect(city.cityName).toBe('St. Clair Falls');
     expect(city.premise).toBe(DEFAULT_CITY.premise);
     expect(city.places).toHaveLength(1);
     expect(city.places[0]).toMatchObject({
@@ -228,17 +228,17 @@ describe('cityRepo file layout', () => {
 
     await saveCityRecord(cityStore.store, placeStore.store, withMorning, [
       {
-        placeId: 'corner_cafe',
+        placeId: 'granite_and_pour',
         file: morning.file,
         blob: new Blob(['morning'], { type: 'image/png' }),
       },
     ]);
 
-    expect(await placeStore.store.listImages('corner_cafe')).toEqual(['morning-window.png']);
+    expect(await placeStore.store.listImages('granite_and_pour')).toEqual(['morning-window.png']);
     expect(
-      await (await placeStore.store.readImage('corner_cafe', 'morning-window.png'))!.text(),
+      await (await placeStore.store.readImage('granite_and_pour', 'morning-window.png'))!.text(),
     ).toBe('morning');
-    const corner = JSON.parse(placeStore.map.get('corner_cafe')!) as { images: PlaceImage[] };
+    const corner = JSON.parse(placeStore.map.get('granite_and_pour')!) as { images: PlaceImage[] };
     expect(corner.images).toEqual([morning]);
 
     // Reloading keeps the image metadata for the place.
@@ -269,25 +269,25 @@ describe('cityRepo file layout', () => {
     };
     await saveCityRecord(cityStore.store, placeStore.store, changed, [
       {
-        placeId: 'corner_cafe',
+        placeId: 'granite_and_pour',
         file: nextMorning.file,
         blob: new Blob(['new-morning'], { type: 'image/png' }),
       },
-      { placeId: 'corner_cafe', file: evening.file, blob: nightBlob },
+      { placeId: 'granite_and_pour', file: evening.file, blob: nightBlob },
     ]);
-    expect(await placeStore.store.listImages('corner_cafe')).toEqual([
+    expect(await placeStore.store.listImages('granite_and_pour')).toEqual([
       'evening-window.jpg',
       'morning-new.png',
     ]);
-    expect(placeStore.images.has('corner_cafe/morning-window.png')).toBe(false);
+    expect(placeStore.images.has('granite_and_pour/morning-window.png')).toBe(false);
 
     // Removing the place removes its folder and every image file.
     const removed: CityRecord = {
       ...changed,
-      places: changed.places.filter((place) => place.id !== 'corner_cafe'),
+      places: changed.places.filter((place) => place.id !== 'granite_and_pour'),
     };
     await saveCityRecord(cityStore.store, placeStore.store, removed);
-    expect(await placeStore.store.listIds()).not.toContain('corner_cafe');
+    expect(await placeStore.store.listIds()).not.toContain('granite_and_pour');
     expect(placeStore.images.size).toBe(0);
   });
 
@@ -306,7 +306,7 @@ describe('cityRepo file layout', () => {
       }),
     });
     const city = await loadCityRecord(cityStore.store, placeStore.store);
-    expect(city.cityName).toBe('Lantern City');
+    expect(city.cityName).toBe('St. Clair Falls');
     expect(city.premise).toBe(DEFAULT_CITY.premise);
     expect(city.places.map((place) => place.id)).toEqual(['valid_place']);
     expect(city.places[0]).toMatchObject({
