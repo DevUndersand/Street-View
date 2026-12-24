@@ -307,7 +307,7 @@ export function normalizeSceneEndReview(
   return {
     summary: {
       recap,
-      timeAdvance: clampInt(draft.timeAdvance, 1, 35),
+      timeAdvance: clampInt(draft.timeAdvance, 1, 21),
       statGrowth,
       moneyChange: clampInt(draft.moneyChange, -10000, 10000),
       newSkills: dedupeSkillNames(draft.newSkills, cityName),

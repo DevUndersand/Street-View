@@ -43,7 +43,7 @@ function cityText(value: string, cityName: string): string {
 
 /** Advance the run clock by whole time-of-day slots, at least 1, wrapping days. */
 export function advanceSaveClock(clock: GameSaveClock, timeAdvance: number): GameSaveClock {
-  const slots = Math.max(1, Math.min(35, Math.trunc(timeAdvance)));
+  const slots = Math.max(1, Math.min(21, Math.trunc(timeAdvance)));
   const slotIndex = Math.max(0, TIME_OF_DAY_IDS.indexOf(clock.slot));
   const day = Math.max(1, Math.trunc(clock.day));
   const total = (day - 1) * TIME_OF_DAY_IDS.length + slotIndex + slots;

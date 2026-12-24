@@ -678,14 +678,12 @@ describe('place background images', () => {
     };
   }
 
-  it('defines the five ordered time-of-day slots and labels', () => {
-    expect(TIME_OF_DAY_IDS).toEqual(['morning', 'midday', 'afternoon', 'evening', 'night']);
+  it('defines the three ordered time-of-day slots and labels', () => {
+    expect(TIME_OF_DAY_IDS).toEqual(['morning', 'afternoon', 'evening']);
     expect(TIME_OF_DAY_IDS.map((id) => TIME_OF_DAY_LABELS[id])).toEqual([
       'Morning',
-      'Midday',
       'Afternoon',
       'Evening',
-      'Night',
     ]);
   });
 
@@ -696,7 +694,7 @@ describe('place background images', () => {
       existingImage,
       { ...existingImage, time: 'morning', file: 'morning-later.png' }, // duplicate slot ignored
       { id: 'bad_time', time: 'dawn', file: 'dawn.png' },
-      { id: 'bad_file', time: 'night', file: '../escape.png' },
+      { id: 'bad_file', time: 'afternoon', file: '../escape.png' },
       { id: 'bad_file2', time: 'evening', file: 'has space.png' },
       { time: 'afternoon', file: 'afternoon.png' }, // missing id/name/mime/size/defaults
       'nope',
@@ -809,9 +807,9 @@ describe('place background images', () => {
         images: [
           {
             key: 'k',
-            time: 'night',
+            time: 'evening',
             name: 'x.png',
-            pending: pending('night', { file: '../x.png' }),
+            pending: pending('evening', { file: '../x.png' }),
           },
         ],
       }),
@@ -824,9 +822,9 @@ describe('place background images', () => {
         images: [
           {
             key: 'k',
-            time: 'night',
+            time: 'evening',
             name: 'x.txt',
-            pending: pending('night', { mime: 'text/plain' }),
+            pending: pending('evening', { mime: 'text/plain' }),
           },
         ],
       }),
@@ -840,7 +838,7 @@ describe('place background images', () => {
     drafts[0] = {
       ...drafts[0]!,
       images: [
-        { key: 'p_night', time: 'night', name: 'night.png', pending: pending('night') },
+        { key: 'p_evening', time: 'evening', name: 'evening.png', pending: pending('evening') },
         { key: 'p_morning', time: 'morning', name: 'morning.png', pending: pending('morning') },
       ],
     };
@@ -856,9 +854,9 @@ describe('place background images', () => {
         addedAt: 2,
       },
       {
-        id: 'img_night',
-        time: 'night',
-        file: 'night-photo.png',
+        id: 'img_evening',
+        time: 'evening',
+        file: 'evening-photo.png',
         name: 'photo.png',
         mime: 'image/png',
         size: 3,

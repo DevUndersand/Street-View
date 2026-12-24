@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ChangeEvent } from 'react';
 import {
   MINOR_CHARACTER_NAME_MAX,
   MINOR_CHARACTER_SUMMARY_HINT,
@@ -6,7 +6,10 @@ import {
   createMinorCharacter,
   type MinorCharacter,
 } from '@/characters/minor';
+import { requestPlaceBackgroundTags } from '@/city/placeTags';
+import { activeConnection, isConnectionConfigured } from '@/engine/connections';
 import { platform } from '@/platform';
+import { useSettings } from '@/store/settingsStore';
 import {
   BACKDROP_IDS,
   BACKDROP_LABELS,
@@ -32,10 +35,8 @@ import styles from './CityScreen.module.css';
 
 const TIME_SHORT: Record<TimeOfDayId, string> = {
   morning: 'AM',
-  midday: 'MID',
   afternoon: 'PM',
   evening: 'EVE',
-  night: 'NGT',
 };
 
 /** Resolve an existing background image from a saved place's images/ folder. */
@@ -149,10 +150,114 @@ export function PlaceEditor({
 }: PlaceEditorProps) {
   const [iconOpen, setIconOpen] = useState(false);
   const [previewSlot, setPreviewSlot] = useState<TimeOfDayId>('morning');
+  const settings = useSettings((state) => state.settings);
+  const comfyBaseUrl = settings.comfyui.baseUrl;
+  const [genOpen, setGenOpen] = useState(false);
+  const [genTags, setGenTags] = useState('');
+  const [genLoraStrength, setGenLoraStrength] = useState(0.2);
+  const [genSeed, setGenSeed] = useState('');
+  const [genRunning, setGenRunning] = useState(false);
+  const [genTagsRunning, setGenTagsRunning] = useState(false);
+  const [genError, setGenError] = useState<string | null>(null);
+  const [genSeedUsed, setGenSeedUsed] = useState<number | null>(null);
+  const tagAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    tagAbortRef.current?.abort();
+    tagAbortRef.current = null;
     setIconOpen(false);
+    setGenOpen(false);
+    setGenTagsRunning(false);
+    setGenError(null);
+    setGenSeedUsed(null);
   }, [entry.key]);
+
+  useEffect(() => () => tagAbortRef.current?.abort(), []);
+
+  const openGenerateModal = () => {
+    setGenError(null);
+    setGenOpen(true);
+  };
+
+  const handleGenerateTags = async () => {
+    const connection = activeConnection(settings);
+    if (!connection || !isConnectionConfigured(connection)) {
+      setGenError('Configure and activate an AI connection in Settings first.');
+      return;
+    }
+    if (!entry.summary.trim() && !entry.description.trim()) {
+      setGenError('Add a summary or description for this place first.');
+      return;
+    }
+    tagAbortRef.current?.abort();
+    const controller = new AbortController();
+    tagAbortRef.current = controller;
+    setGenTagsRunning(true);
+    setGenError(null);
+    try {
+      const tags = await requestPlaceBackgroundTags({
+        connection,
+        settings,
+        signal: controller.signal,
+        place: {
+          name: entry.name,
+          backdrop: entry.backdrop,
+          summary: entry.summary,
+          description: entry.description,
+        },
+      });
+      if (controller.signal.aborted) return;
+      setGenTags(tags);
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      setGenError(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (tagAbortRef.current === controller) {
+        tagAbortRef.current = null;
+        setGenTagsRunning(false);
+      }
+    }
+  };
+
+  const handleGenerateBackgrounds = async () => {
+    const environmentTags = genTags.trim();
+    if (!environmentTags) {
+      setGenError('Enter environment tags describing the place.');
+      return;
+    }
+    const parsedSeed = genSeed.trim() ? Number(genSeed.trim()) : undefined;
+    if (
+      parsedSeed !== undefined &&
+      (!Number.isInteger(parsedSeed) || parsedSeed < 0)
+    ) {
+      setGenError('Seed must be a whole non-negative number (or leave blank for random).');
+      return;
+    }
+    setGenRunning(true);
+    setGenError(null);
+    try {
+      const result = await platform.comfyui.generatePlaceBackgrounds({
+        baseUrl: comfyBaseUrl,
+        placeId: entry.savedId ?? entry.id ?? 'place',
+        environmentTags,
+        loraStrength: genLoraStrength,
+        ...(parsedSeed !== undefined ? { seed: parsedSeed } : {}),
+      });
+      setGenSeedUsed(result.seed);
+      for (const time of TIME_OF_DAY_IDS) {
+        const blob = result.backgrounds[time];
+        if (!blob) continue;
+        const mime = blob.type || 'image/png';
+        const file = new File([blob], `${time}.png`, { type: mime });
+        onAddImage(time, file);
+      }
+      setGenOpen(false);
+    } catch (error) {
+      setGenError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setGenRunning(false);
+    }
+  };
 
   const safeColor = normalizeHex(entry.color) ?? DEFAULT_PLACE_COLOR;
   const safeOnAccent =
@@ -545,7 +650,18 @@ export function PlaceEditor({
             <div className={styles.field}>
               <div className={styles.fieldHead}>
                 <span className={styles.fieldLabel}>Backgrounds</span>
+                <button
+                  type="button"
+                  className={styles.bgUploadBtn}
+                  onClick={openGenerateModal}
+                  disabled={saving || genRunning}
+                >
+                  {genRunning ? 'Generating…' : 'Generate backgrounds'}
+                </button>
               </div>
+              {genSeedUsed !== null && (
+                <p className={styles.hint}>Last generated seed: {genSeedUsed}</p>
+              )}
               <div className={styles.bgGrid} role="group" aria-label="Place backgrounds">
                 {TIME_OF_DAY_IDS.map((time) => {
                   const label = TIME_OF_DAY_LABELS[time];
@@ -865,6 +981,116 @@ export function PlaceEditor({
               </button>
             ))}
           </div>
+        </Modal>
+      )}
+      {genOpen && (
+        <Modal
+          labelledBy="place-gen-title"
+          onClose={() => {
+            if (!genRunning) {
+              tagAbortRef.current?.abort();
+              setGenOpen(false);
+            }
+          }}
+          header={
+            <div className={styles.dialogHeader}>
+              <h2 id="place-gen-title" className={styles.dialogTitle}>
+                Generate backgrounds (ComfyUI)
+              </h2>
+            </div>
+          }
+          footer={
+            <div className={styles.dialogFooter}>
+              <button
+                type="button"
+                className={styles.btnGhost}
+                onClick={() => {
+                  tagAbortRef.current?.abort();
+                  setGenOpen(false);
+                }}
+                disabled={genRunning}
+              >
+                <span className={styles.unskew}>Cancel</span>
+              </button>
+              <button
+                type="button"
+                className={styles.btnPrimary}
+                onClick={() => void handleGenerateBackgrounds()}
+                disabled={genRunning || genTagsRunning}
+              >
+                <span className={styles.unskew}>
+                  {genRunning ? 'Generating…' : 'Generate 3 slots'}
+                </span>
+              </button>
+            </div>
+          }
+        >
+          <div className={styles.field}>
+            <div className={styles.fieldHead}>
+              <label htmlFor="place-gen-tags" className={styles.fieldLabel}>
+                Environment tags
+              </label>
+              <button
+                type="button"
+                className={styles.bgUploadBtn}
+                onClick={() => void handleGenerateTags()}
+                disabled={genRunning || genTagsRunning}
+              >
+                {genTagsRunning ? 'Generating tags…' : 'Generate tags from description'}
+              </button>
+            </div>
+            <textarea
+              id="place-gen-tags"
+              className={styles.textarea}
+              rows={4}
+              value={genTags}
+              onChange={(event) => setGenTags(event.target.value)}
+              disabled={genRunning || genTagsRunning}
+              placeholder="indoors, cafe, wooden_tables, large_window, espresso_machine, potted_plants, warm_wood_floor"
+            />
+            <p className={styles.hint}>
+              Generates Morning, Afternoon, and Evening using Depth ControlNet to keep the layout
+              consistent across all three times of day.
+            </p>
+          </div>
+          <div className={styles.row2}>
+            <div className={styles.field}>
+              <label htmlFor="place-gen-lora" className={styles.fieldLabel}>
+                Style LoRA strength ({genLoraStrength.toFixed(2)})
+              </label>
+              <input
+                id="place-gen-lora"
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={genLoraStrength}
+                onChange={(event) => setGenLoraStrength(Number(event.target.value))}
+                disabled={genRunning}
+              />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="place-gen-seed" className={styles.fieldLabel}>
+                Seed (optional)
+              </label>
+              <input
+                id="place-gen-seed"
+                type="number"
+                min={0}
+                step={1}
+                className={styles.input}
+                value={genSeed}
+                onChange={(event) => setGenSeed(event.target.value)}
+                disabled={genRunning}
+                placeholder="Random"
+              />
+            </div>
+          </div>
+          {genError && (
+            <p className={styles.fieldError} role="alert">
+              {genError}
+            </p>
+          )}
         </Modal>
       )}
     </div>

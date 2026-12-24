@@ -642,7 +642,7 @@ describe('generation pass parsers and prompts', () => {
           {
             kind: 'once',
             date: '2026-12-22',
-            time: 'night',
+            time: 'evening',
             title: `${'T'.repeat(CALENDAR_LIMITS.title + 20)} in Harbor City`,
             detail: `${'D'.repeat(CALENDAR_LIMITS.detail + 20)} in Harbor City`,
             summary: '',

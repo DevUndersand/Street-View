@@ -257,7 +257,7 @@ describe('save repository', () => {
       ...save,
       updatedAt: 4000,
       cash: 2500,
-      clock: { day: 2, slot: 'night' },
+      clock: { day: 2, slot: 'evening' },
     };
     changed.snapshot.protagonist.name = 'Slot Wren';
     const manual = await manualSaveGameSave(changed, 'Before the trip', 4500);
@@ -271,7 +271,7 @@ describe('save repository', () => {
     expect(restored).toMatchObject({
       id: save.id,
       cash: 2500,
-      clock: { day: 2, slot: 'night' },
+      clock: { day: 2, slot: 'evening' },
     });
     expect(restored!.snapshot.protagonist.name).toBe('Slot Wren');
     expect(await loadGameSave(save.id)).toMatchObject({ cash: 2500 });

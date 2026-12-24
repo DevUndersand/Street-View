@@ -230,7 +230,7 @@ describe('home check-in prompt and parser', () => {
     expect(
       currentHomeSuggestions({
         ...updated,
-        clock: { day: 1, slot: 'midday' },
+        clock: { day: 1, slot: 'afternoon' },
       }),
     ).toEqual([]);
   });

@@ -331,7 +331,7 @@ describe('HomeScreen home hub', () => {
       within(waitMenu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['Midday', 'Afternoon', 'Evening', 'Night']);
+    ).toEqual(['Afternoon', 'Evening']);
     fireEvent.click(within(waitMenu).getByRole('menuitem', { name: 'Afternoon' }));
     expect(within(dock).queryByRole('menu')).not.toBeInTheDocument();
     expect(within(phone).getByText('17 Dec · Afternoon')).toBeInTheDocument();
@@ -345,7 +345,7 @@ describe('HomeScreen home hub', () => {
       within(laterMenu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['Evening', 'Night']);
+    ).toEqual(['Evening']);
 
     // Sleep advances directly to the next morning (next run day, Morning).
     fireEvent.click(within(dock).getByRole('button', { name: 'Sleep' }));
@@ -1547,7 +1547,7 @@ describe('HomeScreen home hub', () => {
       expect(screen.getByRole('region', { name: 'Phone home screen' })).toHaveTextContent('$4995');
       const afterEnd = await loadGameSave(save.id);
       expect(afterEnd).toMatchObject({
-        clock: { day: 1, slot: 'midday' },
+        clock: { day: 1, slot: 'afternoon' },
         cash: 4995,
         lastSceneRecap: 'You spent the morning with Maya in {{city}} and left with a warm cup.',
       });
@@ -1630,7 +1630,7 @@ describe('HomeScreen home hub', () => {
     });
     const endRaw = JSON.stringify({
       recap: 'You shared tea with Maya in Lantern City.',
-      timeAdvance: 20,
+      timeAdvance: 12,
       statGrowth: { fitness: 0, appearance: 0, smarts: 0, charm: 0 },
       moneyChange: 0,
       newSkills: [],

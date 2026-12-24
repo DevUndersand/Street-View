@@ -151,7 +151,7 @@ describe('SceneEndReview', () => {
     fireEvent.change(within(dialog).getByLabelText('Recap'), {
       target: { value: '  A quiet tea with Maya.  ' },
     });
-    fireEvent.change(within(dialog).getByLabelText('Time advance (slots, 1-35)'), {
+    fireEvent.change(within(dialog).getByLabelText('Time advance (slots, 1-21)'), {
       target: { value: '4' },
     });
     fireEvent.change(within(dialog).getByLabelText('Money change'), {
@@ -324,7 +324,7 @@ describe('SceneEndReview', () => {
       { scene, save },
     );
     if ('error' in normalized) throw new Error(normalized.error);
-    expect(normalized.summary.timeAdvance).toBe(35);
+    expect(normalized.summary.timeAdvance).toBe(21);
     expect(normalized.summary.moneyChange).toBe(10000);
     expect(normalized.summary.statGrowth).toEqual({
       fitness: 3,

@@ -1,0 +1,3416 @@
+{
+  "id": "b8c4e1a2-7d39-4f5b-9e12-3a6c8d5e7f90",
+  "revision": 0,
+  "last_node_id": 86,
+  "last_link_id": 99,
+  "nodes": [
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            6
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PrimitiveString"
+      },
+      "id": 1,
+      "type": "PrimitiveString",
+      "title": "Place ID",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        400,
+        64
+      ],
+      "widgets_values": [
+        "corner_cafe"
+      ],
+      "widgets_values_named": {
+        "value": "corner_cafe"
+      },
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 1,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PrimitiveStringMultiline"
+      },
+      "id": 2,
+      "type": "PrimitiveStringMultiline",
+      "title": "Environment tags",
+      "pos": [
+        0,
+        100
+      ],
+      "size": [
+        400,
+        140
+      ],
+      "widgets_values": [
+        "cozy corner cafe interior, wooden tables, large glass window, espresso machine, plants, warm wood floor"
+      ],
+      "widgets_values_named": {
+        "value": "cozy corner cafe interior, wooden tables, large glass window, espresso machine, plants, warm wood floor"
+      },
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 2,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "seed",
+          "type": "INT",
+          "links": [
+            15,
+            30,
+            48,
+            60,
+            78,
+            90
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SeedNode"
+      },
+      "id": 3,
+      "type": "SeedNode",
+      "title": "Seed",
+      "pos": [
+        0,
+        280
+      ],
+      "size": [
+        400,
+        82
+      ],
+      "widgets_values": [
+        42,
+        "fixed"
+      ],
+      "widgets_values_named": {
+        "seed": 42,
+        "control_after_generate": "fixed"
+      },
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 3,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PrimitiveStringMultiline"
+      },
+      "id": 4,
+      "type": "PrimitiveStringMultiline",
+      "title": "Shared positive prefix",
+      "pos": [
+        0,
+        410
+      ],
+      "size": [
+        400,
+        110
+      ],
+      "widgets_values": [
+        "scenery, background art, wide shot, establishing shot, no humans, empty, detailed background"
+      ],
+      "widgets_values_named": {
+        "value": "scenery, background art, wide shot, establishing shot, no humans, empty, detailed background"
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 4,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            37
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PrimitiveStringMultiline"
+      },
+      "id": 5,
+      "type": "PrimitiveStringMultiline",
+      "title": "Morning lighting tags",
+      "pos": [
+        0,
+        560
+      ],
+      "size": [
+        400,
+        96
+      ],
+      "widgets_values": [
+        "early morning, cool pale blue morning light, soft diffused daylight, crisp bright morning sky, gentle cool shadows, fresh dawn atmosphere"
+      ],
+      "widgets_values_named": {
+        "value": "early morning, cool pale blue morning light, soft diffused daylight, crisp bright morning sky, gentle cool shadows, fresh dawn atmosphere"
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 5,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            8
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PrimitiveStringMultiline"
+      },
+      "id": 6,
+      "type": "PrimitiveStringMultiline",
+      "title": "Afternoon lighting tags",
+      "pos": [
+        0,
+        690
+      ],
+      "size": [
+        400,
+        96
+      ],
+      "widgets_values": [
+        "afternoon, bright warm daylight, golden sun, clear sky, rich natural shadows"
+      ],
+      "widgets_values_named": {
+        "value": "afternoon, bright warm daylight, golden sun, clear sky, rich natural shadows"
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 6,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            67
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PrimitiveStringMultiline"
+      },
+      "id": 7,
+      "type": "PrimitiveStringMultiline",
+      "title": "Evening lighting tags",
+      "pos": [
+        0,
+        820
+      ],
+      "size": [
+        400,
+        96
+      ],
+      "widgets_values": [
+        "night, late evening, deep indigo night sky, dark twilight, dim moody interior, dark shadows, warm glowing pendant lamps, cozy lamplight, moonlight through windows"
+      ],
+      "widgets_values_named": {
+        "value": "night, late evening, deep indigo night sky, dark twilight, dim moody interior, dark shadows, warm glowing pendant lamps, cozy lamplight, moonlight through windows"
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 7,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            1
+          ]
+        },
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            2
+          ]
+        },
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            17,
+            20,
+            25,
+            32,
+            50,
+            55,
+            62,
+            80,
+            85,
+            92
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CheckpointLoaderSimple"
+      },
+      "id": 10,
+      "type": "CheckpointLoaderSimple",
+      "title": "Checkpoint (Nova Anime XL)",
+      "pos": [
+        500,
+        0
+      ],
+      "size": [
+        440,
+        98
+      ],
+      "widgets_values": [
+        "novaAnimeXL_ilV190.safetensors"
+      ],
+      "widgets_values_named": {
+        "ckpt_name": "novaAnimeXL_ilV190.safetensors"
+      },
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 8,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 1
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            11,
+            26,
+            44,
+            56,
+            74,
+            86
+          ]
+        },
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            3,
+            9,
+            38,
+            68,
+            96,
+            98
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoraLoader"
+      },
+      "id": 11,
+      "type": "LoraLoader",
+      "title": "Style LoRA (haiz_ai_illu, low)",
+      "pos": [
+        500,
+        140
+      ],
+      "size": [
+        440,
+        126
+      ],
+      "widgets_values": [
+        "haiz_ai_illu.safetensors",
+        0.2,
+        0.2
+      ],
+      "widgets_values_named": {
+        "lora_name": "haiz_ai_illu.safetensors",
+        "strength_model": 0.2,
+        "strength_clip": 0.2
+      },
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 9,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CONTROL_NET",
+          "type": "CONTROL_NET",
+          "links": [
+            42,
+            72
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ControlNetLoader"
+      },
+      "id": 12,
+      "type": "ControlNetLoader",
+      "title": "Depth ControlNet (xinsir SDXL)",
+      "pos": [
+        500,
+        310
+      ],
+      "size": [
+        440,
+        58
+      ],
+      "widgets_values": [
+        "xinsir-depth-sdxl.safetensors"
+      ],
+      "widgets_values_named": {
+        "control_net_name": "xinsir-depth-sdxl.safetensors"
+      },
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 10,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "UPSCALE_MODEL",
+          "type": "UPSCALE_MODEL",
+          "links": [
+            21,
+            51,
+            81
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UpscaleModelLoader"
+      },
+      "id": 13,
+      "type": "UpscaleModelLoader",
+      "title": "Upscaler (Real-ESRGAN anime)",
+      "pos": [
+        500,
+        410
+      ],
+      "size": [
+        440,
+        58
+      ],
+      "widgets_values": [
+        "RealESRGAN_x4plus_anime_6B.pth"
+      ],
+      "widgets_values_named": {
+        "model_name": "RealESRGAN_x4plus_anime_6B.pth"
+      },
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 11,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            13,
+            28
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode"
+      },
+      "id": 14,
+      "type": "CLIPTextEncode",
+      "title": "Negative prompt",
+      "pos": [
+        500,
+        510
+      ],
+      "size": [
+        440,
+        160
+      ],
+      "widgets_values": [
+        "1girl, 1boy, person, people, crowd, silhouette, character, portrait, close-up, text, watermark, signature, logo, speech bubble, blurry, lowres"
+      ],
+      "widgets_values_named": {
+        "text": "1girl, 1boy, person, people, crowd, silhouette, character, portrait, close-up, text, watermark, signature, logo, speech bubble, blurry, lowres"
+      },
+      "color": "#322",
+      "bgcolor": "#533"
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 12,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            14
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EmptyLatentImage"
+      },
+      "id": 15,
+      "type": "EmptyLatentImage",
+      "title": "Base latent (1344x768)",
+      "pos": [
+        500,
+        710
+      ],
+      "size": [
+        340,
+        106
+      ],
+      "widgets_values": [
+        1344,
+        768,
+        1
+      ],
+      "widgets_values_named": {
+        "width": 1344,
+        "height": 768,
+        "batch_size": 1
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 13,
+      "inputs": [
+        {
+          "name": "string_a",
+          "type": "STRING",
+          "link": 4,
+          "widget": {
+            "name": "string_a"
+          }
+        },
+        {
+          "name": "string_b",
+          "type": "STRING",
+          "link": 5,
+          "widget": {
+            "name": "string_b"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            7,
+            36,
+            66
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "StringConcatenate"
+      },
+      "id": 16,
+      "type": "StringConcatenate",
+      "title": "Base = prefix + environment",
+      "pos": [
+        1020,
+        100
+      ],
+      "size": [
+        360,
+        120
+      ],
+      "widgets_values": [
+        "",
+        "",
+        ", "
+      ],
+      "widgets_values_named": {
+        "string_a": "",
+        "string_b": "",
+        "delimiter": ", "
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 14,
+      "inputs": [
+        {
+          "name": "string_b",
+          "type": "STRING",
+          "link": 6,
+          "widget": {
+            "name": "string_b"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            33,
+            63,
+            93
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "StringConcatenate"
+      },
+      "id": 17,
+      "type": "StringConcatenate",
+      "title": "Output folder prefix",
+      "pos": [
+        1020,
+        260
+      ],
+      "size": [
+        360,
+        120
+      ],
+      "widgets_values": [
+        "StreetView/Places",
+        "",
+        "/"
+      ],
+      "widgets_values_named": {
+        "string_a": "StreetView/Places",
+        "string_b": "",
+        "delimiter": "/"
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 15,
+      "inputs": [
+        {
+          "name": "string_a",
+          "type": "STRING",
+          "link": 7,
+          "widget": {
+            "name": "string_a"
+          }
+        },
+        {
+          "name": "string_b",
+          "type": "STRING",
+          "link": 8,
+          "widget": {
+            "name": "string_b"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            10
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "StringConcatenate"
+      },
+      "id": 20,
+      "type": "StringConcatenate",
+      "title": "Afternoon prompt",
+      "pos": [
+        1460,
+        0
+      ],
+      "size": [
+        340,
+        110
+      ],
+      "widgets_values": [
+        "",
+        "",
+        ", "
+      ],
+      "widgets_values_named": {
+        "string_a": "",
+        "string_b": "",
+        "delimiter": ", "
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 16,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 9
+        },
+        {
+          "name": "text",
+          "type": "STRING",
+          "link": 10,
+          "widget": {
+            "name": "text"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            12,
+            27
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode"
+      },
+      "id": 21,
+      "type": "CLIPTextEncode",
+      "title": "Encode: Afternoon",
+      "pos": [
+        1860,
+        0
+      ],
+      "size": [
+        320,
+        90
+      ],
+      "widgets_values": [
+        ""
+      ],
+      "widgets_values_named": {
+        "text": ""
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 17,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 11
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 12
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 13
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 14
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "link": 15,
+          "widget": {
+            "name": "seed"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            16
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSampler"
+      },
+      "id": 22,
+      "type": "KSampler",
+      "title": "Anchor sample (Afternoon)",
+      "pos": [
+        2240,
+        0
+      ],
+      "size": [
+        320,
+        262
+      ],
+      "widgets_values": [
+        42,
+        "fixed",
+        20,
+        4.5,
+        "dpmpp_2m_sde",
+        "sgm_uniform",
+        1
+      ],
+      "widgets_values_named": {
+        "seed": 42,
+        "control_after_generate": "fixed",
+        "steps": 20,
+        "cfg": 4.5,
+        "sampler_name": "dpmpp_2m_sde",
+        "scheduler": "sgm_uniform",
+        "denoise": 1
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 18,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 16
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 17
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            18,
+            19,
+            22
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecode"
+      },
+      "id": 23,
+      "type": "VAEDecode",
+      "title": "Decode: Afternoon anchor",
+      "pos": [
+        2620,
+        0
+      ],
+      "size": [
+        210,
+        46
+      ]
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 19,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 18
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            43,
+            73
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "DepthAnythingV2Preprocessor"
+      },
+      "id": 30,
+      "type": "DepthAnythingV2Preprocessor",
+      "title": "Depth map (from anchor)",
+      "pos": [
+        2900,
+        380
+      ],
+      "size": [
+        320,
+        86
+      ],
+      "widgets_values": [
+        "depth_anything_v2_vitl.pth",
+        1024
+      ],
+      "widgets_values_named": {
+        "ckpt_name": "depth_anything_v2_vitl.pth",
+        "resolution": 1024
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 20,
+      "inputs": [
+        {
+          "name": "pixels",
+          "type": "IMAGE",
+          "link": 19
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 20
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            47,
+            77
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEEncode"
+      },
+      "id": 31,
+      "type": "VAEEncode",
+      "title": "Encode anchor latent",
+      "pos": [
+        2900,
+        500
+      ],
+      "size": [
+        210,
+        46
+      ]
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 21,
+      "inputs": [
+        {
+          "name": "upscale_model",
+          "type": "UPSCALE_MODEL",
+          "link": 21
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 22
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            23
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImageUpscaleWithModel"
+      },
+      "id": 60,
+      "type": "ImageUpscaleWithModel",
+      "title": "Upscale: afternoon",
+      "pos": [
+        4100,
+        0
+      ],
+      "size": [
+        240,
+        46
+      ]
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 22,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 23
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            24
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImageScaleBy"
+      },
+      "id": 61,
+      "type": "ImageScaleBy",
+      "title": "Scale 0.35x: afternoon",
+      "pos": [
+        4380,
+        0
+      ],
+      "size": [
+        240,
+        82
+      ],
+      "widgets_values": [
+        "nearest-exact",
+        0.35
+      ],
+      "widgets_values_named": {
+        "upscale_method": "nearest-exact",
+        "scale_by": 0.35
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 23,
+      "inputs": [
+        {
+          "name": "pixels",
+          "type": "IMAGE",
+          "link": 24
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 25
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            29
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEEncode"
+      },
+      "id": 62,
+      "type": "VAEEncode",
+      "title": "Encode hires: afternoon",
+      "pos": [
+        4660,
+        0
+      ],
+      "size": [
+        210,
+        46
+      ]
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 24,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 26
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 27
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 28
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 29
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "link": 30,
+          "widget": {
+            "name": "seed"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            31
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSampler"
+      },
+      "id": 63,
+      "type": "KSampler",
+      "title": "Polish: afternoon",
+      "pos": [
+        4920,
+        0
+      ],
+      "size": [
+        300,
+        262
+      ],
+      "widgets_values": [
+        42,
+        "fixed",
+        10,
+        4.5,
+        "dpmpp_2m_sde",
+        "simple",
+        0.25
+      ],
+      "widgets_values_named": {
+        "seed": 42,
+        "control_after_generate": "fixed",
+        "steps": 10,
+        "cfg": 4.5,
+        "sampler_name": "dpmpp_2m_sde",
+        "scheduler": "simple",
+        "denoise": 0.25
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 25,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 31
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 32
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            34
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecode"
+      },
+      "id": 64,
+      "type": "VAEDecode",
+      "title": "Decode: afternoon",
+      "pos": [
+        5260,
+        0
+      ],
+      "size": [
+        210,
+        46
+      ]
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 26,
+      "inputs": [
+        {
+          "name": "string_a",
+          "type": "STRING",
+          "link": 33,
+          "widget": {
+            "name": "string_a"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            35
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "StringConcatenate"
+      },
+      "id": 65,
+      "type": "StringConcatenate",
+      "title": "Prefix: afternoon",
+      "pos": [
+        5260,
+        80
+      ],
+      "size": [
+        260,
+        110
+      ],
+      "widgets_values": [
+        "",
+        "afternoon",
+        "/"
+      ],
+      "widgets_values_named": {
+        "string_a": "",
+        "string_b": "afternoon",
+        "delimiter": "/"
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 27,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 34
+        },
+        {
+          "name": "filename_prefix",
+          "type": "STRING",
+          "link": 35,
+          "widget": {
+            "name": "filename_prefix"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "properties": {},
+      "id": 66,
+      "type": "SaveImage",
+      "title": "Save: afternoon",
+      "pos": [
+        5560,
+        0
+      ],
+      "size": [
+        340,
+        280
+      ],
+      "widgets_values": [
+        "StreetView/Places/afternoon"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "StreetView/Places/afternoon"
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 28,
+      "inputs": [
+        {
+          "name": "string_a",
+          "type": "STRING",
+          "link": 36,
+          "widget": {
+            "name": "string_a"
+          }
+        },
+        {
+          "name": "string_b",
+          "type": "STRING",
+          "link": 37,
+          "widget": {
+            "name": "string_b"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            39
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "StringConcatenate"
+      },
+      "id": 40,
+      "type": "StringConcatenate",
+      "title": "morning prompt",
+      "pos": [
+        1460,
+        420
+      ],
+      "size": [
+        340,
+        110
+      ],
+      "widgets_values": [
+        "",
+        "",
+        ", "
+      ],
+      "widgets_values_named": {
+        "string_a": "",
+        "string_b": "",
+        "delimiter": ", "
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 29,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 38
+        },
+        {
+          "name": "text",
+          "type": "STRING",
+          "link": 39,
+          "widget": {
+            "name": "text"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            40
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode"
+      },
+      "id": 41,
+      "type": "CLIPTextEncode",
+      "title": "Encode: morning",
+      "pos": [
+        1860,
+        420
+      ],
+      "size": [
+        320,
+        90
+      ],
+      "widgets_values": [
+        ""
+      ],
+      "widgets_values_named": {
+        "text": ""
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 30,
+      "inputs": [
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 40
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 97
+        },
+        {
+          "name": "control_net",
+          "type": "CONTROL_NET",
+          "link": 42
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 43
+        }
+      ],
+      "outputs": [
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "links": [
+            45,
+            57
+          ]
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "links": [
+            46,
+            58
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ControlNetApplyAdvanced"
+      },
+      "id": 42,
+      "type": "ControlNetApplyAdvanced",
+      "title": "Depth control (morning, 0→0.92)",
+      "pos": [
+        3300,
+        420
+      ],
+      "size": [
+        340,
+        186
+      ],
+      "widgets_values": [
+        0.8,
+        0,
+        0.92
+      ],
+      "widgets_values_named": {
+        "strength": 0.8,
+        "start_percent": 0,
+        "end_percent": 0.92
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 31,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 44
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 45
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 46
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 47
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "link": 48,
+          "widget": {
+            "name": "seed"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            49
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSampler"
+      },
+      "id": 43,
+      "type": "KSampler",
+      "title": "Relight: morning",
+      "pos": [
+        3700,
+        420
+      ],
+      "size": [
+        320,
+        262
+      ],
+      "widgets_values": [
+        42,
+        "fixed",
+        20,
+        4.5,
+        "dpmpp_2m_sde",
+        "sgm_uniform",
+        0.68
+      ],
+      "widgets_values_named": {
+        "seed": 42,
+        "control_after_generate": "fixed",
+        "steps": 20,
+        "cfg": 4.5,
+        "sampler_name": "dpmpp_2m_sde",
+        "scheduler": "sgm_uniform",
+        "denoise": 0.68
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 32,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 49
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 50
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            52
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecode"
+      },
+      "id": 44,
+      "type": "VAEDecode",
+      "title": "Decode: morning",
+      "pos": [
+        3700,
+        720
+      ],
+      "size": [
+        210,
+        46
+      ]
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 33,
+      "inputs": [
+        {
+          "name": "upscale_model",
+          "type": "UPSCALE_MODEL",
+          "link": 51
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 52
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            53
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImageUpscaleWithModel"
+      },
+      "id": 70,
+      "type": "ImageUpscaleWithModel",
+      "title": "Upscale: morning",
+      "pos": [
+        4100,
+        420
+      ],
+      "size": [
+        240,
+        46
+      ]
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 34,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 53
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            54
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImageScaleBy"
+      },
+      "id": 71,
+      "type": "ImageScaleBy",
+      "title": "Scale 0.35x: morning",
+      "pos": [
+        4380,
+        420
+      ],
+      "size": [
+        240,
+        82
+      ],
+      "widgets_values": [
+        "nearest-exact",
+        0.35
+      ],
+      "widgets_values_named": {
+        "upscale_method": "nearest-exact",
+        "scale_by": 0.35
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 35,
+      "inputs": [
+        {
+          "name": "pixels",
+          "type": "IMAGE",
+          "link": 54
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 55
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            59
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEEncode"
+      },
+      "id": 72,
+      "type": "VAEEncode",
+      "title": "Encode hires: morning",
+      "pos": [
+        4660,
+        420
+      ],
+      "size": [
+        210,
+        46
+      ]
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 36,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 56
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 57
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 58
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 59
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "link": 60,
+          "widget": {
+            "name": "seed"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            61
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSampler"
+      },
+      "id": 73,
+      "type": "KSampler",
+      "title": "Polish: morning",
+      "pos": [
+        4920,
+        420
+      ],
+      "size": [
+        300,
+        262
+      ],
+      "widgets_values": [
+        42,
+        "fixed",
+        10,
+        4.5,
+        "dpmpp_2m_sde",
+        "simple",
+        0.25
+      ],
+      "widgets_values_named": {
+        "seed": 42,
+        "control_after_generate": "fixed",
+        "steps": 10,
+        "cfg": 4.5,
+        "sampler_name": "dpmpp_2m_sde",
+        "scheduler": "simple",
+        "denoise": 0.25
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 37,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 61
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 62
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            64
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecode"
+      },
+      "id": 74,
+      "type": "VAEDecode",
+      "title": "Decode: morning",
+      "pos": [
+        5260,
+        420
+      ],
+      "size": [
+        210,
+        46
+      ]
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 38,
+      "inputs": [
+        {
+          "name": "string_a",
+          "type": "STRING",
+          "link": 63,
+          "widget": {
+            "name": "string_a"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            65
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "StringConcatenate"
+      },
+      "id": 75,
+      "type": "StringConcatenate",
+      "title": "Prefix: morning",
+      "pos": [
+        5260,
+        500
+      ],
+      "size": [
+        260,
+        110
+      ],
+      "widgets_values": [
+        "",
+        "morning",
+        "/"
+      ],
+      "widgets_values_named": {
+        "string_a": "",
+        "string_b": "morning",
+        "delimiter": "/"
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 39,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 64
+        },
+        {
+          "name": "filename_prefix",
+          "type": "STRING",
+          "link": 65,
+          "widget": {
+            "name": "filename_prefix"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "properties": {},
+      "id": 76,
+      "type": "SaveImage",
+      "title": "Save: morning",
+      "pos": [
+        5560,
+        420
+      ],
+      "size": [
+        340,
+        280
+      ],
+      "widgets_values": [
+        "StreetView/Places/morning"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "StreetView/Places/morning"
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 40,
+      "inputs": [
+        {
+          "name": "string_a",
+          "type": "STRING",
+          "link": 66,
+          "widget": {
+            "name": "string_a"
+          }
+        },
+        {
+          "name": "string_b",
+          "type": "STRING",
+          "link": 67,
+          "widget": {
+            "name": "string_b"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            69
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "StringConcatenate"
+      },
+      "id": 50,
+      "type": "StringConcatenate",
+      "title": "evening prompt",
+      "pos": [
+        1460,
+        840
+      ],
+      "size": [
+        340,
+        110
+      ],
+      "widgets_values": [
+        "",
+        "",
+        ", "
+      ],
+      "widgets_values_named": {
+        "string_a": "",
+        "string_b": "",
+        "delimiter": ", "
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 41,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 68
+        },
+        {
+          "name": "text",
+          "type": "STRING",
+          "link": 69,
+          "widget": {
+            "name": "text"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            70
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode"
+      },
+      "id": 51,
+      "type": "CLIPTextEncode",
+      "title": "Encode: evening",
+      "pos": [
+        1860,
+        840
+      ],
+      "size": [
+        320,
+        90
+      ],
+      "widgets_values": [
+        ""
+      ],
+      "widgets_values_named": {
+        "text": ""
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 42,
+      "inputs": [
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 70
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 99
+        },
+        {
+          "name": "control_net",
+          "type": "CONTROL_NET",
+          "link": 72
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 73
+        }
+      ],
+      "outputs": [
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "links": [
+            75,
+            87
+          ]
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "links": [
+            76,
+            88
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ControlNetApplyAdvanced"
+      },
+      "id": 52,
+      "type": "ControlNetApplyAdvanced",
+      "title": "Depth control (evening, 0→0.92)",
+      "pos": [
+        3300,
+        840
+      ],
+      "size": [
+        340,
+        186
+      ],
+      "widgets_values": [
+        0.8,
+        0,
+        0.92
+      ],
+      "widgets_values_named": {
+        "strength": 0.8,
+        "start_percent": 0,
+        "end_percent": 0.92
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 43,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 74
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 75
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 76
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 77
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "link": 78,
+          "widget": {
+            "name": "seed"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            79
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSampler"
+      },
+      "id": 53,
+      "type": "KSampler",
+      "title": "Relight: evening",
+      "pos": [
+        3700,
+        840
+      ],
+      "size": [
+        320,
+        262
+      ],
+      "widgets_values": [
+        42,
+        "fixed",
+        20,
+        4.5,
+        "dpmpp_2m_sde",
+        "sgm_uniform",
+        0.8
+      ],
+      "widgets_values_named": {
+        "seed": 42,
+        "control_after_generate": "fixed",
+        "steps": 20,
+        "cfg": 4.5,
+        "sampler_name": "dpmpp_2m_sde",
+        "scheduler": "sgm_uniform",
+        "denoise": 0.8
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 44,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 79
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 80
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            82
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecode"
+      },
+      "id": 54,
+      "type": "VAEDecode",
+      "title": "Decode: evening",
+      "pos": [
+        3700,
+        1140
+      ],
+      "size": [
+        210,
+        46
+      ]
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 45,
+      "inputs": [
+        {
+          "name": "upscale_model",
+          "type": "UPSCALE_MODEL",
+          "link": 81
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 82
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            83
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImageUpscaleWithModel"
+      },
+      "id": 80,
+      "type": "ImageUpscaleWithModel",
+      "title": "Upscale: evening",
+      "pos": [
+        4100,
+        840
+      ],
+      "size": [
+        240,
+        46
+      ]
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 46,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 83
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            84
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImageScaleBy"
+      },
+      "id": 81,
+      "type": "ImageScaleBy",
+      "title": "Scale 0.35x: evening",
+      "pos": [
+        4380,
+        840
+      ],
+      "size": [
+        240,
+        82
+      ],
+      "widgets_values": [
+        "nearest-exact",
+        0.35
+      ],
+      "widgets_values_named": {
+        "upscale_method": "nearest-exact",
+        "scale_by": 0.35
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 47,
+      "inputs": [
+        {
+          "name": "pixels",
+          "type": "IMAGE",
+          "link": 84
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 85
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            89
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEEncode"
+      },
+      "id": 82,
+      "type": "VAEEncode",
+      "title": "Encode hires: evening",
+      "pos": [
+        4660,
+        840
+      ],
+      "size": [
+        210,
+        46
+      ]
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 48,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 86
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 87
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 88
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 89
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "link": 90,
+          "widget": {
+            "name": "seed"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            91
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSampler"
+      },
+      "id": 83,
+      "type": "KSampler",
+      "title": "Polish: evening",
+      "pos": [
+        4920,
+        840
+      ],
+      "size": [
+        300,
+        262
+      ],
+      "widgets_values": [
+        42,
+        "fixed",
+        10,
+        4.5,
+        "dpmpp_2m_sde",
+        "simple",
+        0.25
+      ],
+      "widgets_values_named": {
+        "seed": 42,
+        "control_after_generate": "fixed",
+        "steps": 10,
+        "cfg": 4.5,
+        "sampler_name": "dpmpp_2m_sde",
+        "scheduler": "simple",
+        "denoise": 0.25
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 49,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 91
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 92
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            94
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecode"
+      },
+      "id": 84,
+      "type": "VAEDecode",
+      "title": "Decode: evening",
+      "pos": [
+        5260,
+        840
+      ],
+      "size": [
+        210,
+        46
+      ]
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 50,
+      "inputs": [
+        {
+          "name": "string_a",
+          "type": "STRING",
+          "link": 93,
+          "widget": {
+            "name": "string_a"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            95
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "StringConcatenate"
+      },
+      "id": 85,
+      "type": "StringConcatenate",
+      "title": "Prefix: evening",
+      "pos": [
+        5260,
+        920
+      ],
+      "size": [
+        260,
+        110
+      ],
+      "widgets_values": [
+        "",
+        "evening",
+        "/"
+      ],
+      "widgets_values_named": {
+        "string_a": "",
+        "string_b": "evening",
+        "delimiter": "/"
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 51,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 94
+        },
+        {
+          "name": "filename_prefix",
+          "type": "STRING",
+          "link": 95,
+          "widget": {
+            "name": "filename_prefix"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "properties": {},
+      "id": 86,
+      "type": "SaveImage",
+      "title": "Save: evening",
+      "pos": [
+        5560,
+        840
+      ],
+      "size": [
+        340,
+        280
+      ],
+      "widgets_values": [
+        "StreetView/Places/evening"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "StreetView/Places/evening"
+      }
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 52,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 96
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            97
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode"
+      },
+      "id": 45,
+      "type": "CLIPTextEncode",
+      "title": "Negative: Morning",
+      "pos": [
+        1860,
+        540
+      ],
+      "size": [
+        340,
+        120
+      ],
+      "widgets_values": [
+        "1girl, 1boy, person, people, crowd, silhouette, character, portrait, close-up, text, watermark, signature, logo, speech bubble, blurry, lowres, harsh golden sunlight, orange sunset, dusk, night, dark room"
+      ],
+      "widgets_values_named": {
+        "text": "1girl, 1boy, person, people, crowd, silhouette, character, portrait, close-up, text, watermark, signature, logo, speech bubble, blurry, lowres, harsh golden sunlight, orange sunset, dusk, night, dark room"
+      },
+      "color": "#322",
+      "bgcolor": "#533"
+    },
+    {
+      "flags": {},
+      "mode": 0,
+      "order": 53,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 98
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            99
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode"
+      },
+      "id": 55,
+      "type": "CLIPTextEncode",
+      "title": "Negative: Evening",
+      "pos": [
+        1860,
+        960
+      ],
+      "size": [
+        340,
+        120
+      ],
+      "widgets_values": [
+        "1girl, 1boy, person, people, crowd, silhouette, character, portrait, close-up, text, watermark, signature, logo, speech bubble, blurry, lowres, daylight, sunlight, sunbeam, sunny, bright sky, daytime, afternoon, noon, blue sky"
+      ],
+      "widgets_values_named": {
+        "text": "1girl, 1boy, person, people, crowd, silhouette, character, portrait, close-up, text, watermark, signature, logo, speech bubble, blurry, lowres, daylight, sunlight, sunbeam, sunny, bright sky, daytime, afternoon, noon, blue sky"
+      },
+      "color": "#322",
+      "bgcolor": "#533"
+    }
+  ],
+  "links": [
+    [
+      1,
+      10,
+      0,
+      11,
+      0,
+      "MODEL"
+    ],
+    [
+      2,
+      10,
+      1,
+      11,
+      1,
+      "CLIP"
+    ],
+    [
+      3,
+      11,
+      1,
+      14,
+      0,
+      "CLIP"
+    ],
+    [
+      4,
+      4,
+      0,
+      16,
+      0,
+      "STRING"
+    ],
+    [
+      5,
+      2,
+      0,
+      16,
+      1,
+      "STRING"
+    ],
+    [
+      6,
+      1,
+      0,
+      17,
+      0,
+      "STRING"
+    ],
+    [
+      7,
+      16,
+      0,
+      20,
+      0,
+      "STRING"
+    ],
+    [
+      8,
+      6,
+      0,
+      20,
+      1,
+      "STRING"
+    ],
+    [
+      9,
+      11,
+      1,
+      21,
+      0,
+      "CLIP"
+    ],
+    [
+      10,
+      20,
+      0,
+      21,
+      1,
+      "STRING"
+    ],
+    [
+      11,
+      11,
+      0,
+      22,
+      0,
+      "MODEL"
+    ],
+    [
+      12,
+      21,
+      0,
+      22,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      13,
+      14,
+      0,
+      22,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      14,
+      15,
+      0,
+      22,
+      3,
+      "LATENT"
+    ],
+    [
+      15,
+      3,
+      0,
+      22,
+      4,
+      "INT"
+    ],
+    [
+      16,
+      22,
+      0,
+      23,
+      0,
+      "LATENT"
+    ],
+    [
+      17,
+      10,
+      2,
+      23,
+      1,
+      "VAE"
+    ],
+    [
+      18,
+      23,
+      0,
+      30,
+      0,
+      "IMAGE"
+    ],
+    [
+      19,
+      23,
+      0,
+      31,
+      0,
+      "IMAGE"
+    ],
+    [
+      20,
+      10,
+      2,
+      31,
+      1,
+      "VAE"
+    ],
+    [
+      21,
+      13,
+      0,
+      60,
+      0,
+      "UPSCALE_MODEL"
+    ],
+    [
+      22,
+      23,
+      0,
+      60,
+      1,
+      "IMAGE"
+    ],
+    [
+      23,
+      60,
+      0,
+      61,
+      0,
+      "IMAGE"
+    ],
+    [
+      24,
+      61,
+      0,
+      62,
+      0,
+      "IMAGE"
+    ],
+    [
+      25,
+      10,
+      2,
+      62,
+      1,
+      "VAE"
+    ],
+    [
+      26,
+      11,
+      0,
+      63,
+      0,
+      "MODEL"
+    ],
+    [
+      27,
+      21,
+      0,
+      63,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      28,
+      14,
+      0,
+      63,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      29,
+      62,
+      0,
+      63,
+      3,
+      "LATENT"
+    ],
+    [
+      30,
+      3,
+      0,
+      63,
+      4,
+      "INT"
+    ],
+    [
+      31,
+      63,
+      0,
+      64,
+      0,
+      "LATENT"
+    ],
+    [
+      32,
+      10,
+      2,
+      64,
+      1,
+      "VAE"
+    ],
+    [
+      33,
+      17,
+      0,
+      65,
+      0,
+      "STRING"
+    ],
+    [
+      34,
+      64,
+      0,
+      66,
+      0,
+      "IMAGE"
+    ],
+    [
+      35,
+      65,
+      0,
+      66,
+      1,
+      "STRING"
+    ],
+    [
+      36,
+      16,
+      0,
+      40,
+      0,
+      "STRING"
+    ],
+    [
+      37,
+      5,
+      0,
+      40,
+      1,
+      "STRING"
+    ],
+    [
+      38,
+      11,
+      1,
+      41,
+      0,
+      "CLIP"
+    ],
+    [
+      39,
+      40,
+      0,
+      41,
+      1,
+      "STRING"
+    ],
+    [
+      40,
+      41,
+      0,
+      42,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      42,
+      12,
+      0,
+      42,
+      2,
+      "CONTROL_NET"
+    ],
+    [
+      43,
+      30,
+      0,
+      42,
+      3,
+      "IMAGE"
+    ],
+    [
+      44,
+      11,
+      0,
+      43,
+      0,
+      "MODEL"
+    ],
+    [
+      45,
+      42,
+      0,
+      43,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      46,
+      42,
+      1,
+      43,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      47,
+      31,
+      0,
+      43,
+      3,
+      "LATENT"
+    ],
+    [
+      48,
+      3,
+      0,
+      43,
+      4,
+      "INT"
+    ],
+    [
+      49,
+      43,
+      0,
+      44,
+      0,
+      "LATENT"
+    ],
+    [
+      50,
+      10,
+      2,
+      44,
+      1,
+      "VAE"
+    ],
+    [
+      51,
+      13,
+      0,
+      70,
+      0,
+      "UPSCALE_MODEL"
+    ],
+    [
+      52,
+      44,
+      0,
+      70,
+      1,
+      "IMAGE"
+    ],
+    [
+      53,
+      70,
+      0,
+      71,
+      0,
+      "IMAGE"
+    ],
+    [
+      54,
+      71,
+      0,
+      72,
+      0,
+      "IMAGE"
+    ],
+    [
+      55,
+      10,
+      2,
+      72,
+      1,
+      "VAE"
+    ],
+    [
+      56,
+      11,
+      0,
+      73,
+      0,
+      "MODEL"
+    ],
+    [
+      57,
+      42,
+      0,
+      73,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      58,
+      42,
+      1,
+      73,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      59,
+      72,
+      0,
+      73,
+      3,
+      "LATENT"
+    ],
+    [
+      60,
+      3,
+      0,
+      73,
+      4,
+      "INT"
+    ],
+    [
+      61,
+      73,
+      0,
+      74,
+      0,
+      "LATENT"
+    ],
+    [
+      62,
+      10,
+      2,
+      74,
+      1,
+      "VAE"
+    ],
+    [
+      63,
+      17,
+      0,
+      75,
+      0,
+      "STRING"
+    ],
+    [
+      64,
+      74,
+      0,
+      76,
+      0,
+      "IMAGE"
+    ],
+    [
+      65,
+      75,
+      0,
+      76,
+      1,
+      "STRING"
+    ],
+    [
+      66,
+      16,
+      0,
+      50,
+      0,
+      "STRING"
+    ],
+    [
+      67,
+      7,
+      0,
+      50,
+      1,
+      "STRING"
+    ],
+    [
+      68,
+      11,
+      1,
+      51,
+      0,
+      "CLIP"
+    ],
+    [
+      69,
+      50,
+      0,
+      51,
+      1,
+      "STRING"
+    ],
+    [
+      70,
+      51,
+      0,
+      52,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      72,
+      12,
+      0,
+      52,
+      2,
+      "CONTROL_NET"
+    ],
+    [
+      73,
+      30,
+      0,
+      52,
+      3,
+      "IMAGE"
+    ],
+    [
+      74,
+      11,
+      0,
+      53,
+      0,
+      "MODEL"
+    ],
+    [
+      75,
+      52,
+      0,
+      53,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      76,
+      52,
+      1,
+      53,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      77,
+      31,
+      0,
+      53,
+      3,
+      "LATENT"
+    ],
+    [
+      78,
+      3,
+      0,
+      53,
+      4,
+      "INT"
+    ],
+    [
+      79,
+      53,
+      0,
+      54,
+      0,
+      "LATENT"
+    ],
+    [
+      80,
+      10,
+      2,
+      54,
+      1,
+      "VAE"
+    ],
+    [
+      81,
+      13,
+      0,
+      80,
+      0,
+      "UPSCALE_MODEL"
+    ],
+    [
+      82,
+      54,
+      0,
+      80,
+      1,
+      "IMAGE"
+    ],
+    [
+      83,
+      80,
+      0,
+      81,
+      0,
+      "IMAGE"
+    ],
+    [
+      84,
+      81,
+      0,
+      82,
+      0,
+      "IMAGE"
+    ],
+    [
+      85,
+      10,
+      2,
+      82,
+      1,
+      "VAE"
+    ],
+    [
+      86,
+      11,
+      0,
+      83,
+      0,
+      "MODEL"
+    ],
+    [
+      87,
+      52,
+      0,
+      83,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      88,
+      52,
+      1,
+      83,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      89,
+      82,
+      0,
+      83,
+      3,
+      "LATENT"
+    ],
+    [
+      90,
+      3,
+      0,
+      83,
+      4,
+      "INT"
+    ],
+    [
+      91,
+      83,
+      0,
+      84,
+      0,
+      "LATENT"
+    ],
+    [
+      92,
+      10,
+      2,
+      84,
+      1,
+      "VAE"
+    ],
+    [
+      93,
+      17,
+      0,
+      85,
+      0,
+      "STRING"
+    ],
+    [
+      94,
+      84,
+      0,
+      86,
+      0,
+      "IMAGE"
+    ],
+    [
+      95,
+      85,
+      0,
+      86,
+      1,
+      "STRING"
+    ],
+    [
+      96,
+      11,
+      1,
+      45,
+      0,
+      "CLIP"
+    ],
+    [
+      97,
+      45,
+      0,
+      42,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      98,
+      11,
+      1,
+      55,
+      0,
+      "CLIP"
+    ],
+    [
+      99,
+      55,
+      0,
+      52,
+      1,
+      "CONDITIONING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

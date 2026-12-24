@@ -31,6 +31,13 @@
       "note": "Download the Illustrious-XL Openpose ControlNet and save it with this filename."
     },
     {
+      "id": "xinsir-depth-sdxl",
+      "label": "Depth ControlNet (xinsir SDXL 1.0)",
+      "directory": "controlnet",
+      "filename": "xinsir-depth-sdxl.safetensors",
+      "url": "https://huggingface.co/xinsir/controlnet-depth-sdxl-1.0/resolve/main/diffusion_pytorch_model.safetensors"
+    },
+    {
       "id": "real-esrgan-anime",
       "label": "Real-ESRGAN x4plus anime 6B upscaler",
       "directory": "upscale_models",
@@ -73,6 +80,14 @@
       "folder": "ComfyUI-Impact-Subpack",
       "repo": "https://github.com/ltdrdata/ComfyUI-Impact-Subpack.git",
       "sourceUrl": "https://github.com/ltdrdata/ComfyUI-Impact-Subpack"
+    },
+    {
+      "id": "controlnet-aux",
+      "label": "ComfyUI ControlNet Auxiliary Preprocessors",
+      "folder": "comfyui_controlnet_aux",
+      "repo": "https://github.com/Fannovel16/comfyui_controlnet_aux.git",
+      "sourceUrl": "https://github.com/Fannovel16/comfyui_controlnet_aux",
+      "note": "Provides Depth Anything V2 preprocessor for consistent Morning / Afternoon / Evening place backgrounds."
     }
   ]
 }

@@ -1080,8 +1080,8 @@ describe('CityScreen', () => {
     const group = screen.getByRole('group', { name: 'Place backgrounds' });
     expect(
       [...group.querySelectorAll<HTMLElement>('[data-slot]')].map((card) => card.dataset.slot),
-    ).toEqual(['morning', 'midday', 'afternoon', 'evening', 'night']);
-    for (const label of ['Morning', 'Midday', 'Afternoon', 'Evening', 'Night']) {
+    ).toEqual(['morning', 'afternoon', 'evening']);
+    for (const label of ['Morning', 'Afternoon', 'Evening']) {
       const input = screen.getByLabelText(`${label} background image`);
       expect(input).toHaveAttribute('type', 'file');
       expect(input).toHaveAttribute('accept', 'image/*');
@@ -1104,32 +1104,32 @@ describe('CityScreen', () => {
     expect(within(bgSlot('Morning')).getAllByRole('img')).toHaveLength(1);
 
     // A non-image file is refused without touching the slot.
-    uploadBackground('Midday', 'notes.txt', 'text/plain');
+    uploadBackground('Afternoon', 'notes.txt', 'text/plain');
     expect(
       screen.getByText('Choose an image file (PNG, JPEG, WebP, GIF, SVG or AVIF).'),
     ).toBeInTheDocument();
-    expect(within(bgSlot('Midday')).queryByRole('img')).not.toBeInTheDocument();
+    expect(within(bgSlot('Afternoon')).queryByRole('img')).not.toBeInTheDocument();
     expect(
-      within(bgSlot('Midday')).queryByRole('button', { name: 'Remove' }),
+      within(bgSlot('Afternoon')).queryByRole('button', { name: 'Remove' }),
     ).not.toBeInTheDocument();
 
-    uploadBackground('Night', 'night.png', 'image/png', 'night-bytes');
+    uploadBackground('Evening', 'evening.png', 'image/png', 'evening-bytes');
     fireEvent.click(headerButton('Save place'));
     await waitFor(() =>
       expect(screen.getByText('Saved “The Corner Café” to the city library.')).toBeInTheDocument(),
     );
 
-    expect(await platform.places.listImages('corner_cafe')).toEqual(['morning.jpg', 'night.png']);
+    expect(await platform.places.listImages('corner_cafe')).toEqual(['evening.png', 'morning.jpg']);
     expect(await (await platform.places.readImage('corner_cafe', 'morning.jpg'))!.text()).toBe(
       'morning-bytes',
     );
-    expect(await (await platform.places.readImage('corner_cafe', 'night.png'))!.text()).toBe(
-      'night-bytes',
+    expect(await (await platform.places.readImage('corner_cafe', 'evening.png'))!.text()).toBe(
+      'evening-bytes',
     );
     let stored = await readStoredCity();
     expect(stored!.places[0]!.images.map((image) => [image.time, image.file])).toEqual([
       ['morning', 'morning.jpg'],
-      ['night', 'night.png'],
+      ['evening', 'evening.png'],
     ]);
     const placeJson = JSON.parse((await platform.places.readJson('corner_cafe'))!) as {
       images: unknown[];
@@ -1141,9 +1141,9 @@ describe('CityScreen', () => {
     expect(within(selectedOption()).queryByText('Unsaved')).not.toBeInTheDocument();
     expect(headerButton('Save place')).toBeDisabled();
 
-    // Removing the night background and replacing the morning one prunes old files on save.
-    removeBackground('Night');
-    expect(within(bgSlot('Night')).queryByRole('img')).not.toBeInTheDocument();
+    // Removing the evening background and replacing the morning one prunes old files on save.
+    removeBackground('Evening');
+    expect(within(bgSlot('Evening')).queryByRole('img')).not.toBeInTheDocument();
     expect(within(selectedOption()).getByText('Unsaved')).toBeInTheDocument();
     uploadBackground('Morning', 'dawn.webp', 'image/webp', 'dawn-bytes');
     fireEvent.click(headerButton('Save place'));
@@ -1597,7 +1597,7 @@ describe('CityScreen', () => {
 
     // A new draft with a pending background can be discarded.
     addBlankPlace();
-    uploadBackground('Night', 'rooftop.png');
+    uploadBackground('Evening', 'rooftop.png');
     fireEvent.click(within(editorPane()).getByRole('button', { name: 'Discard' }));
     expect(options()).toHaveLength(8);
     expect(screen.getByText('Draft discarded.')).toBeInTheDocument();

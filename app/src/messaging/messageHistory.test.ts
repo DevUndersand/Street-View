@@ -88,7 +88,7 @@ function threadWithMessages(): GameSave {
     from: 'player',
     text: 'Want to meet at The Corner Café tomorrow?',
     day: 1,
-    slot: 'midday',
+    slot: 'afternoon',
     replyState: 'replied',
   });
   return save;

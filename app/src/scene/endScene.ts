@@ -34,7 +34,7 @@ import { buildKnownLocationsMarkup, sceneLocationContextById } from './sceneLoca
 
 export const SCENE_END_RECAP_MAX = 600;
 export const SCENE_END_TIME_ADVANCE_MIN = 1;
-export const SCENE_END_TIME_ADVANCE_MAX = 35;
+export const SCENE_END_TIME_ADVANCE_MAX = 21;
 export const SCENE_END_STAT_GROWTH_MAX = 3;
 export const SCENE_END_MONEY_LIMIT = 10000;
 const SCENE_END_SKILL_MAX = 80;
