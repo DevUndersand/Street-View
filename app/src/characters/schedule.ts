@@ -23,6 +23,7 @@ import {
   type OnceCalendarEvent,
   type WeekdayId,
 } from '@/characters/calendar';
+import { importantDatesOnDate } from '@/city/calendarDates';
 import { resolveCityTag, tagCityName } from '@/city/cityTag';
 import { TIME_OF_DAY_IDS, isTimeOfDayId, type TimeOfDayId } from '@/city/timeOfDay';
 import type { GameSave } from '@/repositories/saveRepo';
@@ -243,15 +244,27 @@ export function floatingCandidatePlaceIds(save: GameSave): string[] {
 }
 
 /**
- * Phase 1 stub for Layer 2 (Special-Day Override).
- * Phase 2 will plug in holidays and local events here.
+ * Layer 2 resolver for Special-Day Overrides (Phase 2).
+ * Looks up `save.snapshot.city.specialDayOverrides[importantDateId][characterId]`
+ * for any important date occurring on `date`, prioritizing higher-scale dates
+ * (since `importantDatesOnDate` sorts major -> medium -> minor).
  */
 export function resolveSpecialDayOverride(
-  _save: GameSave,
-  _characterId: string,
-  _date: string,
+  save: GameSave,
+  characterId: string,
+  date: string,
   _slot: TimeOfDayId,
 ): SpecialDayOverride | null {
+  const overridesByDate = save.snapshot.city.specialDayOverrides;
+  const cityDates = save.snapshot.city.importantDates;
+  if (!overridesByDate || !cityDates || cityDates.length === 0) return null;
+  const matches = importantDatesOnDate(cityDates, date);
+  for (const entry of matches) {
+    const byChar = overridesByDate[entry.id];
+    if (!byChar) continue;
+    const override = byChar[characterId];
+    if (override) return override;
+  }
   return null;
 }
 

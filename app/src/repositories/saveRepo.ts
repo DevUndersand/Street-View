@@ -38,6 +38,7 @@ import {
   normalizeCharacterHome,
 } from '@/characters/home';
 import type { MessageThreads } from '@/messaging/messages';
+import type { SeasonSummary } from '@/city/calendarDates';
 import { resolveCityTag } from '@/city/cityTag';
 import { isTimeOfDayId, type TimeOfDayId } from '@/city/timeOfDay';
 import type { SaveCardData } from '@/store/gameStore';
@@ -90,6 +91,8 @@ export interface GameSave {
   homeSuggestions?: string[];
   /** Clock (day + slot) the stored home-hub suggestions were generated for. */
   homeSuggestionsClock?: GameSaveClock;
+  /** Optional end-of-season narrative recaps (Phase 2). */
+  seasonSummaries?: SeasonSummary[];
   /** In-progress scene state when this save/record was made mid-scene. */
   activeScene?: PersistedActiveSceneState;
 }

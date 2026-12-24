@@ -17,6 +17,8 @@ import {
   type CharacterBible,
   type StatId,
 } from '@/characters/bible';
+import type { CitySeasonNotes, ImportantDate } from '@/city/calendarDates';
+import type { SpecialDayOverride } from '@/characters/schedule';
 import {
   BACKDROP_IDS,
   CITY_LIMITS,
@@ -1383,6 +1385,14 @@ export interface NewGameSnapshot {
     openingInstructions: string;
     places: SnapshotPlace[];
     startingHomePlaceId: 'apartment';
+    /** Optional annual holidays, local events, and seasonal happenings (Phase 2). */
+    importantDates?: ImportantDate[];
+    /** Optional per-season city atmosphere notes (Phase 2). */
+    seasonNotes?: CitySeasonNotes;
+    /** Inclusive end date (`YYYY-MM-DD`) of the latest generated season window. */
+    importantDatesGeneratedThrough?: string;
+    /** Layer 2 special-day overrides keyed by `importantDateId -> characterId`. */
+    specialDayOverrides?: Record<string, Record<string, SpecialDayOverride>>;
   };
   castIds: string[];
   /** Selected major characters, each holding their live profile and own calendar. */

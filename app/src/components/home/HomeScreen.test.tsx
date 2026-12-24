@@ -620,7 +620,7 @@ describe('HomeScreen home hub', () => {
       expect(cityStyleMarkup).not.toContain('Opening instructions');
       expect(cityStyleMarkup).toContain(`**Tone:** ${tonePrompt(DEFAULT_TONE)}`);
       expect(cityStyleMarkup).toContain(`**Pace:** ${pacePrompt(DEFAULT_PACE)}`);
-      expect(sceneTimeMarkup).toBe('## Scene Time\n\nThursday 17 December 2026 · morning');
+      expect(sceneTimeMarkup).toBe('## Scene Time\n\nThursday 17 December 2026 · morning (Winter)');
       expect(playerActionMarkup).toBe('## Player Action\n\nMake tea at home.');
 
       expect(protagonistMarkup).toContain('## Protagonist');
@@ -1033,7 +1033,7 @@ describe('HomeScreen home hub', () => {
       const sceneTimeMarkup = userPrompt.slice(sceneTimeAt + 2, playerActionAt);
       const playerActionMarkup = userPrompt.slice(playerActionAt + 2);
       expect(cityStyleMarkup).toContain('## City & Style');
-      expect(sceneTimeMarkup).toBe('## Scene Time\n\nThursday 17 December 2026 · morning');
+      expect(sceneTimeMarkup).toBe('## Scene Time\n\nThursday 17 December 2026 · morning (Winter)');
       expect(playerActionMarkup).toBe('## Player Action\n\nFind a late-night listening bar.');
       expect(protagonistMarkup).toContain('## Protagonist');
       expect(protagonistMarkup).toContain('* **Home:** The Blue Loft');
@@ -1063,7 +1063,7 @@ describe('HomeScreen home hub', () => {
       expect(newPlacePrompt).toContain('## City & Style');
       expect(newPlacePrompt).toContain('## Protagonist');
       expect(newPlacePrompt).toContain('### Wren (27, she/her)');
-      expect(newPlacePrompt).toContain('## Scene Time\n\nThursday 17 December 2026 · morning');
+      expect(newPlacePrompt).toContain('## Scene Time\n\nThursday 17 December 2026 · morning (Winter)');
       expect(newPlacePrompt).toContain('## Player Action\n\nFind a late-night listening bar.');
       expect(newPlacePrompt).toContain('## Selected Cast');
       expect(newPlacePrompt).toContain(

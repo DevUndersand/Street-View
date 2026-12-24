@@ -1,4 +1,9 @@
 import { useState } from 'react';
+import {
+  importantDatesOnDate,
+  mergeImportantDates,
+  type ImportantDate,
+} from '@/city/calendarDates';
 import { resolveCityTag } from '@/city/cityTag';
 import { TIME_OF_DAY_IDS, type TimeOfDayId } from '@/city/timeOfDay';
 import { formatMoney } from '@/lib/format';
@@ -15,11 +20,21 @@ import {
 import styles from '../HomeScreen.module.css';
 import type { AppProps } from './appShared';
 
-type BadgeVariant = 'neutral' | 'meeting' | 'work' | 'rent' | 'outing';
+type BadgeVariant =
+  | 'neutral'
+  | 'meeting'
+  | 'work'
+  | 'rent'
+  | 'outing'
+  | 'major'
+  | 'medium'
+  | 'minor'
+  | 'birthday';
 
 interface AgendaEvent {
   id: string;
-  slot: TimeOfDayId;
+  slot?: TimeOfDayId;
+  timeLabel?: string;
   title: string;
   detail: string;
   location: string;
@@ -27,6 +42,13 @@ interface AgendaEvent {
   variant: BadgeVariant;
   attendees?: string;
   summary?: string;
+}
+
+function importantDateBadge(entry: ImportantDate): { badge: string; variant: BadgeVariant } {
+  if (entry.kind === 'birthday') return { badge: 'Birthday', variant: 'birthday' };
+  if (entry.scale === 'major') return { badge: 'Major', variant: 'major' };
+  if (entry.scale === 'minor') return { badge: 'Minor', variant: 'minor' };
+  return { badge: 'Local', variant: 'medium' };
 }
 
 function calendarLocationLabel(
@@ -46,6 +68,27 @@ function eventsForDate(save: GameSave, date: Date): AgendaEvent[] {
   const key = dateKey(date);
   const homeName = resolveCityTag(snapshot.apartment.name.trim() || 'Apartment', cityName);
   const events: AgendaEvent[] = [];
+
+  const allImportantDates = mergeImportantDates(
+    snapshot.city.importantDates,
+    snapshot.cast,
+    cityName,
+  );
+  for (const entry of importantDatesOnDate(allImportantDates, key)) {
+    const { badge, variant } = importantDateBadge(entry);
+    const location = entry.locationId
+      ? calendarLocationLabel(save, { locationId: entry.locationId }, cityName)
+      : '';
+    events.push({
+      id: `imp_${entry.id}`,
+      timeLabel: 'All day',
+      title: resolveCityTag(entry.title, cityName),
+      detail: resolveCityTag(entry.detail, cityName).trim(),
+      location,
+      badge,
+      variant,
+    });
+  }
   const attendeeLabel = (entry: { attendees: string[] }): string | undefined => {
     if (entry.attendees.length === 0) return undefined;
     return entry.attendees
@@ -88,7 +131,11 @@ function eventsForDate(save: GameSave, date: Date): AgendaEvent[] {
       variant: 'rent',
     });
   }
-  events.sort((a, b) => TIME_OF_DAY_IDS.indexOf(a.slot) - TIME_OF_DAY_IDS.indexOf(b.slot));
+  events.sort((a, b) => {
+    const aOrder = a.slot ? TIME_OF_DAY_IDS.indexOf(a.slot) : -1;
+    const bOrder = b.slot ? TIME_OF_DAY_IDS.indexOf(b.slot) : -1;
+    return aOrder - bOrder;
+  });
   return events;
 }
 
@@ -193,7 +240,9 @@ export function CalendarApp({ save }: AppProps) {
         ) : (
           agendaEvents.map((event) => (
             <div key={event.id} className={styles.calItem}>
-              <span className={styles.calItemTime}>{formatSlot(event.slot)}</span>
+              <span className={styles.calItemTime}>
+                {event.slot ? formatSlot(event.slot) : (event.timeLabel ?? 'All day')}
+              </span>
               <span className={styles.calItemBody}>
                 <strong>{event.title}</strong>
                 {event.location && (

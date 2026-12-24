@@ -17,6 +17,16 @@ import type {
 import type { CharacterHome } from '@/characters/home';
 import type { MinorCharacter } from '@/characters/minor';
 import type { BackdropPreset, PlaceIconId } from '@/city/city';
+import {
+  IMPORTANT_DATE_LOOKAHEAD_DAYS,
+  SEASON_LABELS,
+  activeSeasonNote,
+  importantDatesInRange,
+  importantDatesOnDate,
+  mergeImportantDates,
+  seasonForDate,
+} from '@/city/calendarDates';
+import { shiftCalendarDate } from '@/characters/calendar';
 import { resolveCityTag } from '@/city/cityTag';
 import { PROTAGONIST_CALENDAR_OWNER } from '@/characters/calendar';
 import {
@@ -466,7 +476,51 @@ function sceneDateLabel(startDate: string, day: number): string {
 }
 
 export function buildSceneTimeMarkup(save: GameSave, timeOfDay: TimeOfDayId): string {
-  return `## Scene Time\n\n${sceneDateLabel(save.snapshot.startDate, save.clock.day)} · ${timeOfDay}`;
+  const cityName = save.snapshot.city.cityName;
+  const dateStr = dateForRunDay(save.snapshot.startDate, save.clock.day);
+  const season = seasonForDate(dateStr);
+  const seasonLabel = SEASON_LABELS[season];
+  const lines = [
+    '## Scene Time',
+    '',
+    `${sceneDateLabel(save.snapshot.startDate, save.clock.day)} · ${timeOfDay} (${seasonLabel})`,
+  ];
+
+  const seasonNote = activeSeasonNote(save.snapshot.city.seasonNotes, dateStr);
+  if (seasonNote) {
+    lines.push('', `**${seasonLabel} in ${cityName}:** ${cityText(seasonNote, cityName)}`);
+  }
+
+  const allDates = mergeImportantDates(
+    save.snapshot.city.importantDates,
+    save.snapshot.cast,
+    cityName,
+  );
+  if (allDates.length > 0) {
+    const todayDates = importantDatesOnDate(allDates, dateStr);
+    if (todayDates.length > 0) {
+      lines.push('', '**Today:**');
+      for (const entry of todayDates) {
+        const title = cityText(entry.title, cityName);
+        const detail = cityText(entry.detail, cityName);
+        const label = entry.kind === 'birthday' ? 'birthday' : entry.scale;
+        lines.push(`- [${label}] ${title}${detail ? ` — ${detail}` : ''}`);
+      }
+    }
+    const lookaheadStart = shiftCalendarDate(dateStr, 1);
+    const lookaheadEnd = shiftCalendarDate(dateStr, IMPORTANT_DATE_LOOKAHEAD_DAYS);
+    const upcoming = importantDatesInRange(allDates, lookaheadStart, lookaheadEnd);
+    if (upcoming.length > 0) {
+      lines.push('', `**Upcoming (next ${IMPORTANT_DATE_LOOKAHEAD_DAYS} days):**`);
+      for (const occ of upcoming) {
+        const title = cityText(occ.entry.title, cityName);
+        const label = occ.entry.kind === 'birthday' ? 'birthday' : occ.entry.scale;
+        lines.push(`- ${occ.date} [${label}] ${title}`);
+      }
+    }
+  }
+
+  return lines.join('\n');
 }
 
 /** Assemble the system + user messages for the start-scene request. */

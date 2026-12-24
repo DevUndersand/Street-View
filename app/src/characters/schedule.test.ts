@@ -253,6 +253,32 @@ describe('resolveCharacterLocation 3-layer priority', () => {
     expect(dayOff.activity).toBe('Sleeping in');
   });
 
+  it('resolves Layer 2 overrides automatically from snapshot.city.importantDates and specialDayOverrides', () => {
+    const schedule = createEmptyWeeklySchedule('floating');
+    schedule.monday.morning = { location: 'cafe', activity: 'Shift' };
+    const save = makeSave({ maya: makeMember({ schedule }) });
+    save.snapshot.city.importantDates = [
+      {
+        id: 'lantern_eve',
+        kind: 'holiday',
+        scale: 'major',
+        title: 'Lantern Eve',
+        detail: 'Big holiday.',
+        month: 12,
+        day: 14,
+      },
+    ];
+    save.snapshot.city.specialDayOverrides = {
+      lantern_eve: {
+        maya: { mode: 'override', location: 'park', activity: 'Hanging lanterns' },
+      },
+    };
+    const resolved = resolveCharacterLocation(save, 'maya', '2026-12-14', 'morning');
+    expect(resolved.locationId).toBe('park');
+    expect(resolved.source).toBe('special_day');
+    expect(resolved.activity).toBe('Hanging lanterns');
+  });
+
   it('excludes private homes from floating candidates', () => {
     const save = makeSave({ maya: makeMember() });
     const resolved = resolveCharacterLocation(save, 'maya', '2026-12-14', 'evening');
