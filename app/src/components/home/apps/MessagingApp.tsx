@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { requestErrorMessage } from '@/ai/modelRequest';
 import { resolveCityTag } from '@/city/cityTag';
+import { TIME_OF_DAY_LABELS } from '@/city/timeOfDay';
+import {
+  acceptInviteToCalendar,
+  clearPendingUnanswered,
+  type IncomingMessageInvite,
+} from '@/director/directorV1';
 import { activeConnection, isConnectionConfigured } from '@/engine/connections';
 import { requestMessageReply } from '@/messaging/messageReply';
 import {
@@ -135,15 +141,19 @@ export function MessagingApp({
       const replyDay = latest.clock.day;
       const replySlot = latest.clock.slot;
       const takenIds = new Set(getThreadMessages(next, contactId).map((message) => message.id));
-      for (const replyText of result.response.messages) {
+      const replyMessages = result.response.messages;
+      for (let i = 0; i < replyMessages.length; i += 1) {
+        const replyText = replyMessages[i]!;
         const replyId = createPhoneMessageId(takenIds, replyDay, replySlot);
         takenIds.add(replyId);
+        const isLast = i === replyMessages.length - 1;
         next = appendPhoneMessage(next, contactId, {
           id: replyId,
           from: 'contact',
           text: replyText,
           day: replyDay,
           slot: replySlot,
+          ...(isLast && result.response.invite ? { invite: result.response.invite } : null),
         });
       }
       await persist(next);
@@ -186,14 +196,17 @@ export function MessagingApp({
       day,
       slot,
     );
-    const withPlayer = appendPhoneMessage(base, contactId, {
-      id,
-      from: 'player',
-      text,
-      day,
-      slot,
-      replyState: 'pending',
-    });
+    const withPlayer = clearPendingUnanswered(
+      appendPhoneMessage(base, contactId, {
+        id,
+        from: 'player',
+        text,
+        day,
+        slot,
+        replyState: 'pending',
+      }),
+      contactId,
+    );
     setDraft('');
     setFormError(null);
     setSending(true);
@@ -233,6 +246,20 @@ export function MessagingApp({
   if (selected) {
     const name = resolveCityTag(selected.member.name.trim() || selected.id, cityName);
     const messages = getThreadMessages(save, selected.id);
+    const isInviteAccepted = (invite: IncomingMessageInvite): boolean =>
+      (save.snapshot.protagonist.calendar ?? []).some(
+        (entry) =>
+          entry.kind === 'once' &&
+          entry.date === invite.date &&
+          entry.time === invite.time &&
+          entry.title.trim().toLowerCase() === invite.title.trim().toLowerCase(),
+      );
+
+    const handleAcceptInvite = async (invite: IncomingMessageInvite): Promise<void> => {
+      const updated = acceptInviteToCalendar(saveRef.current, selected.id, invite);
+      await persist(updated);
+    };
+
     const backToList = (): void => {
       setSelectedId(null);
       onClearTarget?.();
@@ -272,6 +299,29 @@ export function MessagingApp({
                     }`}
                   >
                     <p className={styles.chatText}>{resolveCityTag(message.text, cityName)}</p>
+                    {!fromPlayer && message.invite && (() => {
+                      const inv = message.invite;
+                      const accepted = isInviteAccepted(inv);
+                      return (
+                        <div style={{ marginTop: 6, fontSize: 12, opacity: 0.92 }}>
+                          <div>
+                            <strong>{resolveCityTag(inv.title, cityName)}</strong> · {inv.date}{' '}
+                            {TIME_OF_DAY_LABELS[inv.time]}
+                          </div>
+                          {accepted ? (
+                            <span style={{ fontSize: 11, opacity: 0.75 }}>Added to calendar</span>
+                          ) : (
+                            <button
+                              type="button"
+                              className={styles.contactMessageLink}
+                              onClick={() => void handleAcceptInvite(inv)}
+                            >
+                              Accept invite
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })()}
                     {failed && (
                       <div className={styles.chatError} role="alert">
                         <span>{message.replyError || 'Could not get a reply.'}</span>

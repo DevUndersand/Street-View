@@ -39,6 +39,7 @@ import {
 } from '@/characters/home';
 import type { MessageThreads } from '@/messaging/messages';
 import type { SeasonSummary } from '@/city/calendarDates';
+import { normalizeDirectorState, type DirectorState } from '@/director/directorV1';
 import { resolveCityTag } from '@/city/cityTag';
 import { isTimeOfDayId, type TimeOfDayId } from '@/city/timeOfDay';
 import type { SaveCardData } from '@/store/gameStore';
@@ -93,6 +94,8 @@ export interface GameSave {
   homeSuggestionsClock?: GameSaveClock;
   /** Optional end-of-season narrative recaps (Phase 2). */
   seasonSummaries?: SeasonSummary[];
+  /** Optional Director V1 cooldown & tracking state (Phase 4). */
+  director?: DirectorState;
   /** In-progress scene state when this save/record was made mid-scene. */
   activeScene?: PersistedActiveSceneState;
 }
@@ -558,6 +561,9 @@ function withNormalizedSave(save: GameSave): GameSave {
   const activeScene = normalizePersistedActiveSceneState(save.activeScene);
   if (activeScene) next.activeScene = activeScene;
   else delete next.activeScene;
+  const director = normalizeDirectorState(save.director);
+  if (director) next.director = director;
+  else delete next.director;
   // Drop the obsolete saved turn counter from older saves/slots.
   delete (next as unknown as Record<string, unknown>).turn;
   return next;
