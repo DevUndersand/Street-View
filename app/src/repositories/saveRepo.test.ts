@@ -85,7 +85,7 @@ describe('save repository', () => {
 
     expect(save.id).toMatch(/^save_/);
     expect(save).toMatchObject({
-      schemaVersion: 6,
+      schemaVersion: 7,
       title: 'A Lamp in the Window',
       createdAt: 5000,
       updatedAt: 5000,
@@ -426,7 +426,7 @@ describe('save repository', () => {
     const loaded = await loadGameSave(legacy.id);
     expect(loaded).not.toBeNull();
     expect(loaded).toMatchObject({
-      schemaVersion: 6,
+      schemaVersion: 7,
       id: 'save_legacy',
       title: 'Legacy Story',
       createdAt: 1000,
@@ -454,19 +454,11 @@ describe('save repository', () => {
         details: 'Maya Chen has not met Wren yet.',
       },
     });
-    expect(loaded!.snapshot.cast.maya_chen!.calendar).toEqual([
-      {
-        id: 'se_monday_morning',
-        kind: 'recurring',
-        attendees: [],
-        weekday: 'monday',
-        time: 'morning',
-        title: 'Morning shift',
-        detail: 'Opens up.',
-        locationId: null,
-        newLocation: true,
-      },
-    ]);
+    expect(loaded!.snapshot.cast.maya_chen!.calendar).toEqual([]);
+    expect(loaded!.snapshot.cast.maya_chen!.schedule.monday.morning).toEqual({
+      location: 'floating',
+      activity: 'Morning shift',
+    });
     expect(loaded!.snapshot.protagonist).toMatchObject({ name: 'Wren', calendar: [] });
     expect(loaded!.snapshot.protagonist).not.toHaveProperty('background');
     const legacyPlaces = loaded!.snapshot.city.places as unknown as {
@@ -481,7 +473,7 @@ describe('save repository', () => {
     const stored = await platform.kv.get<{ schemaVersion: number }>(
       SAVE_RECORD_PREFIX + 'save_legacy',
     );
-    expect(stored?.schemaVersion).toBe(6);
+    expect(stored?.schemaVersion).toBe(7);
     expect((await listGameSaves()).map((save) => save.id)).toContain(legacy.id);
   });
 
@@ -512,7 +504,7 @@ describe('save repository', () => {
     await platform.kv.set(SAVE_RECORD_PREFIX + original.id, raw);
 
     const loaded = await loadGameSave(original.id);
-    expect(loaded?.schemaVersion).toBe(6);
+    expect(loaded?.schemaVersion).toBe(7);
     expect(loaded?.snapshot.cast.maya_chen).toMatchObject({
       summary: '',
       metProtagonist: false,
@@ -532,7 +524,7 @@ describe('save repository', () => {
     const stored = await platform.kv.get<{ schemaVersion: number }>(
       SAVE_RECORD_PREFIX + original.id,
     );
-    expect(stored?.schemaVersion).toBe(6);
+    expect(stored?.schemaVersion).toBe(7);
   });
 
   it('migrates v3 saves: keeps flags/calendars and adds an empty cast summary', async () => {
@@ -553,7 +545,7 @@ describe('save repository', () => {
     await platform.kv.set(SAVE_RECORD_PREFIX + original.id, raw);
 
     const loaded = await loadGameSave(original.id);
-    expect(loaded?.schemaVersion).toBe(6);
+    expect(loaded?.schemaVersion).toBe(7);
     expect(loaded?.snapshot.cast.maya_chen).toMatchObject({
       summary: '',
       metProtagonist: false,
@@ -568,7 +560,7 @@ describe('save repository', () => {
     const stored = await platform.kv.get<{ schemaVersion: number }>(
       SAVE_RECORD_PREFIX + original.id,
     );
-    expect(stored?.schemaVersion).toBe(6);
+    expect(stored?.schemaVersion).toBe(7);
   });
 
   it('migrates v4 saves: adds relationship details and defaults Unknown summaries/details', async () => {
@@ -589,7 +581,7 @@ describe('save repository', () => {
     await platform.kv.set(SAVE_RECORD_PREFIX + original.id, raw);
 
     const loaded = await loadGameSave(original.id);
-    expect(loaded?.schemaVersion).toBe(6);
+    expect(loaded?.schemaVersion).toBe(7);
     expect(loaded?.snapshot.cast.maya_chen!.relationships).toEqual({
       ghost: {
         status: 'Unknown',
@@ -606,7 +598,7 @@ describe('save repository', () => {
     const stored = await platform.kv.get<{ schemaVersion: number }>(
       SAVE_RECORD_PREFIX + original.id,
     );
-    expect(stored?.schemaVersion).toBe(6);
+    expect(stored?.schemaVersion).toBe(7);
   });
 
   it('migrates v5 saves: removes the protagonist background field', async () => {
@@ -622,7 +614,7 @@ describe('save repository', () => {
     await platform.kv.set(SAVE_RECORD_PREFIX + original.id, raw);
 
     const loaded = await loadGameSave(original.id);
-    expect(loaded?.schemaVersion).toBe(6);
+    expect(loaded?.schemaVersion).toBe(7);
     expect(loaded?.snapshot.protagonist).toMatchObject({
       name: 'Wren',
       accentColor: '#e0a066',
@@ -632,8 +624,64 @@ describe('save repository', () => {
       schemaVersion: number;
       snapshot: { protagonist: Record<string, unknown> };
     }>(SAVE_RECORD_PREFIX + original.id);
-    expect(stored?.schemaVersion).toBe(6);
+    expect(stored?.schemaVersion).toBe(7);
     expect(stored?.snapshot.protagonist).not.toHaveProperty('background');
+  });
+
+  it('migrates v6 saves to v7: converts recurring calendar entries into schedule slots and keeps once-off events', async () => {
+    const original = await createGameSave(makeSnapshot(), 5000);
+    interface DowngradedSave {
+      schemaVersion: number;
+      snapshot: {
+        cast: Record<string, Record<string, unknown>>;
+        protagonist: Record<string, unknown>;
+      };
+    }
+    const raw = await platform.kv.get<DowngradedSave>(SAVE_RECORD_PREFIX + original.id);
+    expect(raw).not.toBeNull();
+    raw!.schemaVersion = 6;
+    delete raw!.snapshot.cast.maya_chen!.schedule;
+    raw!.snapshot.cast.maya_chen!.calendar = [
+      {
+        id: 'legacy_rec',
+        kind: 'recurring',
+        weekday: 'tuesday',
+        time: 'morning',
+        title: 'Coffee shift',
+        detail: '',
+        attendees: [],
+        locationId: 'corner_cafe',
+        newLocation: false,
+      },
+      {
+        id: 'keep_once',
+        kind: 'once',
+        date: '2026-12-19',
+        time: 'evening',
+        title: 'Dinner',
+        detail: 'Catch up',
+        summary: '',
+        attendees: [],
+        locationId: 'corner_cafe',
+        newLocation: false,
+      },
+    ];
+    await platform.kv.set(SAVE_RECORD_PREFIX + original.id, raw);
+
+    const loaded = await loadGameSave(original.id);
+    expect(loaded?.schemaVersion).toBe(7);
+    expect(loaded?.snapshot.cast.maya_chen!.schedule.tuesday.morning).toEqual({
+      location: 'corner_cafe',
+      activity: 'Coffee shift',
+    });
+    expect(loaded?.snapshot.cast.maya_chen!.schedule.monday.evening.location).toBe('floating');
+    expect(loaded?.snapshot.cast.maya_chen!.calendar).toHaveLength(1);
+    expect(loaded?.snapshot.cast.maya_chen!.calendar[0]).toMatchObject({
+      id: 'keep_once',
+      kind: 'once',
+      date: '2026-12-19',
+      title: 'Dinner',
+    });
   });
 
   it('drops the obsolete turn counter from older v6 saves on load and resave', async () => {

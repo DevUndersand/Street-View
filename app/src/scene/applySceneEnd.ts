@@ -73,69 +73,35 @@ function applyCalendarChanges(
       const index = entries.findIndex((entry) => entry.id === change.id);
       if (index < 0) continue;
       const existing = entries[index]!;
-      if (change.kind === 'once') {
-        if (change.date === null) continue;
-        entries[index] = {
-          id: existing.id,
-          kind: 'once',
-          date: change.date,
-          time: change.time,
-          title: change.title,
-          detail: change.detail,
-          summary: summary || (existing.kind === 'once' ? existing.summary : ''),
-          attendees: change.attendees,
-          locationId: change.locationId,
-          newLocation: change.newLocation,
-        };
-      } else {
-        if (!change.weekday) continue;
-        entries[index] = {
-          id: existing.id,
-          kind: 'recurring',
-          weekday: change.weekday,
-          time: change.time,
-          title: change.title,
-          detail: change.detail,
-          attendees: change.attendees,
-          locationId: change.locationId,
-          newLocation: change.newLocation,
-        };
-      }
-      continue;
-    }
-    const taken = new Set(entries.map((entry) => entry.id));
-    if (change.kind === 'once') {
       if (change.date === null) continue;
-      entries.push({
-        id: createCalendarEventId('once', { date: change.date, time: change.time }, taken),
+      entries[index] = {
+        id: existing.id,
         kind: 'once',
         date: change.date,
         time: change.time,
         title: change.title,
         detail: change.detail,
-        summary,
+        summary: summary || existing.summary,
         attendees: change.attendees,
         locationId: change.locationId,
         newLocation: change.newLocation,
-      });
-    } else {
-      if (!change.weekday) continue;
-      entries.push({
-        id: createCalendarEventId(
-          'recurring',
-          { weekday: change.weekday, time: change.time },
-          taken,
-        ),
-        kind: 'recurring',
-        weekday: change.weekday,
-        time: change.time,
-        title: change.title,
-        detail: change.detail,
-        attendees: change.attendees,
-        locationId: change.locationId,
-        newLocation: change.newLocation,
-      });
+      };
+      continue;
     }
+    const taken = new Set(entries.map((entry) => entry.id));
+    if (change.date === null) continue;
+    entries.push({
+      id: createCalendarEventId('once', { date: change.date, time: change.time }, taken),
+      kind: 'once',
+      date: change.date,
+      time: change.time,
+      title: change.title,
+      detail: change.detail,
+      summary,
+      attendees: change.attendees,
+      locationId: change.locationId,
+      newLocation: change.newLocation,
+    });
   }
   return normalizeCalendar(entries, { ownerId: PROTAGONIST_CALENDAR_OWNER });
 }

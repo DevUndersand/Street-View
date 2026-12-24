@@ -66,17 +66,6 @@ function makeSnapshot(options: SnapshotOptions = {}) {
     characterCalendars: {
       maya_chen: [
         {
-          id: 'ce_recurring_friday_afternoon',
-          kind: 'recurring',
-          attendees: [],
-          weekday: 'friday',
-          time: 'afternoon',
-          title: 'Café shift',
-          detail: 'Working the counter in {{city}}.',
-          locationId: 'corner_cafe',
-          newLocation: false,
-        },
-        {
           id: 'ce_once_d3_evening',
           kind: 'once',
           attendees: [],
@@ -102,17 +91,6 @@ function makeSnapshot(options: SnapshotOptions = {}) {
         summary: 'The landlord was kind in {{city}}.',
         locationId: null,
         newLocation: true,
-      },
-      {
-        id: 'ce_recurring_friday_afternoon',
-        kind: 'recurring',
-        attendees: [],
-        weekday: 'friday',
-        time: 'afternoon',
-        title: 'Journaling at home',
-        detail: 'Writing in {{city}}.',
-        locationId: 'apartment',
-        newLocation: false,
       },
     ],
     stats: { fitness: 20, appearance: 15, smarts: 15, charm: 15 },
@@ -210,8 +188,6 @@ describe('HomeScreen home hub', () => {
     expect(phone).not.toHaveTextContent('The Blue Loft · Home');
 
     const notifications = within(phone).getByLabelText('Notifications');
-    expect(notifications).toHaveTextContent('Journaling at home, 18 Dec · Afternoon');
-    expect(notifications).toHaveTextContent('Writing in Lantern City.');
     expect(notifications).toHaveTextContent('Rent due, 24 Dec · Morning');
     expect(notifications).toHaveTextContent('$950 · The Blue Loft');
     expect(notifications).not.toHaveTextContent('Café shift');
@@ -256,11 +232,7 @@ describe('HomeScreen home hub', () => {
       within(calendar).getByText('The landlord was kind in Lantern City.'),
     ).toBeInTheDocument();
     expect(within(calendar).getByText('Once-off')).toBeInTheDocument();
-    expect(within(calendar).getByText('Journaling at home')).toBeInTheDocument();
-    expect(within(calendar).getByText('Location: The Blue Loft')).toBeInTheDocument();
-    expect(within(calendar).getByText('Writing in Lantern City.')).toBeInTheDocument();
-    expect(within(calendar).getByText('Recurring')).toBeInTheDocument();
-    expect(within(calendar).getByText('Afternoon')).toBeInTheDocument();
+    expect(within(calendar).queryByText('Recurring')).not.toBeInTheDocument();
     expect(calendar).not.toHaveTextContent('Café shift');
     expect(calendar).not.toHaveTextContent('Cast-only dinner');
     expect(calendar).not.toHaveTextContent('{{city}}');

@@ -1,13 +1,12 @@
 /**
- * Character Calendar - per-character events that make up a character's life.
+ * Character Calendar - per-character once-off events that override a
+ * character's weekly schedule on a specific date and time slot.
  *
- * Every calendar event is either:
- * - `recurring`: part of the character's weekly rhythm (weekday + time slot),
- *   such as work shifts, regular hangouts or hobbies; or
- * - `once`: a specific one-off plan/appointment on a 1-based run day + time.
- *   Once-off events carry a `summary` of what happened; it stays empty until
- *   the event is done and is filled in afterwards.
+ * Every calendar event is strictly `once`-off: a specific plan/appointment on
+ * a `YYYY-MM-DD` date + time slot. Once-off events carry a `summary` of what
+ * happened; it stays empty until the event is done and is filled in afterwards.
  *
+ * Repeating weekly routines live on `schedule` (`app/src/characters/schedule.ts`).
  * Calendars live on each character in the save cast (and on the protagonist
  * for the player's own calendar). They are not part of the shared character
  * library/bible.
@@ -58,7 +57,7 @@ export const CALENDAR_LIMITS = {
   generatedOnceSpanDays: 7,
 } as const;
 
-export type CalendarEventKind = 'once' | 'recurring';
+export type CalendarEventKind = 'once';
 
 /** Calendar owners and attendees use `'protagonist'` or a raw cast id. */
 export const PROTAGONIST_CALENDAR_OWNER = 'protagonist';
@@ -75,16 +74,6 @@ export interface CalendarAttendeeFields {
   attendees: string[];
 }
 
-export interface RecurringCalendarEvent extends CalendarLocationFields, CalendarAttendeeFields {
-  id: string;
-  kind: 'recurring';
-  /** Repeats every week on this weekday. */
-  weekday: WeekdayId;
-  time: TimeOfDayId;
-  title: string;
-  detail: string;
-}
-
 export interface OnceCalendarEvent extends CalendarLocationFields, CalendarAttendeeFields {
   id: string;
   kind: 'once';
@@ -97,11 +86,10 @@ export interface OnceCalendarEvent extends CalendarLocationFields, CalendarAtten
   summary: string;
 }
 
-export type CharacterCalendarEvent = RecurringCalendarEvent | OnceCalendarEvent;
+export type CharacterCalendarEvent = OnceCalendarEvent;
 
 export interface CalendarEntryErrors {
   kind?: string;
-  weekday?: string;
   date?: string;
   time?: string;
   title?: string;
@@ -204,52 +192,18 @@ function isValidOnceDate(value: unknown): value is string {
   return normalizeCalendarDate(value) !== null;
 }
 
-/** Stable id for one calendar event, unique within one character's calendar. */
+/** Stable id for one once-off calendar event, unique within one character's calendar. */
 export function createCalendarEventId(
-  kind: CalendarEventKind,
-  slot: { weekday?: WeekdayId; date?: string; time: TimeOfDayId },
+  _kind: CalendarEventKind,
+  slot: { date?: string; time: TimeOfDayId },
   taken: Iterable<string> = [],
 ): string {
   const used = new Set(taken);
-  const base =
-    kind === 'recurring'
-      ? `ce_recurring_${slot.weekday ?? 'monday'}_${slot.time}`
-      : `ce_once_${normalizeCalendarDate(slot.date) ?? '1970-01-01'}_${slot.time}`;
+  const base = `ce_once_${normalizeCalendarDate(slot.date) ?? '1970-01-01'}_${slot.time}`;
   let id = base;
   let counter = 2;
   while (used.has(id)) id = `${base}_${counter++}`;
   return id;
-}
-
-/**
- * First recurring weekday/time slot not already occupied (for new rows).
- * With a preferred time, keeps that time and finds a free weekday first.
- */
-export function nextFreeRecurringSlot(
-  entries: readonly CharacterCalendarEvent[],
-  preferredTime?: TimeOfDayId,
-): {
-  weekday: WeekdayId;
-  time: TimeOfDayId;
-} {
-  const taken = new Set(
-    entries
-      .filter((entry): entry is RecurringCalendarEvent => entry.kind === 'recurring')
-      .map((entry) => `${entry.weekday}:${entry.time}`),
-  );
-  if (preferredTime && isTimeOfDayId(preferredTime)) {
-    for (const weekday of WEEKDAY_IDS) {
-      if (!taken.has(`${weekday}:${preferredTime}`)) {
-        return { weekday, time: preferredTime };
-      }
-    }
-  }
-  for (const weekday of WEEKDAY_IDS) {
-    for (const time of TIME_OF_DAY_IDS) {
-      if (!taken.has(`${weekday}:${time}`)) return { weekday, time };
-    }
-  }
-  return { weekday: 'monday', time: 'morning' };
 }
 
 /**
@@ -290,7 +244,6 @@ export function nextFreeOnceSlot(
 }
 
 export interface CreateCalendarEventOptions {
-  weekday?: WeekdayId;
   date?: string;
   time?: TimeOfDayId;
   title?: string;
@@ -312,37 +265,24 @@ function locationFields(locationId: string | null): CalendarLocationFields {
   return { locationId, newLocation: locationId === null };
 }
 
-/** Make one blank calendar event (used by editors when adding a row/switching kind). */
+/** Make one blank once-off calendar event (used by editors when adding a row). */
 export function createCalendarEvent(
-  kind: CalendarEventKind,
+  _kind: CalendarEventKind = 'once',
   options: CreateCalendarEventOptions = {},
-): CharacterCalendarEvent {
+): OnceCalendarEvent {
   const taken = options.taken ?? [];
   const time = isTimeOfDayId(options.time) ? options.time : 'morning';
   const locationId = normalizeLocationId(options.locationId);
   const attendees = normalizeAttendees(options.attendees);
-  if (kind === 'once') {
-    const date = isValidOnceDate(options.date) ? options.date : '1970-01-01';
-    return {
-      id: createCalendarEventId('once', { date, time }, taken),
-      kind: 'once',
-      date,
-      time,
-      title: options.title ?? '',
-      detail: options.detail ?? '',
-      summary: options.summary ?? '',
-      attendees,
-      ...locationFields(locationId),
-    };
-  }
-  const weekday = isWeekdayId(options.weekday) ? options.weekday : 'monday';
+  const date = isValidOnceDate(options.date) ? options.date : '1970-01-01';
   return {
-    id: createCalendarEventId('recurring', { weekday, time }, taken),
-    kind: 'recurring',
-    weekday,
+    id: createCalendarEventId('once', { date, time }, taken),
+    kind: 'once',
+    date,
     time,
     title: options.title ?? '',
     detail: options.detail ?? '',
+    summary: options.summary ?? '',
     attendees,
     ...locationFields(locationId),
   };
@@ -358,24 +298,23 @@ export interface NormalizeCalendarOptions {
 }
 
 /**
- * Normalise stored/partial calendar lists: clean and tag text, clamp lengths,
- * keep valid events, drop empty rows, cap the list and keep ids unique.
+ * Normalise stored/partial calendar lists: strictly `once`-off events.
+ * Legacy `recurring` entries are dropped here (extract them into a
+ * `WeeklySchedule` with `extractLegacyRecurringEvents` during migration).
  * Legacy once-off events with a numeric `day` migrate to a `date` when a run
  * start date is provided.
  */
 export function normalizeCalendar(
   raw: unknown,
   options: NormalizeCalendarOptions = {},
-): CharacterCalendarEvent[] {
+): OnceCalendarEvent[] {
   if (!Array.isArray(raw)) return [];
   const taken = new Set<string>();
-  const out: CharacterCalendarEvent[] = [];
+  const out: OnceCalendarEvent[] = [];
   const fallbackDate = normalizeCalendarDate(options.startDate) ?? '1970-01-01';
   for (const item of raw) {
     if (!isRecord(item)) continue;
-    const kind: CalendarEventKind | null =
-      item.kind === 'once' ? 'once' : item.kind === 'recurring' ? 'recurring' : null;
-    if (!kind) continue;
+    if (item.kind !== 'once') continue;
     const time = isTimeOfDayId(item.time) ? item.time : 'morning';
     const title = clean(typeof item.title === 'string' ? item.title : '', CALENDAR_LIMITS.title);
     const detail = clean(
@@ -385,80 +324,54 @@ export function normalizeCalendar(
     if (!title && !detail) continue;
     const location = locationFields(normalizeLocationId(item.locationId));
     const attendees = normalizeAttendees(item.attendees, options.ownerId, options.allowedAttendees);
-    if (kind === 'recurring') {
-      const weekday = isWeekdayId(item.weekday) ? item.weekday : 'monday';
-      let id = typeof item.id === 'string' ? item.id.trim().slice(0, 64) : '';
-      if (!id || taken.has(id)) id = createCalendarEventId('recurring', { weekday, time }, taken);
-      taken.add(id);
-      out.push({ id, kind: 'recurring', weekday, time, title, detail, attendees, ...location });
-    } else {
-      let date = normalizeCalendarDate(item.date);
-      if (!date && typeof item.day === 'number' && Number.isFinite(item.day)) {
-        date = shiftCalendarDate(fallbackDate, Math.max(0, Math.trunc(item.day) - 1));
-      }
-      const resolvedDate = date ?? fallbackDate;
-      const summary = clean(
-        typeof item.summary === 'string' ? item.summary : '',
-        CALENDAR_LIMITS.summary,
-      );
-      let id = typeof item.id === 'string' ? item.id.trim().slice(0, 64) : '';
-      if (!id || taken.has(id))
-        id = createCalendarEventId('once', { date: resolvedDate, time }, taken);
-      taken.add(id);
-      out.push({
-        id,
-        kind: 'once',
-        date: resolvedDate,
-        time,
-        title,
-        detail,
-        summary,
-        attendees,
-        ...location,
-      });
+    let date = normalizeCalendarDate(item.date);
+    if (!date && typeof item.day === 'number' && Number.isFinite(item.day)) {
+      date = shiftCalendarDate(fallbackDate, Math.max(0, Math.trunc(item.day) - 1));
     }
+    const resolvedDate = date ?? fallbackDate;
+    const summary = clean(
+      typeof item.summary === 'string' ? item.summary : '',
+      CALENDAR_LIMITS.summary,
+    );
+    let id = typeof item.id === 'string' ? item.id.trim().slice(0, 64) : '';
+    if (!id || taken.has(id))
+      id = createCalendarEventId('once', { date: resolvedDate, time }, taken);
+    taken.add(id);
+    out.push({
+      id,
+      kind: 'once',
+      date: resolvedDate,
+      time,
+      title,
+      detail,
+      summary,
+      attendees,
+      ...location,
+    });
     if (out.length >= CALENDAR_LIMITS.maxEntries) break;
   }
   return out;
 }
 
 /**
- * Convert a legacy weekly Schedule (weekday entries without a kind) to calendar
- * events as recurring weekly events. Used only when migrating older saves and
- * saved wizard sessions.
+ * Legacy migration helper: extract any `kind: 'recurring'` records from a raw
+ * calendar list so save/session migration can convert them into weekly schedule
+ * slots before normalizing the remaining `once`-off events.
  */
-export function calendarFromLegacySchedule(
-  raw: unknown,
-  options: NormalizeCalendarOptions = {},
-): CharacterCalendarEvent[] {
+export function extractLegacyRecurringEvents(raw: unknown): Record<string, unknown>[] {
   if (!Array.isArray(raw)) return [];
-  return normalizeCalendar(
-    raw.map((item) =>
-      isRecord(item)
-        ? {
-            ...item,
-            kind: 'recurring',
-            weekday: item.weekday ?? item.day,
-          }
-        : item,
-    ),
-    options,
-  );
+  return raw.filter((item): item is Record<string, unknown> => isRecord(item) && item.kind === 'recurring');
 }
 
 /** Per-entry validation; entries with no errors are empty objects. */
 export function validateCalendar(
   entries: readonly CharacterCalendarEvent[],
 ): CalendarEntryErrors[] {
-  const keyOf = (entry: CharacterCalendarEvent): string =>
-    entry.kind === 'recurring'
-      ? `recurring:${entry.weekday}:${entry.time}`
-      : `once:${entry.date}:${entry.time}`;
+  const keyOf = (entry: CharacterCalendarEvent): string => `once:${entry.date}:${entry.time}`;
   const counts = new Map<string, number>();
   for (const entry of entries) {
     if (!isTimeOfDayId(entry.time)) continue;
-    if (entry.kind === 'recurring' && !isWeekdayId(entry.weekday)) continue;
-    if (entry.kind === 'once' && !isValidOnceDate(entry.date)) continue;
+    if (!isValidOnceDate(entry.date)) continue;
     const key = keyOf(entry);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
@@ -476,20 +389,13 @@ export function validateCalendar(
     if ((entry.locationId ?? null) === null && !entry.newLocation) {
       errors.location = 'Choose a location or flag this event as a new location.';
     }
-    if (entry.kind === 'recurring') {
-      if (!isWeekdayId(entry.weekday)) errors.weekday = 'Choose a valid weekday.';
-    } else {
-      if (!isValidOnceDate(entry.date)) {
-        errors.date = 'Choose a valid date.';
-      }
-      if (entry.summary.trim().length > CALENDAR_LIMITS.summary) {
-        errors.summary = `Summary can be at most ${CALENDAR_LIMITS.summary} characters.`;
-      }
+    if (!isValidOnceDate(entry.date)) {
+      errors.date = 'Choose a valid date.';
     }
-    const slotValid =
-      isTimeOfDayId(entry.time) &&
-      ((entry.kind === 'recurring' && isWeekdayId(entry.weekday)) ||
-        (entry.kind === 'once' && isValidOnceDate(entry.date)));
+    if (entry.summary.trim().length > CALENDAR_LIMITS.summary) {
+      errors.summary = `Summary can be at most ${CALENDAR_LIMITS.summary} characters.`;
+    }
+    const slotValid = isTimeOfDayId(entry.time) && isValidOnceDate(entry.date);
     if (slotValid && (counts.get(keyOf(entry)) ?? 0) > 1) {
       errors.slot = 'Another event is already scheduled at this day and time.';
     }
@@ -514,26 +420,19 @@ export function calendarEqual(
     a.length === b.length &&
     a.every((entry, index) => {
       const other = b[index]!;
-      if (
-        entry.id !== other.id ||
-        entry.kind !== other.kind ||
-        entry.time !== other.time ||
-        entry.title.trim() !== other.title.trim() ||
-        entry.detail.trim() !== other.detail.trim() ||
-        !sameAttendeeList(entry.attendees ?? [], other.attendees ?? []) ||
-        (entry.locationId ?? null) !== (other.locationId ?? null) ||
-        (entry.newLocation ?? entry.locationId == null) !==
+      return (
+        entry.id === other.id &&
+        entry.kind === other.kind &&
+        entry.date === other.date &&
+        entry.time === other.time &&
+        entry.title.trim() === other.title.trim() &&
+        entry.detail.trim() === other.detail.trim() &&
+        entry.summary.trim() === other.summary.trim() &&
+        sameAttendeeList(entry.attendees ?? [], other.attendees ?? []) &&
+        (entry.locationId ?? null) === (other.locationId ?? null) &&
+        (entry.newLocation ?? entry.locationId == null) ===
           (other.newLocation ?? other.locationId == null)
-      ) {
-        return false;
-      }
-      if (entry.kind === 'once' && other.kind === 'once') {
-        return entry.date === other.date && entry.summary.trim() === other.summary.trim();
-      }
-      if (entry.kind === 'recurring' && other.kind === 'recurring') {
-        return entry.weekday === other.weekday;
-      }
-      return false;
+      );
     })
   );
 }
@@ -578,13 +477,7 @@ function eventForOwner(
 }
 
 function freshEventId(entry: CharacterCalendarEvent, taken: ReadonlySet<string>): string {
-  return createCalendarEventId(
-    entry.kind,
-    entry.kind === 'once'
-      ? { date: entry.date, time: entry.time }
-      : { weekday: entry.weekday, time: entry.time },
-    taken,
-  );
+  return createCalendarEventId('once', { date: entry.date, time: entry.time }, taken);
 }
 
 function allCalendarIds(map: CalendarOwnerMap, owners: readonly string[]): Set<string> {

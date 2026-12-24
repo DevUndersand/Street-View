@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { resolveOutfitId } from '@/characters/bible';
 import { castOutfitId, withCastOutfit } from '@/characters/outfitState';
+import {
+  canSeeCharacterLiveLocation,
+  dateForRunDay,
+  formatCharacterLocationLabel,
+  resolveCharacterLocation,
+} from '@/characters/schedule';
 import { useCharacterOutfits } from '@/components/characters/useCharacterOutfits';
 import { resolveCityTag } from '@/city/cityTag';
 import type { GameSave } from '@/repositories/saveRepo';
@@ -37,6 +43,18 @@ function ContactProfilePage({
     .filter(Boolean)
     .join(' · ');
   const summary = resolveCityTag(member.summary.trim(), cityName);
+  const canSeeLocation = canSeeCharacterLiveLocation(member);
+  const liveLocationLabel = canSeeLocation
+    ? formatCharacterLocationLabel(
+        save,
+        resolveCharacterLocation(
+          save,
+          id,
+          dateForRunDay(save.snapshot.startDate, save.clock.day),
+          save.clock.slot,
+        ),
+      )
+    : null;
   const outfits = useCharacterOutfits(id);
   const outfitList = outfits ?? [];
   const selectedOutfit = resolveOutfitId(outfitList, castOutfitId(save, id));
@@ -98,6 +116,14 @@ function ContactProfilePage({
       <div className={`${styles.appCard} ${styles.appCardPad} ${styles.contactCard}`}>
         <p className={styles.contactValue}>{summary || 'No summary yet.'}</p>
       </div>
+      {liveLocationLabel && (
+        <>
+          <div className={styles.appSectionTitle}>Right now</div>
+          <div className={`${styles.appCard} ${styles.appCardPad} ${styles.contactCard}`}>
+            <p className={styles.contactValue}>{liveLocationLabel}</p>
+          </div>
+        </>
+      )}
       {outfitList.length > 0 && (
         <>
           <div className={styles.appSectionTitle}>Outfit</div>
@@ -173,7 +199,19 @@ export function ContactsApp({
           metMembers.map(({ id, member }) => {
             const name = resolveCityTag(member.name.trim() || id, cityName);
             const bio = resolveCityTag(member.bio.trim(), cityName);
+            const liveLoc = canSeeCharacterLiveLocation(member)
+              ? formatCharacterLocationLabel(
+                  save,
+                  resolveCharacterLocation(
+                    save,
+                    id,
+                    dateForRunDay(snapshot.startDate, save.clock.day),
+                    save.clock.slot,
+                  ),
+                )
+              : null;
             const sub = [
+              liveLoc ? `Now: ${liveLoc}` : null,
               member.gaveContactInfo ? 'Contact info shared' : 'No contact info yet',
               bio,
             ]

@@ -47,10 +47,11 @@ describe('setup session persistence', () => {
     const session = makeSession();
     saveSetupSession(session);
     const loaded = loadSetupSession();
-    expect(loaded).toEqual({
+    expect(loaded).toMatchObject({
       schemaVersion: 1,
       ...session,
     });
+    expect(loaded?.draft.characterSchedules?.maya_chen?.monday.morning.location).toBe('floating');
     expect(loaded?.draft.city.cityName).toBe('Harbor City');
     expect(loaded?.draft.protagonist.name).toBe('Wren');
     expect(loaded?.draft.placeIds).toEqual(['corner_cafe']);
@@ -99,19 +100,11 @@ describe('setup session persistence', () => {
       JSON.stringify({ schemaVersion: 1, ...session, draft: legacyDraft }),
     );
     const loaded = loadSetupSession();
-    expect(loaded?.draft.characterCalendars.maya_chen).toEqual([
-      {
-        id: 'se_monday_morning',
-        kind: 'recurring',
-        attendees: [],
-        weekday: 'monday',
-        time: 'morning',
-        title: 'Morning shift',
-        detail: 'Opens up.',
-        locationId: null,
-        newLocation: true,
-      },
-    ]);
+    expect(loaded?.draft.characterCalendars.maya_chen).toEqual([]);
+    expect(loaded?.draft.characterSchedules?.maya_chen?.monday.morning).toEqual({
+      location: 'floating',
+      activity: 'Morning shift',
+    });
     expect(loaded?.draft.characterSummaries.maya_chen).toBe('');
     expect(loaded?.draft.openingMessages).toEqual(['You wake as {{city}} stirs outside.']);
     expect(loaded?.draft).not.toHaveProperty('openingNarration');

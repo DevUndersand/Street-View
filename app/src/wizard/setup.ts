@@ -46,6 +46,10 @@ import {
   type CharacterCalendarEvent,
   type WeekdayId,
 } from '@/characters/calendar';
+import {
+  normalizeWeeklySchedule,
+  type WeeklySchedule,
+} from '@/characters/schedule';
 import { normalizeCastSummary } from '@/characters/castSummary';
 import {
   characterHomeIsEmpty,
@@ -288,7 +292,9 @@ export interface SetupDraft {
   characters: Record<string, CharacterBible>;
   /** Run-only generated home place per character id (blank until generated). */
   characterHomes: Record<string, CharacterHome>;
-  /** Per-character calendar events keyed by cast id (once-off or recurring). */
+  /** Per-character weekly default schedule (21 slots: weekday × time). */
+  characterSchedules?: Record<string, WeeklySchedule>;
+  /** Per-character once-off calendar events keyed by cast id. */
   characterCalendars: Record<string, CharacterCalendarEvent[]>;
   /** Generated short cast-only summary per cast id (blank until generated/updated). */
   characterSummaries: Record<string, string>;
@@ -1345,7 +1351,9 @@ export interface SnapshotCastMember extends CharacterBible {
   protagonistRelationship: RelationshipSetting;
   /** Generated private home location id in `snapshot.city.places` (`home_<castId>`), or null. */
   homeLocationId: string | null;
-  /** This character's own calendar (once-off or recurring events). */
+  /** Default 21-slot weekly schedule (weekday × time → placeId | 'floating'). */
+  schedule: WeeklySchedule;
+  /** This character's own once-off calendar overrides. */
   calendar: CharacterCalendarEvent[];
   /** Cast-only short summary, generated in Generate and updated after scenes. */
   summary: string;
@@ -1549,6 +1557,7 @@ export function buildNewGameSnapshot(
   for (const id of castIds) {
     castProfiles[id] = normalizeBible(draft.characters[id] ?? createEmptyBible());
   }
+  const allowedPlaceIds = new Set(places.map((place) => place.id));
   const cast: Record<string, SnapshotCastMember> = {};
   for (const id of castIds) {
     const meter = normalizeMeter(draft.meters[id]);
@@ -1579,6 +1588,10 @@ export function buildNewGameSnapshot(
         { fromName, toName: protagonistName },
       ),
       homeLocationId,
+      schedule: normalizeWeeklySchedule(draft.characterSchedules?.[id], {
+        allowedPlaceIds,
+        homeLocationId,
+      }),
       calendar: syncedCalendars[id] ?? [],
       summary: normalizeCastSummary(draft.characterSummaries?.[id] ?? '', cityName),
       // A new run starts with nobody met and no contact details exchanged.

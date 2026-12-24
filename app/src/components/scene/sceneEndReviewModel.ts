@@ -1,9 +1,6 @@
 import {
   PROTAGONIST_CALENDAR_OWNER,
-  WEEKDAY_IDS,
   normalizeCalendarDate,
-  type CalendarEventKind,
-  type WeekdayId,
 } from '@/characters/calendar';
 import { CAST_SUMMARY_MAX } from '@/characters/castSummary';
 import { MINOR_CHARACTER_NAME_MAX, MINOR_CHARACTER_SUMMARY_MAX } from '@/characters/minor';
@@ -197,7 +194,6 @@ export function normalizeSceneEndReview(
         id,
         kind: null,
         date: null,
-        weekday: null,
         time: null,
         title: '',
         detail: '',
@@ -211,7 +207,6 @@ export function normalizeSceneEndReview(
     if (change.op === 'update' && !id) {
       return { error: 'Every updated calendar entry needs an event id.' };
     }
-    const kind: CalendarEventKind = change.kind === 'recurring' ? 'recurring' : 'once';
     const time: TimeOfDayId = isTimeOfDayId(change.time) ? change.time : 'morning';
     const title = cityText(change.title).slice(0, 80);
     if (!title) return { error: 'Every calendar entry needs a title.' };
@@ -236,42 +231,21 @@ export function normalizeSceneEndReview(
       seenAttendees.add(attendee);
       attendees.push(attendee);
     }
-    if (kind === 'once') {
-      const date = normalizeCalendarDate(change.date);
-      if (!date) return { error: 'Once-off calendar entries need a valid date (YYYY-MM-DD).' };
-      calendarChanges.push({
-        op: change.op,
-        id,
-        kind: 'once',
-        date,
-        weekday: null,
-        time,
-        title,
-        detail,
-        summary: optionalText(change.summary, 500),
-        attendees,
-        locationId,
-        newLocation,
-      });
-    } else {
-      if (!WEEKDAY_IDS.includes(change.weekday as WeekdayId)) {
-        return { error: 'Recurring calendar entries need a weekday.' };
-      }
-      calendarChanges.push({
-        op: change.op,
-        id,
-        kind: 'recurring',
-        date: null,
-        weekday: change.weekday as WeekdayId,
-        time,
-        title,
-        detail,
-        summary: null,
-        attendees,
-        locationId,
-        newLocation,
-      });
-    }
+    const date = normalizeCalendarDate(change.date);
+    if (!date) return { error: 'Once-off calendar entries need a valid date (YYYY-MM-DD).' };
+    calendarChanges.push({
+      op: change.op,
+      id,
+      kind: 'once',
+      date,
+      time,
+      title,
+      detail,
+      summary: optionalText(change.summary, 500),
+      attendees,
+      locationId,
+      newLocation,
+    });
   }
 
   const visitedPlaceIds = new Set(
@@ -337,7 +311,6 @@ export function newCalendarChange(): SceneEndCalendarChange {
     id: null,
     kind: 'once',
     date: null,
-    weekday: null,
     time: 'afternoon',
     title: '',
     detail: '',

@@ -14,10 +14,8 @@ import { containsJsonObject, stripToJsonObject } from '@/ai/modelJson';
 import type { ChatMessage } from '@/ai/provider';
 import {
   PROTAGONIST_CALENDAR_OWNER,
-  isWeekdayId,
   normalizeCalendarDate,
   type CalendarEventKind,
-  type WeekdayId,
 } from '@/characters/calendar';
 import { CAST_SUMMARY_MAX } from '@/characters/castSummary';
 import { MINOR_CHARACTER_NAME_MAX, MINOR_CHARACTER_SUMMARY_MAX } from '@/characters/minor';
@@ -77,9 +75,8 @@ export interface SceneEndCalendarChange {
   op: 'add' | 'update' | 'cancel';
   id: string | null;
   kind: CalendarEventKind | null;
-  /** `YYYY-MM-DD` for once-off events, null for recurring/cancel entries. */
+  /** `YYYY-MM-DD` for once-off events, null for cancel entries. */
   date: string | null;
-  weekday: WeekdayId | null;
   time: TimeOfDayId | null;
   title: string;
   detail: string;
@@ -547,7 +544,6 @@ function parseCalendarChanges(
         id: rawId,
         kind: null,
         date: null,
-        weekday: null,
         time: null,
         title: '',
         detail: '',
@@ -561,8 +557,8 @@ function parseCalendarChanges(
     if (op === 'update' && !rawId) {
       throw new SceneEndResponseError('calendarChanges update entries need an existing id.');
     }
-    if (item.kind !== 'once' && item.kind !== 'recurring') {
-      throw new SceneEndResponseError('calendarChanges kind must be "once" or "recurring".');
+    if (item.kind !== undefined && item.kind !== 'once') {
+      throw new SceneEndResponseError('calendarChanges kind must be "once".');
     }
     if (!isTimeOfDayId(item.time)) {
       throw new SceneEndResponseError('calendarChanges time must be a valid time of day.');
@@ -607,53 +603,26 @@ function parseCalendarChanges(
       );
     }
     const attendees = parseCalendarAttendees(item.attendees, presentCastIds);
-    if (item.kind === 'once') {
-      const date = parseSceneEndCalendarDate(item.date);
-      if (!date) {
-        throw new SceneEndResponseError(
-          'calendarChanges once entries need a valid date in YYYY-MM-DD format.',
-        );
-      }
-      if (item.weekday !== null && item.weekday !== undefined) {
-        throw new SceneEndResponseError('calendarChanges once entries must have weekday null.');
-      }
-      const summary = parseNullableText(item.summary, 'calendarChanges.summary', 500, cityName);
-      out.push({
-        op,
-        id: rawId || null,
-        kind: 'once',
-        date,
-        weekday: null,
-        time: item.time,
-        title,
-        detail,
-        summary,
-        attendees,
-        locationId,
-        newLocation,
-      });
-    } else {
-      if (!isWeekdayId(item.weekday)) {
-        throw new SceneEndResponseError('calendarChanges recurring entries need a valid weekday.');
-      }
-      if (item.date !== null && item.date !== undefined) {
-        throw new SceneEndResponseError('calendarChanges recurring entries must have date null.');
-      }
-      out.push({
-        op,
-        id: rawId || null,
-        kind: 'recurring',
-        date: null,
-        weekday: item.weekday,
-        time: item.time,
-        title,
-        detail,
-        summary: null,
-        attendees,
-        locationId,
-        newLocation,
-      });
+    const date = parseSceneEndCalendarDate(item.date);
+    if (!date) {
+      throw new SceneEndResponseError(
+        'calendarChanges once entries need a valid date in YYYY-MM-DD format.',
+      );
     }
+    const summary = parseNullableText(item.summary, 'calendarChanges.summary', 500, cityName);
+    out.push({
+      op,
+      id: rawId || null,
+      kind: 'once',
+      date,
+      time: item.time,
+      title,
+      detail,
+      summary,
+      attendees,
+      locationId,
+      newLocation,
+    });
   }
   return out;
 }
@@ -837,10 +806,7 @@ function buildProtagonistCalendarMarkup(save: GameSave, cityName: string): strin
   for (const entry of entries) {
     const title = tagCityName(entry.title, cityName);
     const detail = tagCityName(entry.detail, cityName);
-    const when =
-      entry.kind === 'once'
-        ? `once, date ${entry.date}, ${TIME_OF_DAY_LABELS[entry.time]}`
-        : `recurring, ${entry.weekday}, ${TIME_OF_DAY_LABELS[entry.time]}`;
+    const when = `once, date ${entry.date}, ${TIME_OF_DAY_LABELS[entry.time]}`;
     const location = calendarEntryLocationMarkup(save, entry, cityName);
     const attendees =
       entry.attendees.length > 0

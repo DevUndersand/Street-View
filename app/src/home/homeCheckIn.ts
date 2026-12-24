@@ -191,13 +191,10 @@ function buildCalendarMarkup(save: GameSave, cityName: string): string {
     lines.push('None.');
   } else {
     for (const entry of upcoming) {
-      const when =
-        entry.kind === 'once'
-          ? `${formatRunDayDate(
-              snapshot.startDate,
-              (calendarDateDiff(snapshot.startDate, entry.date) ?? 0) + 1,
-            )} ${TIME_OF_DAY_LABELS[entry.time]}`
-          : `${entry.weekday} ${TIME_OF_DAY_LABELS[entry.time]}`;
+      const when = `${formatRunDayDate(
+        snapshot.startDate,
+        (calendarDateDiff(snapshot.startDate, entry.date) ?? 0) + 1,
+      )} ${TIME_OF_DAY_LABELS[entry.time]}`;
       const title = resolveCityTag(entry.title, cityName);
       const detail = resolveCityTag(entry.detail, cityName).trim();
       const place = locationName(save, entry, cityName);

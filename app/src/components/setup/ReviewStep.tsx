@@ -1,5 +1,5 @@
 import { DEFAULT_ACCENT_COLOR, STAT_IDS, STAT_LABELS } from '@/characters/bible';
-import { PROTAGONIST_CALENDAR_OWNER, WEEKDAY_LABELS } from '@/characters/calendar';
+import { PROTAGONIST_CALENDAR_OWNER } from '@/characters/calendar';
 import type { CharacterRecord } from '@/characters/bible';
 import { TIME_OF_DAY_LABELS, type CityRecord } from '@/city/city';
 import { resolveCityTag } from '@/city/cityTag';
@@ -318,10 +318,7 @@ export function ReviewStep({
                   ) : (
                     <ul className={styles.reviewBullets}>
                       {entries.map((entry) => {
-                        const when =
-                          entry.kind === 'recurring'
-                            ? `${WEEKDAY_LABELS[entry.weekday]} · ${TIME_OF_DAY_LABELS[entry.time]} · Recurring`
-                            : `${entry.date} · ${TIME_OF_DAY_LABELS[entry.time]} · Once-off`;
+                        const when = `${entry.date} · ${TIME_OF_DAY_LABELS[entry.time]} · Once-off`;
                         const location = entry.locationId
                           ? draft.places[entry.locationId]?.name.trim() || entry.locationId
                           : 'New location';

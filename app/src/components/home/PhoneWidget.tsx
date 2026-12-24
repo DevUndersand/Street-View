@@ -13,7 +13,6 @@ import {
   formatSlot,
   rentDueDate,
   runDate,
-  weekdayForDate,
 } from './hubFormat';
 import type { HubWindowId, PhoneAppId } from './hubTypes';
 import { useDeskDrag } from './useDeskDrag';
@@ -56,9 +55,8 @@ interface OwnCalendarOccurrence {
 
 /**
  * Next occurrences from the player's own calendar (never another character's):
- * once-off events on their run day and recurring events on their weekday,
- * starting from the current run day. Completed once-off events (with a
- * summary) are skipped as upcoming reminders.
+ * strictly once-off events starting from the current run day. Completed
+ * once-off events (with a summary) are skipped as upcoming reminders.
  */
 function upcomingOwnCalendarEvents(save: GameSave, limit: number): OwnCalendarOccurrence[] {
   const snapshot = save.snapshot;
@@ -69,12 +67,10 @@ function upcomingOwnCalendarEvents(save: GameSave, limit: number): OwnCalendarOc
   for (let offset = 0; offset < 7 && occurrences.length < limit; offset += 1) {
     const day = startDay + offset;
     const date = runDate(snapshot.startDate, day);
-    const weekday = weekdayForDate(date);
     const key = dateKey(date);
-    const dayEvents = calendar.filter((entry) => {
-      if (entry.kind === 'once') return entry.date === key && entry.summary.trim() === '';
-      return entry.weekday === weekday;
-    });
+    const dayEvents = calendar.filter(
+      (entry) => entry.kind === 'once' && entry.date === key && entry.summary.trim() === '',
+    );
     dayEvents.sort((a, b) => TIME_OF_DAY_IDS.indexOf(a.time) - TIME_OF_DAY_IDS.indexOf(b.time));
     for (const entry of dayEvents) {
       occurrences.push({

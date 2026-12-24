@@ -374,14 +374,12 @@ describe('generation pass parsers and prompts', () => {
     };
     const prompt = generationCalendarSystemPrompt();
     expect(prompt).toContain('Calendar');
-    expect(prompt).toContain('work shifts');
-    expect(prompt).toContain('regular hangouts or hobbies');
-    expect(prompt).toContain('recurring');
+    expect(prompt).toContain('schedule');
+    expect(prompt).toContain('floating');
     expect(prompt).toContain('once-off');
     expect(prompt).toContain('summary');
-    expect(prompt).toContain('Not every day of the week needs something');
     expect(prompt).toContain('{{city}}');
-    expect(prompt).toContain('"calendar"');
+    expect(prompt).toContain('`calendar`');
     expect(prompt).toContain('"kind"');
     expect(prompt).toContain('locationId');
     expect(prompt).toContain('newLocation');
@@ -419,11 +417,12 @@ describe('generation pass parsers and prompts', () => {
       JSON.stringify({
         calendar: [
           {
-            kind: 'recurring',
-            weekday: 'monday',
+            kind: 'once',
+            date: '2026-12-17',
             time: 'evening',
             title: 'Quiet night in',
             detail: '',
+            summary: '',
             locationId: 'home_maya_chen',
             newLocation: false,
           },
@@ -612,17 +611,6 @@ describe('generation pass parsers and prompts', () => {
     );
     expect(parsed).toEqual([
       {
-        id: 'ce_recurring_monday_morning',
-        kind: 'recurring',
-        attendees: [],
-        weekday: 'monday',
-        time: 'morning',
-        title: 'Morning shift at The Corner Café in {{city}}.',
-        detail: 'Opens up and serves the breakfast rush.',
-        locationId: 'corner_cafe',
-        newLocation: false,
-      },
-      {
         id: 'ce_once_2026-12-19_evening',
         kind: 'once',
         date: '2026-12-19',
@@ -660,10 +648,8 @@ describe('generation pass parsers and prompts', () => {
 
     expect(() => parseCharacterCalendar('nope', 'Lantern City')).toThrow('valid JSON');
     expect(() => parseCharacterCalendar('[]', 'Lantern City')).toThrow('JSON object');
-    expect(() => parseCharacterCalendar('{}', 'Lantern City')).toThrow('"calendar" array');
-    expect(() => parseCharacterCalendar(JSON.stringify({ calendar: [] }), 'Lantern City')).toThrow(
-      'at least one event',
-    );
+    expect(parseCharacterCalendar('{}', 'Lantern City')).toEqual([]);
+    expect(parseCharacterCalendar(JSON.stringify({ calendar: [] }), 'Lantern City')).toEqual([]);
     expect(() =>
       parseCharacterCalendar(
         JSON.stringify({
@@ -687,15 +673,7 @@ describe('generation pass parsers and prompts', () => {
         }),
         'Lantern City',
       ),
-    ).toThrow('kind must be "once" or "recurring"');
-    expect(() =>
-      parseCharacterCalendar(
-        JSON.stringify({
-          calendar: [{ kind: 'recurring', weekday: 'funday', time: 'morning', title: 'Nope' }],
-        }),
-        'Lantern City',
-      ),
-    ).toThrow('weekday must be one of');
+    ).toThrow('kind must be "once"');
     expect(() =>
       parseCharacterCalendar(
         JSON.stringify({
@@ -709,36 +687,11 @@ describe('generation pass parsers and prompts', () => {
     expect(() =>
       parseCharacterCalendar(
         JSON.stringify({
-          calendar: [{ kind: 'recurring', weekday: 'monday', time: 'brunch', title: 'Nope' }],
+          calendar: [{ kind: 'once', date: '2026-12-17', time: 'brunch', title: 'Nope' }],
         }),
         'Lantern City',
       ),
     ).toThrow('time must be a valid time of day');
-    expect(() =>
-      parseCharacterCalendar(
-        JSON.stringify({
-          calendar: [
-            {
-              kind: 'recurring',
-              weekday: 'monday',
-              time: 'morning',
-              title: 'One',
-              locationId: null,
-              newLocation: true,
-            },
-            {
-              kind: 'recurring',
-              weekday: 'monday',
-              time: 'morning',
-              title: 'Two',
-              locationId: null,
-              newLocation: true,
-            },
-          ],
-        }),
-        'Lantern City',
-      ),
-    ).toThrow('duplicates the monday morning slot');
     expect(() =>
       parseCharacterCalendar(
         JSON.stringify({
@@ -783,7 +736,7 @@ describe('generation pass parsers and prompts', () => {
     expect(() =>
       parseCharacterCalendar(
         JSON.stringify({
-          calendar: [{ kind: 'recurring', weekday: 'monday', time: 'morning', title: '   ' }],
+          calendar: [{ kind: 'once', date: '2026-12-17', time: 'morning', title: '   ' }],
         }),
         'Lantern City',
       ),
@@ -792,7 +745,7 @@ describe('generation pass parsers and prompts', () => {
       parseCharacterCalendar(
         JSON.stringify({
           calendar: [
-            { kind: 'recurring', weekday: 'monday', time: 'morning', title: 'One', detail: 5 },
+            { kind: 'once', date: '2026-12-17', time: 'morning', title: 'One', detail: 5 },
           ],
         }),
         'Lantern City',
@@ -803,8 +756,8 @@ describe('generation pass parsers and prompts', () => {
         JSON.stringify({
           calendar: [
             {
-              kind: 'recurring',
-              weekday: 'monday',
+              kind: 'once',
+              date: '2026-12-17',
               time: 'morning',
               title: 'One',
               locationId: null,
@@ -819,7 +772,7 @@ describe('generation pass parsers and prompts', () => {
     expect(() =>
       parseCharacterCalendar(
         JSON.stringify({
-          calendar: [{ kind: 'recurring', weekday: 'monday', time: 'morning', title: 'One' }],
+          calendar: [{ kind: 'once', date: '2026-12-17', time: 'morning', title: 'One' }],
         }),
         'Lantern City',
         ['corner_cafe'],
@@ -830,8 +783,8 @@ describe('generation pass parsers and prompts', () => {
         JSON.stringify({
           calendar: [
             {
-              kind: 'recurring',
-              weekday: 'monday',
+              kind: 'once',
+              date: '2026-12-17',
               time: 'morning',
               title: 'One',
               locationId: 'ghost_place',
@@ -847,8 +800,8 @@ describe('generation pass parsers and prompts', () => {
         JSON.stringify({
           calendar: [
             {
-              kind: 'recurring',
-              weekday: 'monday',
+              kind: 'once',
+              date: '2026-12-17',
               time: 'morning',
               title: 'One',
               locationId: 'corner_cafe',
@@ -1082,7 +1035,7 @@ describe('runGenerationPass orchestration', () => {
       const body = JSON.parse(req.body ?? '{}') as {
         messages?: { role: string; content: string }[];
       };
-      return (body.messages?.[0]?.content ?? '').includes('personal Calendar');
+      return (body.messages?.[0]?.content ?? '').includes('weekly default schedule');
     });
     const calendarBody = JSON.parse(calendarRequest![0].body ?? '{}') as {
       messages?: { role: string; content: string }[];
@@ -1091,18 +1044,11 @@ describe('runGenerationPass orchestration', () => {
     expect(calendarUser).toContain('## Character Home');
     expect(calendarUser).toContain('**Location id:** home_maya_chen');
     expect(calendarUser).toContain("**Name:** Maya Chen's Walk-Up");
+    expect(details.schedules?.maya_chen?.monday.morning).toEqual({
+      location: 'home_maya_chen',
+      activity: "Maya Chen's morning shift",
+    });
     expect(details.calendars.maya_chen).toEqual([
-      {
-        id: 'ce_recurring_monday_morning',
-        kind: 'recurring',
-        attendees: [],
-        weekday: 'monday',
-        time: 'morning',
-        title: "Maya Chen's morning shift",
-        detail: 'Starts the week at The Corner Café.',
-        locationId: 'home_maya_chen',
-        newLocation: false,
-      },
       {
         id: 'ce_once_2026-12-19_evening',
         kind: 'once',
@@ -1116,12 +1062,12 @@ describe('runGenerationPass orchestration', () => {
         newLocation: true,
       },
     ]);
-    expect(details.calendars.theo_park![0]!.title).toBe("Theo Park's morning shift");
-    expect(details.calendars.theo_park![1]).toMatchObject({
+    expect(details.calendars.theo_park![0]).toMatchObject({
       kind: 'once',
       attendees: [],
       date: '2026-12-19',
       summary: '',
+      title: "Theo Park's pottery class",
     });
     expect(details.summaries.maya_chen).toBe(
       'Maya Chen works in {{city}} and keeps late hours. They are saving for a trip. They rarely talk about home.',
@@ -1290,19 +1236,11 @@ describe('runGenerationPass orchestration', () => {
       summary: 'A snug loft.',
       description: 'One room, plants everywhere.',
     });
-    expect(details.calendars.maya_chen).toEqual([
-      {
-        id: 'ce_recurring_wednesday_afternoon',
-        kind: 'recurring',
-        attendees: [],
-        weekday: 'wednesday',
-        time: 'afternoon',
-        title: 'Library shift',
-        detail: '',
-        locationId: null,
-        newLocation: true,
-      },
-    ]);
+    expect(details.calendars.maya_chen).toEqual([]);
+    expect(details.schedules?.maya_chen?.wednesday.afternoon).toEqual({
+      location: 'floating',
+      activity: 'Library shift',
+    });
     expect(details.summaries.maya_chen).toBe(
       'Maya Chen keeps the café running in {{city}}. She knows everyone on the block. She never stays late.',
     );

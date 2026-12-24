@@ -1,14 +1,9 @@
 import {
   CALENDAR_LIMITS,
-  WEEKDAY_IDS,
-  WEEKDAY_LABELS,
   createCalendarEvent,
   nextFreeOnceSlot,
-  nextFreeRecurringSlot,
   normalizeCalendarDate,
-  type CalendarEventKind,
   type CharacterCalendarEvent,
-  type WeekdayId,
 } from '@/characters/calendar';
 import { TIME_OF_DAY_IDS, TIME_OF_DAY_LABELS, type TimeOfDayId } from '@/city/city';
 import styles from './SetupWizard.module.css';
@@ -39,49 +34,15 @@ export function CalendarResultEditor({
   };
   const addEvent = () => {
     if (atMax) return;
-    const slot = nextFreeRecurringSlot(entries);
+    const slot = nextFreeOnceSlot(entries, undefined, startDate);
     onChange([
       ...entries,
-      createCalendarEvent('recurring', {
-        weekday: slot.weekday,
+      createCalendarEvent('once', {
+        date: slot.date,
         time: slot.time,
         taken: entries.map((entry) => entry.id),
       }),
     ]);
-  };
-  const changeKind = (index: number, kind: CalendarEventKind) => {
-    const entry = entries[index];
-    if (!entry || entry.kind === kind) return;
-    const others = entries.filter((_, i) => i !== index);
-    const taken = others.map((item) => item.id);
-    const converted =
-      kind === 'once'
-        ? (() => {
-            const slot = nextFreeOnceSlot(others, entry.time, startDate);
-            return createCalendarEvent('once', {
-              date: slot.date,
-              time: slot.time,
-              title: entry.title,
-              detail: entry.detail,
-              summary: '',
-              locationId: entry.locationId,
-              attendees: entry.attendees,
-              taken,
-            });
-          })()
-        : (() => {
-            const slot = nextFreeRecurringSlot(others, entry.time);
-            return createCalendarEvent('recurring', {
-              weekday: slot.weekday,
-              time: slot.time,
-              title: entry.title,
-              detail: entry.detail,
-              locationId: entry.locationId,
-              attendees: entry.attendees,
-              taken,
-            });
-          })();
-    onChange(entries.map((item, i) => (i === index ? converted : item)));
   };
   return (
     <div className={styles.generateScheduleEditor}>
@@ -105,14 +66,11 @@ export function CalendarResultEditor({
         >
           {entries.map((entry, index) => {
             const idBase = `${characterId}-${index}`;
-            const kindId = `generate-calendar-${idBase}-kind`;
-            const weekdayId = `generate-calendar-${idBase}-weekday`;
             const dateId = `generate-calendar-${idBase}-date`;
             const timeId = `generate-calendar-${idBase}-time`;
             const locationId = `generate-calendar-${idBase}-location`;
             const titleId = `generate-calendar-${idBase}-title`;
             const detailId = `generate-calendar-${idBase}-detail`;
-            const kindLabel = entry.kind === 'once' ? 'Once-off' : 'Recurring';
             const locationOptions =
               entry.locationId && !places.some((place) => place.id === entry.locationId)
                 ? [{ id: entry.locationId, name: entry.locationId }, ...places]
@@ -126,7 +84,7 @@ export function CalendarResultEditor({
                 <div className={styles.generateScheduleHead}>
                   <span className={styles.generateScheduleTitle}>
                     {entry.title.trim() || `Event ${index + 1}`}{' '}
-                    <span className={styles.generateScheduleKind}>{kindLabel}</span>
+                    <span className={styles.generateScheduleKind}>Once-off</span>
                   </span>
                   <button
                     type="button"
@@ -139,59 +97,21 @@ export function CalendarResultEditor({
                 </div>
                 <div className={styles.formGrid}>
                   <div className={styles.field}>
-                    <label htmlFor={kindId} className={styles.fieldLabel}>
-                      Type
+                    <label htmlFor={dateId} className={styles.fieldLabel}>
+                      Date
                     </label>
-                    <select
-                      id={kindId}
+                    <input
+                      id={dateId}
                       className={styles.input}
-                      value={entry.kind}
+                      type="date"
+                      value={entry.date}
                       onChange={(event) =>
-                        changeKind(index, event.target.value as CalendarEventKind)
+                        patchEntry(index, {
+                          date: normalizeCalendarDate(event.target.value) ?? entry.date,
+                        })
                       }
-                    >
-                      <option value="recurring">Recurring</option>
-                      <option value="once">Once-off</option>
-                    </select>
+                    />
                   </div>
-                  {entry.kind === 'recurring' ? (
-                    <div className={styles.field}>
-                      <label htmlFor={weekdayId} className={styles.fieldLabel}>
-                        Weekday
-                      </label>
-                      <select
-                        id={weekdayId}
-                        className={styles.input}
-                        value={entry.weekday}
-                        onChange={(event) =>
-                          patchEntry(index, { weekday: event.target.value as WeekdayId })
-                        }
-                      >
-                        {WEEKDAY_IDS.map((day) => (
-                          <option key={day} value={day}>
-                            {WEEKDAY_LABELS[day]}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  ) : (
-                    <div className={styles.field}>
-                      <label htmlFor={dateId} className={styles.fieldLabel}>
-                        Date
-                      </label>
-                      <input
-                        id={dateId}
-                        className={styles.input}
-                        type="date"
-                        value={entry.date}
-                        onChange={(event) =>
-                          patchEntry(index, {
-                            date: normalizeCalendarDate(event.target.value) ?? entry.date,
-                          })
-                        }
-                      />
-                    </div>
-                  )}
                   <div className={styles.field}>
                     <label htmlFor={timeId} className={styles.fieldLabel}>
                       Time

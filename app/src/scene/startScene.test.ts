@@ -72,37 +72,6 @@ function makeSave(): GameSave {
     characterCalendars: {
       maya_chen: [
         {
-          id: 'maya_thursday_morning',
-          kind: 'recurring',
-          attendees: [],
-          weekday: 'thursday',
-          time: 'morning',
-          title: 'Opening shift in {{city}}',
-          detail: 'Unlocks the café.',
-          locationId: 'corner_cafe',
-          newLocation: false,
-        },
-        {
-          id: 'maya_thursday_afternoon',
-          kind: 'recurring',
-          attendees: [],
-          weekday: 'thursday',
-          time: 'afternoon',
-          title: 'Afternoon class',
-          detail: 'Studio session.',
-          locationId: null,
-          newLocation: true,
-        },
-        {
-          id: 'maya_friday_morning',
-          kind: 'recurring',
-          attendees: [],
-          weekday: 'friday',
-          time: 'morning',
-          title: 'Friday plans',
-          detail: 'Wrong day.',
-        },
-        {
           id: 'maya_once_today',
           kind: 'once',
           attendees: [],
@@ -268,21 +237,9 @@ describe('buildSceneStartPromptPayload', () => {
       calendar: [
         {
           time: 'Morning',
-          locationName: 'The Corner Café',
-          title: 'Opening shift in Lantern City',
-          detail: 'Unlocks the café.',
-        },
-        {
-          time: 'Morning',
           locationName: 'New location',
           title: 'Morning errand',
           detail: 'Errand.',
-        },
-        {
-          time: 'Afternoon',
-          locationName: 'New location',
-          title: 'Afternoon class',
-          detail: 'Studio session.',
         },
       ],
     });
@@ -535,12 +492,7 @@ describe('buildSceneStartPrompt', () => {
     expect(prompt.presentCastMarkup).toContain(
       '* **Theo Park (Friend):** They trade shifts in Lantern City.',
     );
-    expect(prompt.presentCastMarkup).toContain(
-      '**Morning — The Corner Café:** Opening shift in Lantern City — Unlocks the café.',
-    );
-    expect(prompt.presentCastMarkup).toContain(
-      '**Afternoon — New location:** Afternoon class — Studio session.',
-    );
+    expect(prompt.presentCastMarkup).toContain('**Morning — New location:** Morning errand');
     expect(prompt.presentCastMarkup).not.toContain('Friday plans');
     expect(prompt.presentCastMarkup).not.toContain('[include for each');
     expect(prompt.presentCastMarkup).not.toContain('{{');

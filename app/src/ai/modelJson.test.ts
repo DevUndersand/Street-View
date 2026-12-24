@@ -145,17 +145,6 @@ describe('all LLM parsers tolerate prose around the JSON object', () => {
       parseCharacterCalendar(`Below is your calendar:\n${json}\nGood luck!`, 'Lantern City'),
     ).toEqual([
       {
-        id: 'ce_recurring_monday_morning',
-        kind: 'recurring',
-        attendees: [],
-        weekday: 'monday',
-        time: 'morning',
-        title: 'Morning shift',
-        detail: '',
-        locationId: null,
-        newLocation: true,
-      },
-      {
         id: 'ce_once_2026-12-19_evening',
         kind: 'once',
         date: '2026-12-19',
