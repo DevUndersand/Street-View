@@ -183,7 +183,7 @@ describe('HomeScreen home hub', () => {
     expect(phoneHeader).toHaveTextContent('$5000');
     expect(phoneHeader).not.toHaveTextContent('Rent');
     expect(phone).not.toHaveTextContent('$5,000 cash');
-    expect(phone).not.toHaveTextContent('Lantern City · Phone');
+    expect(phone).not.toHaveTextContent('St. Clair Falls · Phone');
     expect(phone).not.toHaveTextContent('Thursday 17 Dec');
     expect(phone).not.toHaveTextContent('The Blue Loft · Home');
 
@@ -229,7 +229,7 @@ describe('HomeScreen home hub', () => {
     expect(within(calendar).getByText('Hand over the deposit.')).toBeInTheDocument();
     expect(within(calendar).getByText('What happened')).toBeInTheDocument();
     expect(
-      within(calendar).getByText('The landlord was kind in Lantern City.'),
+      within(calendar).getByText('The landlord was kind in St. Clair Falls.'),
     ).toBeInTheDocument();
     expect(within(calendar).getByText('Once-off')).toBeInTheDocument();
     expect(within(calendar).queryByText('Recurring')).not.toBeInTheDocument();
@@ -266,7 +266,7 @@ describe('HomeScreen home hub', () => {
     });
     expect(firstMorning.querySelectorAll('p')).toHaveLength(1);
     expect(firstLine).toHaveTextContent(
-      'You wake in a half-unpacked apartment as Lantern City stirs outside.',
+      'You wake in a half-unpacked apartment as St. Clair Falls stirs outside.',
     );
     expect(firstMorning).not.toHaveTextContent('A tram bell rings below the window');
     expect(firstMorning).toHaveTextContent('1 of 2');
@@ -343,7 +343,7 @@ describe('HomeScreen home hub', () => {
     const checkInRaw = JSON.stringify({
       suggestions: [
         'Head to the library in {{city}} for a quiet table.',
-        'Grab coffee at The Corner Café before the rush.',
+        'Grab coffee at Granite & Pour before the rush.',
         'Tidy the apartment and unpack one box.',
         'Take a walk around the block.',
       ],
@@ -393,7 +393,7 @@ describe('HomeScreen home hub', () => {
       // Suggestions are stored with {{city}} tags but displayed with the real city name.
       expect(
         within(suggestionsGroup).getByText(
-          'Head to the library in Lantern City for a quiet table.',
+          'Head to the library in St. Clair Falls for a quiet table.',
         ),
       ).toBeInTheDocument();
       expect(suggestionsGroup).not.toHaveTextContent('{{city}}');
@@ -495,7 +495,7 @@ describe('HomeScreen home hub', () => {
       title: 'Opening the café in {{city}}',
       detail: 'Unlocking the door.',
       summary: 'Quiet start in {{city}}.',
-      locationId: 'corner_cafe',
+      locationId: 'granite_and_pour',
       newLocation: false,
     });
     await saveGameSave(save);
@@ -510,7 +510,7 @@ describe('HomeScreen home hub', () => {
     const startRaw = [
       '{',
       '  "messages": [',
-      '    { "speaker": "narrator", "mood": null, "visible": [], "location": "place:apartment", "newLocation": null, "message": "The kettle clicks off in Lantern City as steam curls by the window." },',
+      '    { "speaker": "narrator", "mood": null, "visible": [], "location": "place:apartment", "newLocation": null, "message": "The kettle clicks off in St. Clair Falls as steam curls by the window." },',
       '    { "speaker": "cast:maya_chen", "mood": "warm", "visible": ["cast:maya_chen"], "location": "place:apartment", "newLocation": null, "message": "Morning, Wren." },',
       '    { "speaker": "protagonist", "mood": null, "visible": ["cast:maya_chen"], "location": "place:apartment", "newLocation": null, "message": "Morning." }',
       '  ],',
@@ -540,7 +540,7 @@ describe('HomeScreen home hub', () => {
       expect(screen.getByRole('heading', { level: 1, name: 'The Blue Loft' })).toBeInTheDocument();
       expect(scenePanel).toHaveTextContent('Thursday 17 December · Morning');
       expect(scenePanel).toHaveTextContent(
-        'The kettle clicks off in Lantern City as steam curls by the window.',
+        'The kettle clicks off in St. Clair Falls as steam curls by the window.',
       );
       expect(scenePanel).not.toHaveTextContent('Morning, Wren.');
       const choices = within(scenePanel).getByRole('group', { name: 'Suggested choices' });
@@ -558,7 +558,7 @@ describe('HomeScreen home hub', () => {
       expect(scenePanel).toHaveTextContent('Morning, Wren.');
       expect(scenePanel).not.toHaveTextContent('Happy');
       expect(scenePanel).not.toHaveTextContent(
-        'The kettle clicks off in Lantern City as steam curls by the window.',
+        'The kettle clicks off in St. Clair Falls as steam curls by the window.',
       );
       fireEvent.click(scriptButton);
       expect(within(scenePanel).getByText('You')).toBeInTheDocument();
@@ -620,7 +620,7 @@ describe('HomeScreen home hub', () => {
       expect(cityStyleMarkup).not.toContain('Opening instructions');
       expect(cityStyleMarkup).toContain(`**Tone:** ${tonePrompt(DEFAULT_TONE)}`);
       expect(cityStyleMarkup).toContain(`**Pace:** ${pacePrompt(DEFAULT_PACE)}`);
-      expect(sceneTimeMarkup).toBe('## Scene Time\n\nThursday 17 December 2026 · morning (Winter)');
+      expect(sceneTimeMarkup).toContain('## Scene Time\n\nThursday 17 December 2026 · morning (Winter)');
       expect(playerActionMarkup).toBe('## Player Action\n\nMake tea at home.');
 
       expect(protagonistMarkup).toContain('## Protagonist');
@@ -633,7 +633,7 @@ describe('HomeScreen home hub', () => {
       expect(protagonistMarkup).not.toContain('**Home:**');
       expect(protagonistMarkup).toContain("* **Today's Schedule:**");
       expect(protagonistMarkup).toContain(
-        '  * **Morning – The Blue Loft:** Morning tea in Lantern City — Kettle on.',
+        '  * **Morning – The Blue Loft:** Morning tea in St. Clair Falls — Kettle on.',
       );
       expect(protagonistMarkup).not.toContain('No notable skills yet.');
       expect(protagonistMarkup).not.toContain('[Map 0');
@@ -642,7 +642,7 @@ describe('HomeScreen home hub', () => {
       expect(locationMarkup).toContain('## Current Location');
       expect(locationMarkup).toContain('<!-- id: place:apartment -->');
       expect(locationMarkup).toContain('### The Blue Loft');
-      expect(locationMarkup).toContain('Two rooms and a tall window onto Lantern City.');
+      expect(locationMarkup).toContain('Two rooms and a tall window onto St. Clair Falls.');
       expect(locationMarkup).not.toContain('Recurring Background Regulars');
       expect(locationMarkup).not.toContain('[Omit');
       expect(locationMarkup).not.toContain('Ambient scenery');
@@ -657,7 +657,7 @@ describe('HomeScreen home hub', () => {
         '* **Affinity:** 0 (-100 to 100) | **Attraction:** 0 (-100 to 100)',
       );
       expect(castMarkup).toContain("* **Today's Schedule:**");
-      expect(castMarkup).toContain('Opening the café in Lantern City');
+      expect(castMarkup).toContain('Opening the café in St. Clair Falls');
       expect(castMarkup).toContain('Unlocking the door.');
       expect(userPrompt).not.toMatch(/\{\{[^}]+\}\}/);
       expect(userPrompt).not.toContain('[include for each');
@@ -702,7 +702,7 @@ describe('HomeScreen home hub', () => {
       expect(payload.timeOfDay).toBe('morning');
       expect(payload.roleplayPrompt).toBe('Make tea at home.');
       expect(payload.playerContext.protagonist.name).toBe('Wren');
-      expect(payload.playerContext.city.premise).toContain('Lantern City');
+      expect(payload.playerContext.city.premise).toContain('St. Clair Falls');
       expect(payload.playerContext.city.premise).not.toContain('{{city}}');
       expect(payload.playerContext.currentHome.name).toBe('The Blue Loft');
       expect(payload.playerContext.cash).toBe(5000);
@@ -717,7 +717,7 @@ describe('HomeScreen home hub', () => {
       expect(payload.playerContext.calendar).toEqual([
         {
           time: 'morning',
-          title: 'Morning tea in Lantern City',
+          title: 'Morning tea in St. Clair Falls',
           detail: 'Kettle on.',
           locationId: 'apartment',
           newLocation: false,
@@ -729,7 +729,7 @@ describe('HomeScreen home hub', () => {
       const maya = payload.catalogue.cast.find((entry) => entry.id === 'cast:maya_chen')!;
       expect(maya).toMatchObject({
         name: 'Maya Chen',
-        summary: 'Runs the counter in Lantern City and keeps late hours.',
+        summary: 'Runs the counter in St. Clair Falls and keeps late hours.',
         metProtagonist: false,
         gaveContactInfo: false,
         relationshipWithPlayer: {
@@ -741,12 +741,12 @@ describe('HomeScreen home hub', () => {
       expect(maya.calendar).toEqual([
         {
           time: 'morning',
-          title: 'Opening the café in Lantern City',
+          title: 'Opening the café in St. Clair Falls',
           detail: 'Unlocking the door.',
-          summary: 'Quiet start in Lantern City.',
-          locationId: 'corner_cafe',
+          summary: 'Quiet start in St. Clair Falls.',
+          locationId: 'granite_and_pour',
           newLocation: false,
-          locationName: 'The Corner Café',
+          locationName: 'Granite & Pour',
           attendees: [],
         },
       ]);
@@ -918,7 +918,7 @@ describe('HomeScreen home hub', () => {
           visible: ['cast:maya_chen'],
           location: 'place:the_ember_room',
           newLocation: null,
-          message: 'Warm lamps glow over the Ember Room in Lantern City.',
+          message: 'Warm lamps glow over the Ember Room in St. Clair Falls.',
         },
         {
           speaker: 'cast:maya_chen',
@@ -981,7 +981,7 @@ describe('HomeScreen home hub', () => {
         screen.queryByText('Warm lamps, worn velvet and a turntable humming over the street.'),
       ).not.toBeInTheDocument();
       expect(scenePanel).toHaveTextContent('Thursday 17 December · Morning');
-      expect(scenePanel).toHaveTextContent('Warm lamps glow over the Ember Room in Lantern City.');
+      expect(scenePanel).toHaveTextContent('Warm lamps glow over the Ember Room in St. Clair Falls.');
       const scriptButton = within(scenePanel).getByRole('button', { name: /Scene script/ });
       fireEvent.click(scriptButton);
       expect(scenePanel).toHaveTextContent('Maya Chen');
@@ -1033,7 +1033,7 @@ describe('HomeScreen home hub', () => {
       const sceneTimeMarkup = userPrompt.slice(sceneTimeAt + 2, playerActionAt);
       const playerActionMarkup = userPrompt.slice(playerActionAt + 2);
       expect(cityStyleMarkup).toContain('## City & Style');
-      expect(sceneTimeMarkup).toBe('## Scene Time\n\nThursday 17 December 2026 · morning (Winter)');
+      expect(sceneTimeMarkup).toContain('## Scene Time\n\nThursday 17 December 2026 · morning (Winter)');
       expect(playerActionMarkup).toBe('## Player Action\n\nFind a late-night listening bar.');
       expect(protagonistMarkup).toContain('## Protagonist');
       expect(protagonistMarkup).toContain('* **Home:** The Blue Loft');
@@ -1067,7 +1067,7 @@ describe('HomeScreen home hub', () => {
       expect(newPlacePrompt).toContain('## Player Action\n\nFind a late-night listening bar.');
       expect(newPlacePrompt).toContain('## Selected Cast');
       expect(newPlacePrompt).toContain(
-        '- **Maya Chen:** Runs the counter in Lantern City and keeps late hours.',
+        '- **Maya Chen:** Runs the counter in St. Clair Falls and keeps late hours.',
       );
       expect(newPlacePrompt).toContain('## Existing Locations');
       expect(newPlacePrompt).toContain('- **The Blue Loft:** A loft above an old print shop.');
@@ -1113,7 +1113,7 @@ describe('HomeScreen home hub', () => {
           visible: ['cast:maya_chen'],
           location: 'place:apartment',
           newLocation: null,
-          message: 'The kettle clicks off in Lantern City.',
+          message: 'The kettle clicks off in St. Clair Falls.',
         },
         {
           speaker: 'cast:maya_chen',
@@ -1260,7 +1260,7 @@ describe('HomeScreen home hub', () => {
           visible: ['cast:maya_chen'],
           location: 'place:apartment',
           newLocation: null,
-          message: 'The kettle clicks off in Lantern City.',
+          message: 'The kettle clicks off in St. Clair Falls.',
         },
         {
           speaker: 'cast:maya_chen',
@@ -1340,7 +1340,7 @@ describe('HomeScreen home hub', () => {
       choices: ['Dry the cups.', 'Ask about lunch.', 'Step outside.'],
     });
     const endRaw = JSON.stringify({
-      recap: 'You spent the morning with Maya in Lantern City and left with a warm cup.',
+      recap: 'You spent the morning with Maya in St. Clair Falls and left with a warm cup.',
       timeAdvance: 1,
       statGrowth: { fitness: 0, appearance: 0, smarts: 1, charm: 0 },
       moneyChange: -5,
@@ -1419,10 +1419,10 @@ describe('HomeScreen home hub', () => {
       expect(scenePanel).toHaveTextContent('Morning, Wren.');
       expect(scenePanel).not.toHaveTextContent('She slides a cup across the counter.');
       fireEvent.wheel(scenePanel, { deltaY: -120 });
-      expect(scenePanel).toHaveTextContent('The kettle clicks off in Lantern City.');
+      expect(scenePanel).toHaveTextContent('The kettle clicks off in St. Clair Falls.');
       // Already at the first message: scrolling up does nothing.
       fireEvent.wheel(scenePanel, { deltaY: -120 });
-      expect(scenePanel).toHaveTextContent('The kettle clicks off in Lantern City.');
+      expect(scenePanel).toHaveTextContent('The kettle clicks off in St. Clair Falls.');
       fireEvent.wheel(scenePanel, { deltaY: 120 });
       expect(scenePanel).toHaveTextContent('Morning, Wren.');
       fireEvent.wheel(scenePanel, { deltaY: 120 });
@@ -1497,7 +1497,7 @@ describe('HomeScreen home hub', () => {
       fireEvent.click(within(scenePanel).getByRole('button', { name: 'End scene' }));
       const review = await screen.findByRole('dialog', { name: 'Scene summary review' });
       expect(review).toHaveTextContent(
-        'You spent the morning with Maya in Lantern City and left with a warm cup.',
+        'You spent the morning with Maya in St. Clair Falls and left with a warm cup.',
       );
       expect(review).toHaveTextContent('Maya Chen');
       expect(review).toHaveTextContent('Exchanged contact info');
@@ -1514,7 +1514,7 @@ describe('HomeScreen home hub', () => {
       expect(screen.getByRole('heading', { level: 1, name: 'The Blue Loft' })).toBeInTheDocument();
       const lastScene = screen.getByRole('region', { name: 'Last scene' });
       expect(lastScene).toHaveTextContent(
-        'You spent the morning with Maya in Lantern City and left with a warm cup.',
+        'You spent the morning with Maya in St. Clair Falls and left with a warm cup.',
       );
       expect(screen.getByRole('region', { name: 'Phone home screen' })).toHaveTextContent('$4995');
       const afterEnd = await loadGameSave(save.id);
@@ -1579,7 +1579,7 @@ describe('HomeScreen home hub', () => {
           visible: ['cast:maya_chen'],
           location: 'place:apartment',
           newLocation: null,
-          message: 'The kettle clicks off in Lantern City.',
+          message: 'The kettle clicks off in St. Clair Falls.',
         },
         {
           speaker: 'cast:maya_chen',
@@ -1601,7 +1601,7 @@ describe('HomeScreen home hub', () => {
       choices: ['Pour two cups.', 'Ask about the café.', 'Look outside.'],
     });
     const endRaw = JSON.stringify({
-      recap: 'You shared tea with Maya in Lantern City.',
+      recap: 'You shared tea with Maya in St. Clair Falls.',
       timeAdvance: 12,
       statGrowth: { fitness: 0, appearance: 0, smarts: 0, charm: 0 },
       moneyChange: 0,
@@ -1664,7 +1664,7 @@ describe('HomeScreen home hub', () => {
         within(errorDialog).getByRole('button', { name: 'Back to scene' }),
       ).toBeInTheDocument();
       // The scene is untouched while the error overlay is open.
-      expect(scenePanel).toHaveTextContent('The kettle clicks off in Lantern City.');
+      expect(scenePanel).toHaveTextContent('The kettle clicks off in St. Clair Falls.');
       expect(await loadGameSave(save.id)).toMatchObject({
         clock: { day: 1, slot: 'morning' },
         cash: 5000,
@@ -1686,7 +1686,7 @@ describe('HomeScreen home hub', () => {
         pendingEnd.shift()!(endRaw);
       });
       const reviewDialog = await screen.findByRole('dialog', { name: 'Scene summary review' });
-      expect(reviewDialog).toHaveTextContent('You shared tea with Maya in Lantern City.');
+      expect(reviewDialog).toHaveTextContent('You shared tea with Maya in St. Clair Falls.');
       expect(await loadGameSave(save.id)).toMatchObject({
         clock: { day: 1, slot: 'morning' },
         cash: 5000,
@@ -1694,7 +1694,7 @@ describe('HomeScreen home hub', () => {
       fireEvent.click(within(reviewDialog).getByRole('button', { name: 'Apply changes' }));
       expect(await screen.findByRole('region', { name: 'Dialogue panel' })).toBeInTheDocument();
       expect(screen.getByRole('region', { name: 'Last scene' })).toHaveTextContent(
-        'You shared tea with Maya in Lantern City.',
+        'You shared tea with Maya in St. Clair Falls.',
       );
       const ended = await loadGameSave(save.id);
       expect(ended).toMatchObject({
@@ -1894,7 +1894,7 @@ describe('HomeScreen home hub', () => {
           visible: ['cast:maya_chen'],
           location: 'place:apartment',
           newLocation: null,
-          message: 'The kettle clicks off in Lantern City.',
+          message: 'The kettle clicks off in St. Clair Falls.',
         },
         {
           speaker: 'protagonist',
@@ -2087,14 +2087,14 @@ describe('HomeScreen home hub', () => {
       target: { value: 'Short silver hair, green coat.' },
     });
     fireEvent.change(within(form).getByLabelText('Bio'), {
-      target: { value: 'New in Lantern City and fixing clocks.' },
+      target: { value: 'New in St. Clair Falls and fixing clocks.' },
     });
     fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
 
     expect(await within(profile).findByText('Wren Ash')).toBeInTheDocument();
     expect(within(profile).queryByRole('form', { name: 'Edit profile' })).not.toBeInTheDocument();
     expect(within(profile).getByText('they/them')).toBeInTheDocument();
-    expect(profile).not.toHaveTextContent('New in Lantern City and fixing clocks.');
+    expect(profile).not.toHaveTextContent('New in St. Clair Falls and fixing clocks.');
     expect(profile).not.toHaveTextContent('Short silver hair, green coat.');
     expect(profile).not.toHaveTextContent('{{city}}');
     expect(within(profile).getByRole('status')).toHaveTextContent('Profile saved.');
@@ -2166,7 +2166,7 @@ describe('HomeScreen home hub', () => {
     expect(
       within(locations).queryByRole('heading', { level: 4, name: 'Locations' }),
     ).not.toBeInTheDocument();
-    expect(locations).not.toHaveTextContent('Lantern City');
+    expect(locations).not.toHaveTextContent('St. Clair Falls');
     expect(within(locations).queryByText('Search places or address')).not.toBeInTheDocument();
     expect(locations.querySelector('[class*="mapCanvas"]')).toBeNull();
     expect(
@@ -2184,7 +2184,7 @@ describe('HomeScreen home hub', () => {
     expect(locations).not.toHaveTextContent('Home base');
     expect(locations).not.toHaveTextContent('A loft above an old print shop.');
     expect(locations).toHaveTextContent('Rent $950 due 24 Dec.');
-    expect(locations).toHaveTextContent('Two rooms and a tall window onto Lantern City.');
+    expect(locations).toHaveTextContent('Two rooms and a tall window onto St. Clair Falls.');
     expect(locations).not.toHaveTextContent('{{city}}');
     fireEvent.click(within(locations).getByRole('button', { name: 'Back' }));
     expect(
@@ -2193,7 +2193,7 @@ describe('HomeScreen home hub', () => {
 
     const destination = save.snapshot.city.places.find((place) => !place.home);
     expect(destination).toBeDefined();
-    const destinationName = resolveCityTag(destination!.name, 'Lantern City');
+    const destinationName = resolveCityTag(destination!.name, 'St. Clair Falls');
     const destinationRow = within(locations).getByRole('button', {
       name: `Open location details for ${destinationName}`,
     });
@@ -2203,8 +2203,8 @@ describe('HomeScreen home hub', () => {
       within(locations).getByRole('heading', { level: 4, name: destinationName }),
     ).toBeInTheDocument();
     expect(within(locations).queryByText('Destination')).not.toBeInTheDocument();
-    const destinationSummary = resolveCityTag(destination!.summary, 'Lantern City');
-    const destinationDescription = resolveCityTag(destination!.description, 'Lantern City');
+    const destinationSummary = resolveCityTag(destination!.summary, 'St. Clair Falls');
+    const destinationDescription = resolveCityTag(destination!.description, 'St. Clair Falls');
     if (destinationSummary) expect(locations).not.toHaveTextContent(destinationSummary);
     if (destinationDescription) expect(locations).toHaveTextContent(destinationDescription);
     expect(locations).not.toHaveTextContent('{{city}}');
@@ -2214,7 +2214,7 @@ describe('HomeScreen home hub', () => {
       (place) => !place.home && !place.discovered,
     );
     expect(undiscovered).toBeDefined();
-    const undiscoveredName = resolveCityTag(undiscovered!.name, 'Lantern City');
+    const undiscoveredName = resolveCityTag(undiscovered!.name, 'St. Clair Falls');
     expect(
       within(locations).queryByRole('button', {
         name: `Open location details for ${undiscoveredName}`,
@@ -2278,7 +2278,7 @@ describe('HomeScreen home hub', () => {
     expect(within(tree).getByText('"Lockpicking"')).toBeInTheDocument();
     expect(within(tree).getByText('"skill_1"')).toBeInTheDocument();
     fireEvent.click(within(tree).getByRole('button', { name: /^city/ }));
-    expect(within(tree).getByText('"Lantern City"')).toBeInTheDocument();
+    expect(within(tree).getByText('"St. Clair Falls"')).toBeInTheDocument();
     // Long strings start as compact previews and expand to show the full text.
     const premiseToggle = within(tree).getByRole('button', { name: /^premise/ });
     expect(premiseToggle).toHaveAttribute('aria-expanded', 'false');
@@ -2347,7 +2347,7 @@ describe('HomeScreen home hub', () => {
     expect(contacts).not.toHaveTextContent('1 met');
     expect(within(contacts).getByText('Maya Chen')).toBeInTheDocument();
     expect(contacts).toHaveTextContent(
-      'No contact info yet · Runs the counter at a café in Lantern City.',
+      'No contact info yet · Runs the counter at a café in St. Clair Falls.',
     );
     expect(contacts).not.toHaveTextContent('Contact info shared');
     expect(contacts).not.toHaveTextContent('{{city}}');
@@ -2361,7 +2361,7 @@ describe('HomeScreen home hub', () => {
     expect(contacts).toHaveTextContent('No contact info yet');
     expect(contacts).toHaveTextContent('Summary');
     expect(contacts).toHaveTextContent(
-      'Keeps the counter running in Lantern City and knows the regulars.',
+      'Keeps the counter running in St. Clair Falls and knows the regulars.',
     );
     expect(contacts).not.toHaveTextContent('Flour on her apron');
     expect(contacts).not.toHaveTextContent('Grew up outside');
@@ -2473,13 +2473,13 @@ describe('HomeScreen home hub', () => {
         pending[0]!.resolve(
           modelReply(
             JSON.stringify({
-              messages: [{ text: 'Busy but good in Lantern City.' }, { text: 'Stop by later.' }],
+              messages: [{ text: 'Busy but good in St. Clair Falls.' }, { text: 'Stop by later.' }],
             }),
           ),
         );
       });
       expect(
-        await within(messaging).findByText('Busy but good in Lantern City.'),
+        await within(messaging).findByText('Busy but good in St. Clair Falls.'),
       ).toBeInTheDocument();
       expect(within(messaging).getByText('Stop by later.')).toBeInTheDocument();
       expect(within(messaging).queryByText('Maya Chen is typing…')).not.toBeInTheDocument();
@@ -2542,7 +2542,7 @@ describe('HomeScreen home hub', () => {
     save = appendPhoneMessage(save, 'maya_chen', {
       id: 'msg_d1_morning_2',
       from: 'contact',
-      text: 'Busy but good in Lantern City.',
+      text: 'Busy but good in St. Clair Falls.',
       day: 1,
       slot: 'morning',
     });
@@ -2626,7 +2626,7 @@ describe('HomeScreen home hub', () => {
       expect(summaryBody.messages[1]?.content).toContain('None yet.');
       expect(summaryBody.messages[1]?.content).toContain('## Recent Messages');
       expect(summaryBody.messages[1]?.content).toContain(
-        '**Maya Chen:** Busy but good in Lantern City.',
+        '**Maya Chen:** Busy but good in St. Clair Falls.',
       );
 
       await waitFor(async () => {

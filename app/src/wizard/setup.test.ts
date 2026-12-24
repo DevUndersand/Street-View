@@ -99,6 +99,7 @@ describe('wizard steps, defaults and date helpers', () => {
       premise: city.premise,
       styleGuide: city.styleGuide,
       openingInstructions: city.openingInstructions,
+      seasonNotes: city.seasonNotes,
     });
     // Default selection is empty; run-only copies of the library still exist so
     // places/cast can be added without touching the libraries.
@@ -111,7 +112,7 @@ describe('wizard steps, defaults and date helpers', () => {
     expect(draft.characterSummaries).toEqual({});
     expect(draft.protagonistCalendar).toEqual([]);
     expect(Object.keys(draft.places)).toHaveLength(city.places.length);
-    expect(draft.places.corner_cafe).toEqual({
+    expect(draft.places.granite_and_pour).toEqual({
       name: city.places[0]!.name,
       icon: city.places[0]!.icon,
       color: city.places[0]!.color,
@@ -276,15 +277,15 @@ describe('wizard validation', () => {
     const edited = makeDraft({
       places: {
         ...makeDraft().places,
-        corner_cafe: {
-          ...makeDraft().places.corner_cafe!,
+        granite_and_pour: {
+          ...makeDraft().places.granite_and_pour!,
           name: '  ',
           summary: '',
           description: 'x'.repeat(1201),
         },
       },
     });
-    const placeErrors = errorsOf(edited).placeErrors?.corner_cafe;
+    const placeErrors = errorsOf(edited).placeErrors?.granite_and_pour;
     expect(placeErrors).toEqual({
       name: 'Place name is required.',
       summary: 'Place summary is required.',
@@ -858,19 +859,19 @@ describe('wizard accessors and run copy flags', () => {
       ...draft,
       places: {
         ...draft.places,
-        corner_cafe: {
-          ...draft.places.corner_cafe!,
-          name: 'The Corner Café (Run)',
+        granite_and_pour: {
+          ...draft.places.granite_and_pour!,
+          name: 'Granite & Pour (Run)',
           summary: 'Run summary.',
           description: 'Run description.',
         },
       },
     };
     expect(isPlaceEdited(edited, cafe)).toBe(true);
-    expect(editedPlaceIds(edited, city)).toEqual(['corner_cafe']);
+    expect(editedPlaceIds(edited, city)).toEqual(['granite_and_pour']);
     // Editing the run copy never touches the library.
-    expect(cafe.name).toBe('The Corner Café');
-    expect(draft.places.corner_cafe).toEqual({
+    expect(cafe.name).toBe('Granite & Pour');
+    expect(draft.places.granite_and_pour).toEqual({
       name: cafe.name,
       icon: cafe.icon,
       color: cafe.color,
@@ -879,42 +880,42 @@ describe('wizard accessors and run copy flags', () => {
       images: [],
       minorCharacters: [],
     });
-    expect(editedPlaceIds(edited, city)).toEqual(['corner_cafe']);
+    expect(editedPlaceIds(edited, city)).toEqual(['granite_and_pour']);
     // Changing only the run icon still marks the copy as edited and leaves the library icon alone.
     const iconEdited: SetupDraft = {
       ...draft,
       places: {
         ...draft.places,
-        corner_cafe: { ...draft.places.corner_cafe!, icon: 'star' },
+        granite_and_pour: { ...draft.places.granite_and_pour!, icon: 'star' },
       },
     };
     expect(isPlaceEdited(iconEdited, cafe)).toBe(true);
-    expect(editedPlaceIds(iconEdited, city)).toEqual(['corner_cafe']);
-    expect(draft.places.corner_cafe!.icon).toBe(cafe.icon);
+    expect(editedPlaceIds(iconEdited, city)).toEqual(['granite_and_pour']);
+    expect(draft.places.granite_and_pour!.icon).toBe(cafe.icon);
     expect(cafe.icon).not.toBe('star');
     // Changing only the run accent color or adding a run-only background also counts.
     const colorEdited: SetupDraft = {
       ...draft,
       places: {
         ...draft.places,
-        corner_cafe: { ...draft.places.corner_cafe!, color: '#38bdf8' },
+        granite_and_pour: { ...draft.places.granite_and_pour!, color: '#38bdf8' },
       },
     };
     expect(isPlaceEdited(colorEdited, cafe)).toBe(true);
-    expect(editedPlaceIds(colorEdited, city)).toEqual(['corner_cafe']);
+    expect(editedPlaceIds(colorEdited, city)).toEqual(['granite_and_pour']);
     expect(cafe.color).toBe('#e0a066');
     const imageEdited: SetupDraft = {
       ...draft,
       places: {
         ...draft.places,
-        corner_cafe: {
-          ...draft.places.corner_cafe!,
+        granite_and_pour: {
+          ...draft.places.granite_and_pour!,
           images: [{ time: 'morning', name: 'morning.png', dataUrl: 'data:image/png;base64,AAAA' }],
         },
       },
     };
     expect(isPlaceEdited(imageEdited, cafe)).toBe(true);
-    expect(editedPlaceIds(imageEdited, city)).toEqual(['corner_cafe']);
+    expect(editedPlaceIds(imageEdited, city)).toEqual(['granite_and_pour']);
     // The library place's own images (none by default) are untouched by the run upload.
     expect(cafe.images).toEqual([]);
     // A library image reference copied into the run is not an edit until it changes.
@@ -940,7 +941,7 @@ describe('wizard accessors and run copy flags', () => {
       ),
     };
     const copiedDraft = createSetupDraft(withLibraryImage, [], 1);
-    expect(copiedDraft.places.corner_cafe!.images).toEqual([
+    expect(copiedDraft.places.granite_and_pour!.images).toEqual([
       { time: 'morning', name: 'cafe.png', file: 'morning-cafe.png' },
     ]);
     expect(isPlaceEdited(copiedDraft, withLibraryImage.places[0]!)).toBe(false);
@@ -950,14 +951,14 @@ describe('wizard accessors and run copy flags', () => {
           ...copiedDraft,
           places: {
             ...copiedDraft.places,
-            corner_cafe: { ...copiedDraft.places.corner_cafe!, images: [] },
+            granite_and_pour: { ...copiedDraft.places.granite_and_pour!, images: [] },
           },
         },
         withLibraryImage.places[0]!,
       ),
     ).toBe(true);
     // Unselected places are not reported even when their copy differs.
-    expect(editedPlaceIds({ ...edited, placeIds: ['marlowe_park'] }, city)).toEqual([]);
+    expect(editedPlaceIds({ ...edited, placeIds: ['lower_falls_green'] }, city)).toEqual([]);
   });
 });
 
@@ -967,11 +968,11 @@ describe('buildNewGameSnapshot', () => {
   it('builds the apartment home base, copies selected destinations with run edits, and leaves the library untouched', () => {
     const city = createDefaultCity(1);
     const draft = makeDraft({
-      placeIds: ['marlowe_park', 'corner_cafe'],
+      placeIds: ['lower_falls_green', 'granite_and_pour'],
       places: {
         ...makeDraft().places,
-        marlowe_park: {
-          ...makeDraft().places.marlowe_park!,
+        lower_falls_green: {
+          ...makeDraft().places.lower_falls_green!,
           name: '  Marlowe Green  ',
           icon: 'star',
           color: '#38bdf8',
@@ -993,7 +994,7 @@ describe('buildNewGameSnapshot', () => {
 
     const snapshot = buildNewGameSnapshot(draft, city, now);
 
-    expect(snapshot.saveTitle).toBe('unnamed — Lantern City');
+    expect(snapshot.saveTitle).toBe('unnamed — St. Clair Falls');
     expect(snapshot.startDate).toBe('2026-12-17');
     expect(snapshot.tone).toBe(draft.tone);
     expect(snapshot.pace).toBe(draft.pace);
@@ -1009,8 +1010,8 @@ describe('buildNewGameSnapshot', () => {
     expect(snapshot.city.startingHomePlaceId).toBe('apartment');
     expect(snapshot.city.places.map((place) => place.id)).toEqual([
       'apartment',
-      'marlowe_park',
-      'corner_cafe',
+      'lower_falls_green',
+      'granite_and_pour',
     ]);
     expect(snapshot.city.places[0]).toEqual({
       id: 'apartment',
@@ -1029,7 +1030,7 @@ describe('buildNewGameSnapshot', () => {
     });
     const park = snapshot.city.places[1]!;
     expect(park).toMatchObject({
-      id: 'marlowe_park',
+      id: 'lower_falls_green',
       name: 'Marlowe Green',
       icon: 'star',
       color: '#38bdf8',
@@ -1045,9 +1046,9 @@ describe('buildNewGameSnapshot', () => {
 
     // The unedited destination keeps its library copy.
     const cafe = snapshot.city.places[2]!;
-    const libraryCafe = city.places.find((place) => place.id === 'corner_cafe')!;
+    const libraryCafe = city.places.find((place) => place.id === 'granite_and_pour')!;
     expect(cafe).toMatchObject({
-      id: 'corner_cafe',
+      id: 'granite_and_pour',
       name: libraryCafe.name,
       icon: libraryCafe.icon,
       color: libraryCafe.color,
@@ -1058,12 +1059,12 @@ describe('buildNewGameSnapshot', () => {
       discovered: false,
     });
     // Library is untouched, including the park icon/color/images changed only for this run.
-    const libraryPark = city.places.find((place) => place.id === 'marlowe_park')!;
-    expect(libraryPark.name).toBe('Marlowe Park');
+    const libraryPark = city.places.find((place) => place.id === 'lower_falls_green')!;
+    expect(libraryPark.name).toBe('Lower Falls Green');
     expect(libraryPark.icon).not.toBe('star');
     expect(libraryPark.color).not.toBe('#38bdf8');
     expect(libraryPark.images).toEqual([]);
-    expect(city.places.find((place) => place.id === 'corner_cafe')!.name).toBe('The Corner Café');
+    expect(city.places.find((place) => place.id === 'granite_and_pour')!.name).toBe('Granite & Pour');
   });
 
   it('uses run-only city text in the snapshot (with the city tag) without changing the library city', () => {
@@ -1084,7 +1085,7 @@ describe('buildNewGameSnapshot', () => {
     expect(snapshot.city.openingInstructions).toBe('Open on the first ferry whistle in {{city}}.');
 
     // The authored city record is untouched.
-    expect(city.cityName).toBe('Lantern City');
+    expect(city.cityName).toBe('St. Clair Falls');
     expect(city.premise).toBe(makeDraft().city.premise);
     expect(city.styleGuide).toBe(makeDraft().city.styleGuide);
   });

@@ -1,7 +1,9 @@
 import { DEFAULT_ACCENT_COLOR, STAT_IDS, STAT_LABELS } from '@/characters/bible';
 import { PROTAGONIST_CALENDAR_OWNER } from '@/characters/calendar';
 import type { CharacterRecord } from '@/characters/bible';
-import { TIME_OF_DAY_LABELS, type CityRecord } from '@/city/city';
+import { SEASON_LABELS, seasonForDate } from '@/city/calendarDates';
+import { WEEKDAY_IDS, WEEKDAY_LABELS } from '@/characters/calendar';
+import { TIME_OF_DAY_IDS, TIME_OF_DAY_LABELS, type CityRecord } from '@/city/city';
 import { resolveCityTag } from '@/city/cityTag';
 import { formatAffinity, formatMoney } from '@/lib/format';
 import { normalizeHex } from '@/ui/theme';
@@ -310,9 +312,27 @@ export function ReviewStep({
             {selectedCharacters.map((record) => {
               const name = characterName(record);
               const entries = draft.characterCalendars?.[record.id] ?? [];
+              const schedule = draft.characterSchedules?.[record.id];
+              const fixedSlots = schedule
+                ? WEEKDAY_IDS.flatMap((wd) =>
+                    TIME_OF_DAY_IDS.map((slot) => {
+                      const cell = schedule[wd]?.[slot];
+                      if (!cell || !cell.location || cell.location === 'floating') return null;
+                      const placeName =
+                        draft.places[cell.location]?.name.trim() || cell.location;
+                      return `${WEEKDAY_LABELS[wd].slice(0, 3)} ${TIME_OF_DAY_LABELS[slot]}: ${placeName}${cell.activity ? ` (${cell.activity})` : ''}`;
+                    }).filter((item): item is string => Boolean(item)),
+                  )
+                : [];
               return (
                 <li key={record.id}>
                   <strong>{name}</strong>
+                  {fixedSlots.length > 0 && (
+                    <div className={styles.hint}>
+                      Weekly routine (setup preview only): {fixedSlots.slice(0, 6).join(' · ')}
+                      {fixedSlots.length > 6 ? ` · +${fixedSlots.length - 6} more` : ''}
+                    </div>
+                  )}
                   {entries.length === 0 ? (
                     <> - No events scheduled yet.</>
                   ) : (
@@ -474,8 +494,17 @@ export function ReviewStep({
         <dl className={styles.reviewList}>
           <div className={styles.reviewRow}>
             <dt>Start</dt>
-            <dd>Day 1 · {formatStartDate(draft.startDate)} · Morning</dd>
+            <dd>
+              Day 1 · {SEASON_LABELS[seasonForDate(draft.startDate)]} ·{' '}
+              {formatStartDate(draft.startDate)} · Morning
+            </dd>
           </div>
+          {(draft.importantDates?.length ?? 0) > 0 && (
+            <div className={styles.reviewRow}>
+              <dt>Season events</dt>
+              <dd>{draft.importantDates!.length} scheduled for opening season</dd>
+            </div>
+          )}
           <div className={styles.reviewRow}>
             <dt>Tone</dt>
             <dd>{toneLabel(draft.tone, draft.customTone)}</dd>

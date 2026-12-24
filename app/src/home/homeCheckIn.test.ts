@@ -100,13 +100,13 @@ describe('home check-in prompt and parser', () => {
     expect(prompt.userPrompt).toContain('## Contacts');
     expect(prompt.userPrompt).toContain('### Contact (id: maya_chen)');
     expect(prompt.userPrompt).not.toContain('### Contact (id: theo_park)');
-    expect(prompt.userPrompt).toContain('The Corner Café (id: corner_cafe)');
+    expect(prompt.userPrompt).toContain('Granite & Pour (id: granite_and_pour)');
 
     const parsed = parseHomeCheckInResponse(
       JSON.stringify({
         suggestions: [
           'Head to the library on Fifth for a quiet table.',
-          'Grab coffee at The Corner Café in Lantern City.',
+          'Grab coffee at Granite & Pour in Lantern City.',
           'Tidy the apartment and unpack one box.',
           'Take a walk around the block before lunch.',
         ],

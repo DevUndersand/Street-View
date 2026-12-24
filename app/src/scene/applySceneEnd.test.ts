@@ -79,7 +79,7 @@ function makeSave(): GameSave {
   const snapshot = buildNewGameSnapshot(draft, city, 1);
   snapshot.protagonist.skills[0]!.progress = 3;
   snapshot.cast.maya_chen!.memories = ['She remembered Wren from the counter.'];
-  const café = snapshot.city.places.find((place) => place.id === 'corner_cafe')!;
+  const café = snapshot.city.places.find((place) => place.id === 'granite_and_pour')!;
   café.minorCharacters = [{ id: 'mc_eli', name: 'Eli', summary: 'Always reads by the window.' }];
   const save = buildGameSave(snapshot, { id: 'save_apply_end', now: 5000 });
   save.clock = { day: 1, slot: 'evening' };
@@ -93,7 +93,7 @@ function makeScene(save: GameSave) {
     'Meet Maya at the café.',
     {
       characterIds: ['cast:maya_chen', 'cast:theo_park'],
-      locationId: 'place:corner_cafe',
+      locationId: 'place:granite_and_pour',
       requestNewLocation: false,
     },
     { suggestedReplies: true, nsfw: false },
@@ -106,7 +106,7 @@ function makeScene(save: GameSave) {
           speaker: 'narrator',
           mood: null,
           visible: ['cast:maya_chen', 'cast:theo_park'],
-          location: 'place:corner_cafe',
+          location: 'place:granite_and_pour',
           newLocation: null,
           message: 'The cafe is warm.',
         },
@@ -114,7 +114,7 @@ function makeScene(save: GameSave) {
           speaker: 'cast:maya_chen',
           mood: 'warm',
           visible: ['cast:maya_chen', 'cast:theo_park'],
-          location: 'place:corner_cafe',
+          location: 'place:granite_and_pour',
           newLocation: null,
           message: 'You came.',
         },
@@ -122,7 +122,7 @@ function makeScene(save: GameSave) {
           speaker: 'cast:theo_park',
           mood: 'neutral',
           visible: ['cast:maya_chen', 'cast:theo_park'],
-          location: 'place:corner_cafe',
+          location: 'place:granite_and_pour',
           newLocation: null,
           message: 'Hey.',
         },
@@ -183,7 +183,7 @@ const SUMMARY: SceneEndResponse = {
       title: 'Dinner with Maya',
       detail: 'Meet at the café after closing.',
       summary: null,
-      locationId: 'corner_cafe',
+      locationId: 'granite_and_pour',
       newLocation: false,
     },
     {
@@ -215,7 +215,7 @@ const SUMMARY: SceneEndResponse = {
   ],
   placeUpdates: [
     {
-      locationId: 'place:corner_cafe',
+      locationId: 'place:granite_and_pour',
       description: 'A corner cafe with new plants by the window.',
       minorCharacters: [{ name: 'Nora', summary: 'A new regular who draws at the counter.' }],
     },
@@ -317,11 +317,11 @@ describe('applySceneEnd', () => {
       date: '2026-12-19',
       time: 'evening',
       detail: 'Meet at the café after closing.',
-      locationId: 'corner_cafe',
+      locationId: 'granite_and_pour',
       newLocation: false,
     });
 
-    const café = next.snapshot.city.places.find((place) => place.id === 'corner_cafe')!;
+    const café = next.snapshot.city.places.find((place) => place.id === 'granite_and_pour')!;
     expect(café.discovered).toBe(true);
     expect(café.description).toBe('A corner cafe with new plants by the window.');
     expect(café.minorCharacters.map((minor) => minor.name)).toEqual(['Eli', 'Nora']);

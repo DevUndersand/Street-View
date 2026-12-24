@@ -117,7 +117,7 @@ describe('scene new place payload', () => {
       {
         id: 'cast:maya_chen',
         name: 'Maya Chen',
-        summary: 'Runs the counter in Lantern City.',
+        summary: 'Runs the counter in St. Clair Falls.',
       },
     ]);
     expect(payload.existingLocations).toHaveLength(save.snapshot.city.places.length);
@@ -157,7 +157,7 @@ describe('scene new place payload', () => {
     expect(userPrompt).toContain('## Scene Time\n\nThursday 17 December 2026 · morning');
     expect(userPrompt).toContain('## Player Action\n\nFind a quiet place.');
     expect(userPrompt).toContain(
-      '## Selected Cast\n\n- **Maya Chen:** Runs the counter in Lantern City.',
+      '## Selected Cast\n\n- **Maya Chen:** Runs the counter in St. Clair Falls.',
     );
     expect(userPrompt).toContain('## Existing Locations');
     expect(userPrompt).toContain('- **The Blue Loft:** A loft above an old print shop.');
@@ -235,7 +235,7 @@ describe('addGeneratedPlaceToSave', () => {
       images: [],
       minorCharacters: [],
     });
-    expect(parsePlaceJson(added.place.id, text, 'Lantern City')).toMatchObject({
+    expect(parsePlaceJson(added.place.id, text, 'St. Clair Falls')).toMatchObject({
       id: 'the_ember_room',
       name: 'The Ember Room',
       backdrop: 'bar',

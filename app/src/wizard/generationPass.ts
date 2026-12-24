@@ -60,8 +60,23 @@ import {
 import {
   normalizeWeeklySchedule,
   weeklyScheduleFromLegacyEvents,
+  type SpecialDayOverride,
   type WeeklySchedule,
 } from '@/characters/schedule';
+import {
+  IMPORTANT_DATE_LIMITS,
+  SEASON_LABELS,
+  activeSeasonNote,
+  importantDatesInRange,
+  mergeImportantDates,
+  normalizeImportantDates,
+  pickSeasonEventSlots,
+  seasonForDate,
+  seasonWindow,
+  validateGeneratedLocalEvents,
+  type AssignedEventSlot,
+  type ImportantDate,
+} from '@/city/calendarDates';
 import { isTimeOfDayId } from '@/city/timeOfDay';
 import type { EngineConnection } from '@/engine/connections';
 import type { Settings } from '@/schemas';
@@ -83,7 +98,14 @@ import {
   type SetupDraft,
 } from './setup';
 
-export type GenerationStage = 'places' | 'homes' | 'characters' | 'summaries' | 'opening';
+export type GenerationStage =
+  | 'places'
+  | 'homes'
+  | 'seasonEvents'
+  | 'characters'
+  | 'specialDays'
+  | 'summaries'
+  | 'opening';
 
 export type GenerationProgress = {
   stage: GenerationStage;
@@ -98,10 +120,16 @@ export interface GeneratedDetails {
   places: Record<string, RunPlaceDraft>;
   /** Generated home place per selected cast member id. */
   homes: Record<string, CharacterHome>;
+  /** Generated opening-season local events (`medium` weekend + optional `minor` midweek). */
+  importantDates?: ImportantDate[];
+  /** End date (`YYYY-MM-DD`) of the generated opening season window. */
+  importantDatesGeneratedThrough?: string;
   /** Generated 21-slot weekly schedule per cast member id. */
   schedules?: Record<string, WeeklySchedule>;
   /** Generated personal once-off Calendar per cast member id (replaces any existing calendar). */
   calendars: Record<string, CharacterCalendarEvent[]>;
+  /** Generated Layer 2 special-day overrides keyed by `importantDateId -> characterId`. */
+  specialDayOverrides?: Record<string, Record<string, SpecialDayOverride>>;
   /** Generated short cast-only summary per cast member id. */
   summaries: Record<string, string>;
   /** Ordered narrator messages for the opening (tagged with {{city}}). */
@@ -179,9 +207,26 @@ export function applyGeneratedDetails(
         typeof legacyDraft.openingNarration === 'string' ? legacyDraft.openingNarration : undefined,
         draft.openingMessages,
       );
+  const importantDates = details.importantDates
+    ? normalizeImportantDates(details.importantDates, cityName)
+    : draft.importantDates;
+  const importantDatesGeneratedThrough =
+    details.importantDatesGeneratedThrough ?? draft.importantDatesGeneratedThrough;
+  const specialDayOverrides: Record<string, Record<string, SpecialDayOverride>> = {
+    ...(draft.specialDayOverrides ?? {}),
+  };
+  for (const [dateId, byChar] of Object.entries(details.specialDayOverrides ?? {})) {
+    specialDayOverrides[dateId] = {
+      ...(specialDayOverrides[dateId] ?? {}),
+      ...byChar,
+    };
+  }
   return syncCharacterHomePlaces({
     ...draft,
     places: { ...draft.places, ...(details.places ?? {}) },
+    ...(importantDates !== undefined ? { importantDates } : null),
+    ...(importantDatesGeneratedThrough !== undefined ? { importantDatesGeneratedThrough } : null),
+    ...(Object.keys(specialDayOverrides).length > 0 ? { specialDayOverrides } : null),
     characterSchedules,
     characterCalendars,
     protagonistCalendar,
@@ -232,13 +277,23 @@ function appendField(lines: string[], label: string, value: string): void {
   lines.push(`**${label}:** ${trimmed}`, '');
 }
 
-function buildCityStyleMarkup(draft: SetupDraft, options: { styleGuide?: boolean } = {}): string {
+function buildCityStyleMarkup(
+  draft: SetupDraft,
+  options: { styleGuide?: boolean; season?: boolean } = {},
+): string {
   const lines = ['## City & Style', ''];
   appendField(lines, 'City', draft.city.cityName);
   appendField(lines, 'Premise', draft.city.premise);
   if (options.styleGuide) appendField(lines, 'Style guide', draft.city.styleGuide);
   appendField(lines, 'Tone', tonePrompt(draft.tone, draft.customTone));
   appendField(lines, 'Pace', pacePrompt(draft.pace, draft.customPace));
+  if (options.season) {
+    const startDate = normalizeStartDate(draft.startDate);
+    const season = seasonForDate(startDate);
+    appendField(lines, 'Season', SEASON_LABELS[season]);
+    const note = activeSeasonNote(draft.city.seasonNotes, startDate);
+    if (note) appendField(lines, `Season note (${SEASON_LABELS[season]})`, note);
+  }
   return lines.join('\n').trim();
 }
 
@@ -465,6 +520,206 @@ export function parseCharacterHome(reply: string, cityName: string): CharacterHo
   });
 }
 
+/* -------------------------------------------------- seasonal local events */
+
+export interface SeasonEventContext {
+  startDate: string;
+  endDate: string;
+  assignedSlots: AssignedEventSlot[];
+  occupiedDates: ImportantDate[];
+  priorTitles: string[];
+}
+
+export function buildOpeningSeasonEventContext(draft: SetupDraft): SeasonEventContext {
+  const startDate = normalizeStartDate(draft.startDate);
+  const season = seasonForDate(startDate);
+  const year = Number(startDate.slice(0, 4)) || new Date().getUTCFullYear();
+  const win = seasonWindow(season, year);
+  const birthdayCast = Object.fromEntries(
+    [...new Set(draft.characterIds)].map((id) => [
+      id,
+      {
+        name: draft.characters[id]?.name.trim() || id,
+        birthday: draft.characters[id]?.birthday ?? '',
+      },
+    ]),
+  );
+  const existing = mergeImportantDates(
+    draft.importantDates,
+    birthdayCast,
+    draft.city.cityName.trim() || undefined,
+  );
+  const occupiedDates = importantDatesInRange(existing, win.startDate, win.endDate).map(
+    (occ) => occ.entry,
+  );
+  const priorTitles = existing
+    .filter((entry) => entry.kind === 'local_event')
+    .map((entry) => entry.title);
+  const assignedSlots = pickSeasonEventSlots(win.startDate, win.endDate, existing, {
+    minorCount: 4,
+    seed: `${draft.city.cityName.trim() || 'city'}|${win.season}|${win.year}`,
+  });
+  return {
+    startDate: win.startDate,
+    endDate: win.endDate,
+    assignedSlots,
+    occupiedDates,
+    priorTitles,
+  };
+}
+
+export function generationSeasonEventsSystemPrompt(): string {
+  return renderPrompt(PROMPTS.wizardSeasonEvents.systemPrompt, {
+    titleMax: IMPORTANT_DATE_LIMITS.title,
+    detailMax: IMPORTANT_DATE_LIMITS.detail,
+  });
+}
+
+export function generationSeasonEventsMessages(
+  draft: SetupDraft,
+  context: SeasonEventContext,
+): ChatMessage[] {
+  const places = buildSelectedPlacesWithIds(draft);
+  const occupiedLines = context.occupiedDates.map(
+    (entry) => `${entry.month}/${entry.day} (${entry.scale}) — ${entry.title}`,
+  );
+  const assignedLines = context.assignedSlots.map(
+    (slot) => `${slot.date} (${slot.weekday}, ${slot.scale}${slot.isWeekend ? ' weekend' : ' midweek'})`,
+  );
+  const userPrompt = [
+    buildCityStyleMarkup(draft, { season: true }),
+    buildListSection('Selected Places', places),
+    buildListSection('Occupied Dates', occupiedLines),
+    buildListSection('Prior Event Titles', context.priorTitles),
+    buildListSection('Assigned Dates', assignedLines),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  return [
+    { role: 'system', content: generationSeasonEventsSystemPrompt() },
+    { role: 'user', content: userPrompt },
+  ];
+}
+
+export function parseSeasonLocalEvents(
+  reply: string,
+  assignedSlots: readonly AssignedEventSlot[],
+  allowedPlaceIds: readonly string[],
+  cityName: string,
+  priorTitles: readonly string[] = [],
+): ImportantDate[] {
+  const record = parseRecord(reply);
+  const result = validateGeneratedLocalEvents(
+    record.events,
+    assignedSlots,
+    allowedPlaceIds,
+    cityName,
+    priorTitles,
+  );
+  if (result.errors.length > 0) {
+    throw new Error(result.errors.join(' '));
+  }
+  return result.events;
+}
+
+/* ------------------------------------------- Layer 2 special-day overrides */
+
+export function generationSpecialDaysSystemPrompt(): string {
+  return PROMPTS.wizardSpecialDays.systemPrompt;
+}
+
+export function seasonDatesForOverrides(draft: SetupDraft): ImportantDate[] {
+  const startDate = normalizeStartDate(draft.startDate);
+  const season = seasonForDate(startDate);
+  const year = Number(startDate.slice(0, 4)) || new Date().getUTCFullYear();
+  const win = seasonWindow(season, year);
+  const allDates = draft.importantDates ?? [];
+  return importantDatesInRange(allDates, win.startDate, win.endDate)
+    .filter((occ) => occ.entry.scale === 'major' || occ.entry.scale === 'medium')
+    .map((occ) => occ.entry);
+}
+
+export function generationSpecialDaysMessages(
+  draft: SetupDraft,
+  member: GenerationCastMember,
+  seasonDates: readonly ImportantDate[],
+): ChatMessage[] {
+  const ownHomeId = characterHomePlaceId(member.id);
+  const home = normalizeCharacterHome(draft.characterHomes?.[member.id]);
+  const characterHomeMarkup =
+    buildCharacterHomeMarkup(home, { placeId: ownHomeId }) || '## Character Home\n\nNone';
+  const places = buildSelectedPlacesWithIds(draft);
+  const dateLines = seasonDates.map(
+    (d) =>
+      `id: ${d.id} | ${d.month}/${d.day} (${d.scale}${d.locationId ? `, venue: ${d.locationId}` : ''}) — ${d.title}: ${d.detail}`,
+  );
+  const userPrompt = [
+    buildCityStyleMarkup(draft, { season: true }),
+    buildCharacterMarkup(member),
+    characterHomeMarkup,
+    buildListSection('Selected Places', places),
+    buildListSection('Season Dates', dateLines),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  return [
+    { role: 'system', content: generationSpecialDaysSystemPrompt() },
+    { role: 'user', content: userPrompt },
+  ];
+}
+
+export function parseSpecialDayOverrides(
+  reply: string,
+  allowedDateIds: readonly string[],
+  allowedPlaceIds: readonly string[],
+  cityName: string,
+): Record<string, SpecialDayOverride> {
+  const record = parseRecord(reply);
+  const rawOverrides = requireRecord(record.overrides, 'overrides');
+  const validDates = new Set(allowedDateIds);
+  const validPlaces = new Set(allowedPlaceIds);
+  const out: Record<string, SpecialDayOverride> = {};
+
+  for (const [dateId, raw] of Object.entries(rawOverrides)) {
+    if (!validDates.has(dateId)) continue;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+    const entry = raw as Record<string, unknown>;
+    const mode = typeof entry.mode === 'string' ? entry.mode.trim().toLowerCase() : '';
+    const note =
+      typeof entry.note === 'string' && entry.note.trim()
+        ? tagAndClamp(entry.note.trim(), cityName, 160)
+        : undefined;
+    const activity =
+      typeof entry.activity === 'string' && entry.activity.trim()
+        ? tagAndClamp(entry.activity.trim(), cityName, 80)
+        : undefined;
+    const rawLoc =
+      typeof entry.location === 'string' ? entry.location.trim().replace(/^place:/, '') : '';
+
+    if (mode === 'ignore') {
+      out[dateId] = note ? { mode: 'ignore', note } : { mode: 'ignore' };
+    } else if (mode === 'off') {
+      const location: 'home' | 'floating' = rawLoc === 'home' ? 'home' : 'floating';
+      out[dateId] = {
+        mode: 'off',
+        location,
+        ...(activity ? { activity } : null),
+        ...(note ? { note } : null),
+      };
+    } else if (mode === 'override') {
+      const location =
+        rawLoc && (rawLoc === 'floating' || validPlaces.has(rawLoc)) ? rawLoc : 'floating';
+      out[dateId] = {
+        mode: 'override',
+        location,
+        ...(activity ? { activity } : null),
+        ...(note ? { note } : null),
+      };
+    }
+  }
+  return out;
+}
+
 /* -------------------------------------------------------- calendar stage */
 
 export function generationCalendarSystemPrompt(): string {
@@ -505,12 +760,17 @@ export function generationCalendarMessages(
       .filter((id) => id !== member.id && id !== PROTAGONIST_CALENDAR_OWNER)
       .map((id) => `- **cast:${id}:** ${draft.characters[id]?.name.trim() || id}`),
   ];
+  const seasonEventLines = seasonDatesForOverrides(draft).map(
+    (d) =>
+      `${d.month}/${d.day} (${d.scale}${d.locationId ? `, venue: ${d.locationId}` : ''}) — ${d.title}`,
+  );
   const userPrompt = [
-    buildCityStyleMarkup(draft),
+    buildCityStyleMarkup(draft, { season: true }),
     buildCharacterMarkup(member),
     characterHomeMarkup,
     buildProtagonistHomeMarkup(draft),
     buildListSection('Selected Places', places),
+    ...(seasonEventLines.length > 0 ? [buildListSection('Season Events', seasonEventLines)] : []),
     buildListSection('Opening Week', openingWeek),
     buildListSection('Other Attendees', otherPeople),
   ]
@@ -745,7 +1005,7 @@ export function generationCastSummaryMessages(
 ): ChatMessage[] {
   const places = buildSelectedPlaces(draft);
   const userPrompt = [
-    buildCityStyleMarkup(draft, { styleGuide: true }),
+    buildCityStyleMarkup(draft, { styleGuide: true, season: true }),
     buildCharacterMarkup(member),
     buildProtagonistHomeMarkup(draft),
     buildCharacterHomeMarkup(normalizeCharacterHome(draft.characterHomes?.[member.id])),
@@ -777,7 +1037,7 @@ export function generationOpeningMessages(draft: SetupDraft): ChatMessage[] {
   appendField(homeLines, 'Summary', draft.apartment.summary);
   appendField(homeLines, 'Description', draft.apartment.description);
   const userPrompt = [
-    buildCityStyleMarkup(draft, { styleGuide: true }),
+    buildCityStyleMarkup(draft, { styleGuide: true, season: true }),
     buildTextSection('Opening Instructions', draft.city.openingInstructions),
     renderProtagonistProfileMarkup(draft.protagonist),
     homeLines.join('\n').trim(),
@@ -892,10 +1152,26 @@ export function planGenerationPass(
       total: castIds.length,
     });
   });
+  tasks.push({
+    id: 'season-events',
+    stage: 'seasonEvents',
+    title: 'Opening-season events',
+    description: '',
+  });
   castIds.forEach((id, index) => {
     tasks.push({
       id: `character-${id}`,
       stage: 'characters',
+      title: castName(id),
+      description: '',
+      index: index + 1,
+      total: castIds.length,
+    });
+  });
+  castIds.forEach((id, index) => {
+    tasks.push({
+      id: `special-days-${id}`,
+      stage: 'specialDays',
       title: castName(id),
       description: '',
       index: index + 1,
@@ -921,7 +1197,14 @@ export function planGenerationPass(
   return tasks;
 }
 
-export type GenerationPlanGroupId = 'places' | 'homes' | 'characters' | 'summaries' | 'opening';
+export type GenerationPlanGroupId =
+  | 'places'
+  | 'homes'
+  | 'seasonEvents'
+  | 'characters'
+  | 'specialDays'
+  | 'summaries'
+  | 'opening';
 
 /** One top-level branch of the Generate tree. */
 export interface GenerationPlanGroup {
@@ -934,8 +1217,9 @@ export interface GenerationPlanGroup {
 /**
  * Group the flat Generate plan into the tree shown in the Generate step:
  * Minor characters (one child per location), Character homes (one child per
- * cast member), Calendars (one child per cast member) and Cast summaries (one
- * child per cast member). Tasks stay in pass order and keep their identity.
+ * cast member), Opening-season events, Schedules & calendars (one child per
+ * cast member), Special-day overrides (one child per cast member), Cast
+ * summaries (one child per cast member), and Opening narration.
  */
 export function groupGenerationPlan(tasks: readonly GenerationTask[]): GenerationPlanGroup[] {
   const groups: GenerationPlanGroup[] = [];
@@ -945,7 +1229,9 @@ export function groupGenerationPlan(tasks: readonly GenerationTask[]): Generatio
   };
   add('places', 'places', 'Minor characters');
   add('homes', 'homes', 'Character homes');
-  add('characters', 'characters', 'Calendars');
+  add('seasonEvents', 'seasonEvents', 'Opening-season events');
+  add('characters', 'characters', 'Schedules & calendars');
+  add('specialDays', 'specialDays', 'Special-day overrides');
   add('summaries', 'summaries', 'Cast summaries');
   add('opening', 'opening', 'Opening narration');
   return groups;
@@ -981,6 +1267,20 @@ export function generationTaskProgress(task: GenerationTask): GenerationProgress
       index,
       total,
       label: `Generating ${task.title}'s home.`,
+    };
+  }
+  if (task.stage === 'seasonEvents') {
+    return {
+      stage: 'seasonEvents',
+      label: 'Generating opening-season local events.',
+    };
+  }
+  if (task.stage === 'specialDays') {
+    return {
+      stage: 'specialDays',
+      index,
+      total,
+      label: `Generating ${task.title}'s holiday & event reactions (${index} of ${total}).`,
     };
   }
   if (task.stage === 'summaries') {
@@ -1074,6 +1374,75 @@ async function requestCharacterHome(
     repairNote: PROMPTS.wizardHome.repairNote,
     parse: (reply) => parseCharacterHome(reply, cityName),
   });
+}
+
+async function requestSeasonEvents(
+  context: GenerationRequestContext,
+  cityName: string,
+): Promise<{ events: ImportantDate[]; generatedThrough: string }> {
+  const { connection, settings, draft, signal } = context;
+  const seasonCtx = buildOpeningSeasonEventContext(draft);
+  if (seasonCtx.assignedSlots.length === 0) {
+    return { events: [...(draft.importantDates ?? [])], generatedThrough: seasonCtx.endDate };
+  }
+  const generated = await requestStructured<ImportantDate[]>({
+    connection,
+    settings,
+    signal,
+    messages: generationSeasonEventsMessages(draft, seasonCtx),
+    repairNote: renderPrompt(PROMPTS.wizardSeasonEvents.repairNote, {
+      titleMax: IMPORTANT_DATE_LIMITS.title,
+      detailMax: IMPORTANT_DATE_LIMITS.detail,
+    }),
+    parse: (reply) =>
+      parseSeasonLocalEvents(
+        reply,
+        seasonCtx.assignedSlots,
+        draft.placeIds,
+        cityName,
+        seasonCtx.priorTitles,
+      ),
+  });
+  const keepExisting = (draft.importantDates ?? []).filter((d) => d.kind !== 'local_event');
+  return {
+    events: [...keepExisting, ...generated],
+    generatedThrough: seasonCtx.endDate,
+  };
+}
+
+async function requestSpecialDayOverrides(
+  context: GenerationRequestContext,
+  member: GenerationCastMember,
+  cityName: string,
+): Promise<Record<string, Record<string, SpecialDayOverride>>> {
+  const { connection, settings, draft, signal } = context;
+  const seasonDates = seasonDatesForOverrides(draft);
+  if (seasonDates.length === 0) return {};
+  const allowedPlaces = [
+    ...new Set([
+      ...calendarAllowedLocationIds(draft),
+      characterHomePlaceId(member.id),
+    ]),
+  ];
+  const byDate = await requestStructured<Record<string, SpecialDayOverride>>({
+    connection,
+    settings,
+    signal,
+    messages: generationSpecialDaysMessages(draft, member, seasonDates),
+    repairNote: PROMPTS.wizardSpecialDays.repairNote,
+    parse: (reply) =>
+      parseSpecialDayOverrides(
+        reply,
+        seasonDates.map((d) => d.id),
+        allowedPlaces,
+        cityName,
+      ),
+  });
+  const out: Record<string, Record<string, SpecialDayOverride>> = {};
+  for (const [dateId, override] of Object.entries(byDate)) {
+    out[dateId] = { [member.id]: override };
+  }
+  return out;
 }
 
 async function requestCharacterCalendar(
@@ -1181,6 +1550,29 @@ export async function runGenerationTask({
     return { taskId: task.id, details: { homes: { [characterId]: home } } };
   }
 
+  if (task.stage === 'seasonEvents') {
+    const result = await requestSeasonEvents(context, cityName);
+    return {
+      taskId: task.id,
+      details: {
+        importantDates: result.events,
+        importantDatesGeneratedThrough: result.generatedThrough,
+      },
+    };
+  }
+
+  if (task.stage === 'specialDays') {
+    const characterId = task.id.startsWith('special-days-')
+      ? task.id.slice('special-days-'.length)
+      : '';
+    const member = castMemberFor(draft, characterId);
+    const overrides = await requestSpecialDayOverrides(context, member, cityName);
+    return {
+      taskId: task.id,
+      details: { specialDayOverrides: overrides },
+    };
+  }
+
   if (task.stage === 'characters') {
     const characterId = task.id.startsWith('character-') ? task.id.slice('character-'.length) : '';
     const member = castMemberFor(draft, characterId);
@@ -1232,6 +1624,21 @@ export async function runGenerationPass(
     const outcome = await runGenerationTask({ ...params, draft: workingDraft, task });
     if (outcome.details.places) Object.assign(combined.places, outcome.details.places);
     if (outcome.details.homes) Object.assign(combined.homes, outcome.details.homes);
+    if (outcome.details.importantDates) {
+      combined.importantDates = outcome.details.importantDates;
+    }
+    if (outcome.details.importantDatesGeneratedThrough) {
+      combined.importantDatesGeneratedThrough = outcome.details.importantDatesGeneratedThrough;
+    }
+    if (outcome.details.specialDayOverrides) {
+      const merged: Record<string, Record<string, SpecialDayOverride>> = {
+        ...(combined.specialDayOverrides ?? {}),
+      };
+      for (const [dateId, byChar] of Object.entries(outcome.details.specialDayOverrides)) {
+        merged[dateId] = { ...(merged[dateId] ?? {}), ...byChar };
+      }
+      combined.specialDayOverrides = merged;
+    }
     if (outcome.details.schedules) {
       combined.schedules = { ...combined.schedules, ...outcome.details.schedules };
     }
