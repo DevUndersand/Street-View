@@ -99,17 +99,16 @@ describe('config folder: prompts and settings', () => {
     expect(generationSystemPrompt(false)).toContain('"statPreference"');
     expect(characterContentRule(false)).toBe(PROMPTS.character.contentRules.pg13);
     expect(characterContentRule(true)).toBe(PROMPTS.character.contentRules.mature);
-    expect(relationshipPairSystemPrompt()).toContain('Unknown, Acquaintance');
+    expect(relationshipDecideSystemPrompt()).toContain('Unknown, Acquaintance');
     expect(placeGenerationSystemPrompt()).toContain('apartment, cafe, diner');
     expect(placeGenerationUserMessage('a rooftop bar', ['The Corner Café'])).toContain(
       'The Corner Café',
     );
     expect(generationHomeSystemPrompt()).toContain('private residence');
-    expect(generationCalendarSystemPrompt()).toContain('Calendar');
+    expect(generationCalendarSystemPrompt()).toContain('weekly schedule');
     expect(generationCalendarSystemPrompt()).toContain('schedule');
     expect(generationCalendarSystemPrompt()).toContain('floating');
-    expect(generationCalendarSystemPrompt()).toContain('once-off');
-    expect(generationCalendarSystemPrompt()).toContain('summary');
+    expect(generationCalendarSystemPrompt()).toContain('Do not create once-off calendar events');
     expect(generationCastSummarySystemPrompt()).toContain('short cast summary');
     expect(generationCastSummarySystemPrompt()).toContain('three sentences');
     expect(generationCastSummarySystemPrompt()).toContain('{{city}}');

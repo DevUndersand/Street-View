@@ -198,6 +198,8 @@ export interface ImportantDate {
   year?: number;
   /** Optional venue `placeId` from `snapshot.city.places`. */
   locationId?: string;
+  /** True when the event takes place at a new/unlisted venue (with no `locationId`). */
+  newLocation?: boolean;
   /** Set for character birthdays (raw cast id). */
   characterId?: string;
 }
@@ -293,6 +295,8 @@ export function normalizeImportantDate(
       ? raw.characterId.trim().replace(/^cast:/, '').slice(0, 64)
       : undefined;
 
+  const newLocation = !locationId && raw.newLocation === true;
+
   return {
     id,
     kind,
@@ -303,6 +307,7 @@ export function normalizeImportantDate(
     day,
     ...(year !== undefined ? { year } : null),
     ...(locationId ? { locationId } : null),
+    ...(newLocation ? { newLocation: true } : null),
     ...(characterId ? { characterId } : null),
   };
 }
@@ -528,7 +533,9 @@ export interface AssignedEventSlot {
 }
 
 export interface PickSeasonEventSlotsOptions {
-  /** Desired number of optional midweek `minor` happenings (default: 4). */
+  /** Desired number of weekend `medium` events / minor holidays per season (default: 4). */
+  mediumCount?: number;
+  /** Desired number of optional midweek `minor` happenings per season (default: 4). */
   minorCount?: number;
   /** Deterministic seed string (e.g. `cityName|season|year`). */
   seed?: string;
@@ -557,10 +564,11 @@ export function occupiedDatesInWindow(
 }
 
 /**
- * Assign exact target dates inside a season window:
- * - Every weekend (Fri–Sun) gets one `medium` local-event slot unless that
- *   weekend already holds a `major` holiday.
- * - Optional `minor` midweek (Tue–Thu) slots are spread evenly across the season.
+ * Assign exact target dates inside a season window (defaults to 8 events total):
+ * - Spreads `mediumCount` (default 4) `medium` weekend slots evenly across
+ *   free weekends (skipping weekends holding a `major` holiday).
+ * - Spreads `minorCount` (default 4) `minor` midweek (Tue–Thu) slots evenly
+ *   across the season.
  */
 export function pickSeasonEventSlots(
   startDate: string,
@@ -572,6 +580,7 @@ export function pickSeasonEventSlots(
   const end = normalizeCalendarDate(endDate);
   if (!start || !end || start > end) return [];
 
+  const mediumCount = Math.max(0, Math.trunc(options.mediumCount ?? 4));
   const minorCount = Math.max(0, Math.trunc(options.minorCount ?? 4));
   const seed = options.seed ?? `${start}:${end}`;
 
@@ -609,17 +618,26 @@ export function pickSeasonEventSlots(
 
   const slots: AssignedEventSlot[] = [];
 
-  for (const weekend of weekends) {
-    if (weekend.some((d) => majorDates.has(d))) continue;
-    const free = weekend.filter((d) => !allOccupied.has(d));
-    const pool = free.length > 0 ? free : weekend;
-    const picked = pool[hashString(`${seed}|wknd|${weekend[0]}`) % pool.length]!;
-    slots.push({
-      date: picked,
-      scale: 'medium',
-      weekday: calendarDateWeekday(picked),
-      isWeekend: true,
-    });
+  const freeWeekends = weekends.filter((weekend) => !weekend.some((d) => majorDates.has(d)));
+  if (mediumCount > 0 && freeWeekends.length > 0) {
+    const target = Math.min(mediumCount, freeWeekends.length);
+    const step = freeWeekends.length / target;
+    const pickedWeekends = new Set<number>();
+    for (let i = 0; i < target; i += 1) {
+      const idx = Math.min(freeWeekends.length - 1, Math.floor(i * step));
+      if (pickedWeekends.has(idx)) continue;
+      pickedWeekends.add(idx);
+      const weekend = freeWeekends[idx]!;
+      const free = weekend.filter((d) => !allOccupied.has(d));
+      const pool = free.length > 0 ? free : weekend;
+      const picked = pool[hashString(`${seed}|wknd|${weekend[0]}`) % pool.length]!;
+      slots.push({
+        date: picked,
+        scale: 'medium',
+        weekday: calendarDateWeekday(picked),
+        isWeekend: true,
+      });
+    }
   }
 
   if (minorCount > 0 && midweekCandidates.length > 0) {
@@ -702,6 +720,7 @@ export function validateGeneratedLocalEvents(
     const rawLoc =
       typeof raw.locationId === 'string' ? raw.locationId.trim().replace(/^place:/, '') : '';
     const locationId = rawLoc && allowedPlaces.has(rawLoc) ? rawLoc : undefined;
+    const newLocation = !locationId && raw.newLocation === true;
 
     seenDates.add(date);
     seenTitles.add(titleKey);
@@ -715,6 +734,7 @@ export function validateGeneratedLocalEvents(
       day: parts.day,
       year: parts.year,
       ...(locationId ? { locationId } : null),
+      ...(newLocation ? { newLocation: true } : null),
     });
   }
 

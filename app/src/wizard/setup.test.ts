@@ -137,7 +137,7 @@ describe('wizard steps, defaults and date helpers', () => {
       charm: STARTING_STAT,
     });
     expect(draft.skills).toEqual([]);
-    expect(draft.startDate).toBe('2026-12-17');
+    expect(draft.startDate).toBe('2026-03-01');
     expect(draft.tone).toBe(DEFAULT_TONE);
     expect(draft.customTone).toBe('');
     expect(draft.pace).toBe(DEFAULT_PACE);
@@ -192,10 +192,10 @@ describe('wizard steps, defaults and date helpers', () => {
     expect(isValidStartDate('')).toBe(false);
 
     expect(normalizeStartDate('2026-12-17', now)).toBe('2026-12-17');
-    expect(normalizeStartDate('2026-02-30', now)).toBe('2026-12-17');
-    expect(normalizeStartDate('', now)).toBe('2026-12-17');
+    expect(normalizeStartDate('2026-02-30', now)).toBe('2026-03-01');
+    expect(normalizeStartDate('', now)).toBe('2026-03-01');
     expect(formatStartDate('2026-12-17', now)).toBe('Thursday 17 December 2026');
-    expect(formatStartDate('', now)).toBe('Thursday 17 December 2026');
+    expect(formatStartDate('', now)).toBe('Sunday 1 March 2026');
     expect(formatStartDate('2026-01-05', now)).toBe('Monday 5 January 2026');
   });
 });
@@ -1107,7 +1107,7 @@ describe('buildNewGameSnapshot', () => {
     expect(snapshot.city.places).toHaveLength(1 + MAX_RUN_PLACES);
     expect(snapshot.city.places[1]!.id).toBe('place_0');
     expect(snapshot.city.places[50]!.id).toBe('place_49');
-    expect(snapshot.startDate).toBe('2026-12-17');
+    expect(snapshot.startDate).toBe('2026-03-01');
   });
 
   it('normalises the protagonist and cast: fallbacks, accent, stats, skills, meters and directional relationships', () => {
@@ -1297,7 +1297,7 @@ describe('buildNewGameSnapshot', () => {
       summary: '',
     });
     expect(snapshot.cast).not.toHaveProperty('theo_park');
-    expect(snapshot.startDate).toBe('2026-12-17');
+    expect(snapshot.startDate).toBe('2026-03-01');
   });
 
   it('carries generated homes and per-character calendars inside the cast, with an own calendar for the protagonist', () => {

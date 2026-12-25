@@ -30,10 +30,10 @@ function makeSession(): SetupSessionInput {
       openingMessages: ['You wake as {{city}} stirs outside.'],
     },
     stepIndex: 2,
-    focusedPlaceId: 'corner_cafe',
+    focusedPlaceId: 'granite_and_pour',
     selectedCastId: 'maya_chen',
     generateDone: false,
-    completedTaskIds: ['place-corner_cafe'],
+    completedTaskIds: ['place-granite_and_pour'],
   };
 }
 
@@ -54,7 +54,7 @@ describe('setup session persistence', () => {
     expect(loaded?.draft.characterSchedules?.maya_chen?.monday.morning.location).toBe('floating');
     expect(loaded?.draft.city.cityName).toBe('Harbor City');
     expect(loaded?.draft.protagonist.name).toBe('Wren');
-    expect(loaded?.draft.placeIds).toEqual(['corner_cafe']);
+    expect(loaded?.draft.placeIds).toEqual(['granite_and_pour']);
     expect(loaded?.draft.openingMessages).toEqual(['You wake as {{city}} stirs outside.']);
     expect(loaded?.draft).not.toHaveProperty('openingNarration');
     expect(loaded?.stepIndex).toBe(2);

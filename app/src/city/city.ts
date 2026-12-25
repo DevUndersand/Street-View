@@ -15,7 +15,12 @@ import {
   type MinorCharacter,
   type MinorCharacterErrors,
 } from '@/characters/minor';
-import type { CitySeasonNotes, ImportantDate } from '@/city/calendarDates';
+import {
+  SEASON_IDS,
+  normalizeCitySeasonNotes,
+  type CitySeasonNotes,
+  type ImportantDate,
+} from '@/city/calendarDates';
 import { DEFAULT_CITY, type CityDistrict } from '@/content/defaultCity';
 export type { CityDistrict };
 import { normalizeHex } from '@/ui/theme';
@@ -314,6 +319,7 @@ export interface CitySetup {
   premise: string;
   styleGuide: string;
   openingInstructions: string;
+  seasonNotes?: CitySeasonNotes;
 }
 
 export type CitySetupField = keyof CitySetup;
@@ -590,12 +596,18 @@ export function normalizeCitySetup(raw: unknown, now: number = Date.now()): City
       premise: DEFAULT_CITY.premise,
       styleGuide: DEFAULT_CITY.styleGuide,
       openingInstructions: DEFAULT_CITY.openingInstructions,
+      seasonNotes: { ...DEFAULT_CITY.seasonNotes },
       updatedAt: now,
     };
   }
   const cityName = text(raw.cityName, CITY_LIMITS.cityName) || DEFAULT_CITY.cityName;
   const fixed = (value: unknown, max: number, fallback: string): string =>
     tagCityName(text(value, max) || fallback, cityName);
+  const rawSeasons = isRecord(raw.seasonNotes) ? raw.seasonNotes : null;
+  const seasonNotes = normalizeCitySeasonNotes({
+    ...(DEFAULT_CITY.seasonNotes ?? {}),
+    ...(rawSeasons ?? {}),
+  });
   return {
     schemaVersion: CITY_SCHEMA_VERSION,
     cityName,
@@ -606,6 +618,7 @@ export function normalizeCitySetup(raw: unknown, now: number = Date.now()): City
       CITY_LIMITS.openingInstructions,
       DEFAULT_CITY.openingInstructions,
     ),
+    ...(Object.keys(seasonNotes).length > 0 ? { seasonNotes } : null),
     updatedAt:
       typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) && raw.updatedAt >= 0
         ? raw.updatedAt
@@ -623,6 +636,7 @@ export function normalizeCityRecord(raw: unknown, now: number = Date.now()): Cit
     premise: setup.premise,
     styleGuide: setup.styleGuide,
     openingInstructions: setup.openingInstructions,
+    ...(setup.seasonNotes ? { seasonNotes: setup.seasonNotes } : null),
     places: normalizeCityPlaces(raw.places, setup.cityName),
     updatedAt: setup.updatedAt,
   };
@@ -635,20 +649,28 @@ export function citySetupOf(city: CityRecord): CitySetup {
     premise: city.premise,
     styleGuide: city.styleGuide,
     openingInstructions: city.openingInstructions,
+    seasonNotes: city.seasonNotes ? { ...city.seasonNotes } : {},
   };
 }
 
 export function cloneCitySetup(setup: CitySetup): CitySetup {
-  return { ...setup };
+  return {
+    ...setup,
+    ...(setup.seasonNotes ? { seasonNotes: { ...setup.seasonNotes } } : null),
+  };
 }
 
 /** True when the default setup draft differs from the saved city record. */
 export function isCitySetupDirty(city: CityRecord, setup: CitySetup): boolean {
+  const seasonsChanged = SEASON_IDS.some(
+    (season) => (setup.seasonNotes?.[season] ?? '') !== (city.seasonNotes?.[season] ?? ''),
+  );
   return (
     setup.cityName !== city.cityName ||
     setup.premise !== city.premise ||
     setup.styleGuide !== city.styleGuide ||
-    setup.openingInstructions !== city.openingInstructions
+    setup.openingInstructions !== city.openingInstructions ||
+    seasonsChanged
   );
 }
 
@@ -660,7 +682,11 @@ export function validateCitySetup(setup: CitySetup): CitySetupErrors {
   else if (cityName.length > CITY_LIMITS.cityName) {
     errors.cityName = `City name can be at most ${CITY_LIMITS.cityName} characters.`;
   }
-  const check = (field: Exclude<CitySetupField, 'cityName'>, label: string, max: number): void => {
+  const check = (
+    field: Exclude<CitySetupField, 'cityName' | 'seasonNotes'>,
+    label: string,
+    max: number,
+  ): void => {
     const value = setup[field].trim();
     if (!value) errors[field] = `${label} is required.`;
     else if (value.length > max) errors[field] = `${label} can be at most ${max} characters.`;
@@ -983,6 +1009,7 @@ export function buildCityRecord(
 
   const fixed = (value: string | undefined, max: number, fallback: string): string =>
     tagCityName(text(value, max) || fallback, cityName);
+  const seasonNotes = normalizeCitySeasonNotes(setupSource.seasonNotes ?? base.seasonNotes);
 
   return {
     schemaVersion: CITY_SCHEMA_VERSION,
@@ -998,6 +1025,7 @@ export function buildCityRecord(
       CITY_LIMITS.openingInstructions,
       base.openingInstructions || DEFAULT_CITY.openingInstructions,
     ),
+    ...(Object.keys(seasonNotes).length > 0 ? { seasonNotes } : null),
     places,
     updatedAt,
   };

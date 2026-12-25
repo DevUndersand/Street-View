@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { requestErrorMessage } from '@/ai/modelRequest';
 import { resolveCityTag } from '@/city/cityTag';
+import { runSeasonRolloverIfNeeded } from '@/city/seasonRollover';
 import { TIME_OF_DAY_IDS, type TimeOfDayId } from '@/city/timeOfDay';
 import { activeConnection, isConnectionConfigured } from '@/engine/connections';
 import { resolveUnansweredOnLeaveHub } from '@/director/directorV1';
@@ -164,16 +165,23 @@ async function checkInHomeHubSave(
     return { save: baseSave, error: null };
   }
   try {
+    const rolledSave = await runSeasonRolloverIfNeeded({
+      save: baseSave,
+      connection,
+      settings,
+      signal,
+    });
+    if (signal.aborted) return { save: baseSave, error: null };
     const result = await requestHomeCheckIn({
       connection,
       settings,
       signal,
-      save: baseSave,
-      cityName: baseSave.snapshot.city.cityName,
+      save: rolledSave,
+      cityName: rolledSave.snapshot.city.cityName,
       nsfw: settings.nsfw,
     });
-    if (signal.aborted) return { save: baseSave, error: null };
-    return { save: applyHomeCheckInToSave(baseSave, result.response), error: null };
+    if (signal.aborted) return { save: rolledSave, error: null };
+    return { save: applyHomeCheckInToSave(rolledSave, result.response), error: null };
   } catch (caught) {
     if (signal.aborted) return { save: baseSave, error: null };
     return {

@@ -2686,8 +2686,8 @@ describe('SetupWizard', () => {
         reply(
           JSON.stringify({
             knownPairs: [
-              { a: 'maya_chen', b: 'theo_park' },
-              { a: 'theo_park', b: 'rin_sato' },
+              { a: 'maya_chen', b: 'theo_park', aStatus: 'Friend', bStatus: 'Friend' },
+              { a: 'theo_park', b: 'rin_sato', aStatus: 'Acquaintance', bStatus: 'Acquaintance' },
             ],
           }),
         ),

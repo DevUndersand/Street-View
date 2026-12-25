@@ -45,7 +45,7 @@ function makeFixture() {
     'Chat with Maya and Theo.',
     {
       characterIds: ['cast:maya_chen', 'cast:theo_park'],
-      locationId: 'place:corner_cafe',
+      locationId: 'place:granite_and_pour',
       requestNewLocation: false,
     },
     { suggestedReplies: true, nsfw: false },
@@ -58,7 +58,7 @@ function makeFixture() {
           speaker: 'narrator',
           mood: null,
           visible: ['cast:maya_chen', 'cast:theo_park'],
-          location: 'place:corner_cafe',
+          location: 'place:granite_and_pour',
           newLocation: null,
           message: 'The cafe is warm.',
         },
@@ -66,7 +66,7 @@ function makeFixture() {
           speaker: 'cast:maya_chen',
           mood: 'warm',
           visible: ['cast:maya_chen', 'cast:theo_park'],
-          location: 'place:corner_cafe',
+          location: 'place:granite_and_pour',
           newLocation: null,
           message: 'Hi.',
         },
@@ -74,7 +74,7 @@ function makeFixture() {
           speaker: 'cast:theo_park',
           mood: 'neutral',
           visible: ['cast:maya_chen', 'cast:theo_park'],
-          location: 'place:corner_cafe',
+          location: 'place:granite_and_pour',
           newLocation: null,
           message: 'Hey.',
         },
@@ -120,7 +120,7 @@ function makeFixture() {
     ],
     placeUpdates: [
       {
-        locationId: 'place:corner_cafe',
+        locationId: 'place:granite_and_pour',
         description: 'The cafe smells like fresh bread.',
         minorCharacters: [{ name: 'Eli', summary: 'Reads by the window.' }],
       },
@@ -210,7 +210,7 @@ describe('SceneEndReview', () => {
       storyFact: 'Maya prefers oolong tea.',
       placeUpdates: [
         {
-          locationId: 'place:corner_cafe',
+          locationId: 'place:granite_and_pour',
           description: 'The cafe smells like fresh pastries.',
           minorCharacters: [{ name: 'Eli Stone', summary: 'Always grades papers by the window.' }],
         },

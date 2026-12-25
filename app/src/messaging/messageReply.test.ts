@@ -226,7 +226,7 @@ describe('message reply prompt and parser', () => {
     expect(prompt.userPrompt).toContain('## Recent Messages');
     expect(prompt.userPrompt).toContain('**Maya Chen:** Hey, you around later?');
     expect(prompt.userPrompt).toContain(
-      '**You:** I can stop by the café in Lantern City after six.',
+      '**You:** I can stop by the café in St. Clair Falls after six.',
     );
     expect(prompt.userPrompt).not.toContain('should I bring the book');
     expect(prompt.userPrompt).not.toContain('"bible"');

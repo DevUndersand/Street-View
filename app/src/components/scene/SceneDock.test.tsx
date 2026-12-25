@@ -37,7 +37,7 @@ function makeSceneAndSave(): { scene: ReturnType<typeof createActiveScene>; save
     'Chat with Maya.',
     {
       characterIds: ['cast:maya_chen'],
-      locationId: 'place:corner_cafe',
+      locationId: 'place:granite_and_pour',
       requestNewLocation: false,
     },
     { suggestedReplies: true, nsfw: false },
@@ -50,7 +50,7 @@ function makeSceneAndSave(): { scene: ReturnType<typeof createActiveScene>; save
           speaker: 'cast:maya_chen',
           mood: 'neutral',
           visible: ['cast:maya_chen'],
-          location: 'place:corner_cafe',
+          location: 'place:granite_and_pour',
           newLocation: null,
           message: 'Hi.',
         },

@@ -11,7 +11,7 @@ import { requestStructured } from '@/ai/modelRequest';
 import type { ChatMessage } from '@/ai/provider';
 import { containsJsonObject, stripToJsonObject } from '@/ai/modelJson';
 import { PROMPTS, renderPrompt } from '@/ai/prompts';
-import { tagCityName } from '@/city/cityTag';
+import { DEFAULT_CITY_NAME, tagCityName } from '@/city/cityTag';
 import type { EngineConnection } from '@/engine/connections';
 import type { Settings } from '@/schemas';
 import {
@@ -128,7 +128,7 @@ export function parseGeneratedMinorCharacters(
   reply: string,
   options: ParseOptions = {},
 ): MinorCharacter[] {
-  const cityName = options.cityName ?? 'Lantern City';
+  const cityName = options.cityName ?? DEFAULT_CITY_NAME;
   const count = clampCount(options.count);
   const raw = parseRecord(reply);
   if (!Array.isArray(raw.minorCharacters)) {

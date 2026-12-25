@@ -207,7 +207,9 @@ describe('seasonal local event generation helpers', () => {
 
     const medium = slots.filter((s) => s.scale === 'medium');
     const minor = slots.filter((s) => s.scale === 'minor');
-    expect(medium.length).toBeGreaterThanOrEqual(10);
+    expect(medium.length).toBe(4);
+    expect(minor.length).toBe(4);
+    expect(slots.length).toBe(8);
     expect(medium.every((s) => s.isWeekend)).toBe(true);
     // Weekend containing 2026-03-21 (Fri 20, Sat 21, Sun 22) should be skipped.
     expect(medium.some((s) => s.date >= '2026-03-20' && s.date <= '2026-03-22')).toBe(false);

@@ -46,9 +46,9 @@ import { CAST_SUMMARY_MAX, normalizeCastSummary } from '@/characters/castSummary
 import {
   CALENDAR_LIMITS,
   PROTAGONIST_CALENDAR_OWNER,
+  WEEKDAY_IDS,
   WEEKDAY_LABELS,
   calendarDateDiff,
-  calendarDateWeekday,
   createCalendarEventId,
   normalizeCalendar,
   normalizeCalendarDate,
@@ -77,12 +77,12 @@ import {
   type AssignedEventSlot,
   type ImportantDate,
 } from '@/city/calendarDates';
-import { isTimeOfDayId } from '@/city/timeOfDay';
+import { TIME_OF_DAY_IDS, TIME_OF_DAY_LABELS, isTimeOfDayId } from '@/city/timeOfDay';
 import type { EngineConnection } from '@/engine/connections';
 import type { Settings } from '@/schemas';
 import { createEmptyBible, type CharacterBible } from '@/characters/bible';
 import { DEFAULT_PLACE_COLOR, type CityPlace, type PlaceIconId } from '@/city/city';
-import { tagCityName } from '@/city/cityTag';
+import { DEFAULT_CITY_NAME, tagCityName } from '@/city/cityTag';
 import { renderCharacterProfileMarkup } from '@/templates/characterProfile';
 import { renderProtagonistProfileMarkup } from '@/templates/protagonistProfile';
 import {
@@ -468,9 +468,14 @@ export function selectedGenerationPlaces(
 
 /* ------------------------------------------------------- character homes */
 
+export function defaultCharacterHomeName(characterName: string): string {
+  const trimmed = characterName.trim();
+  if (!trimmed) return 'Home';
+  return `${trimmed}'s Place`.slice(0, CHARACTER_HOME_LIMITS.name);
+}
+
 export function generationHomeSystemPrompt(): string {
   return renderPrompt(PROMPTS.wizardHome.systemPrompt, {
-    nameMax: CHARACTER_HOME_LIMITS.name,
     summaryMax: CHARACTER_HOME_LIMITS.summary,
     descriptionMax: CHARACTER_HOME_LIMITS.description,
   });
@@ -502,11 +507,18 @@ export function generationHomeMessages(
   ];
 }
 
-export function parseCharacterHome(reply: string, cityName: string): CharacterHome {
+export function parseCharacterHome(
+  reply: string,
+  cityName: string,
+  homeName?: string,
+): CharacterHome {
   const record = parseRecord(reply);
   const source = requireRecord(record.home, 'home');
+  const resolvedName = homeName?.trim()
+    ? tagAndClamp(homeName.trim(), cityName, CHARACTER_HOME_LIMITS.name)
+    : tagAndClamp(requireText(source.name, 'home.name'), cityName, CHARACTER_HOME_LIMITS.name);
   return normalizeCharacterHome({
-    name: tagAndClamp(requireText(source.name, 'home.name'), cityName, CHARACTER_HOME_LIMITS.name),
+    name: resolvedName,
     summary: tagAndClamp(
       requireText(source.summary, 'home.summary'),
       cityName,
@@ -625,7 +637,7 @@ export function parseSeasonLocalEvents(
 /* ------------------------------------------- Layer 2 special-day overrides */
 
 export function generationSpecialDaysSystemPrompt(): string {
-  return PROMPTS.wizardSpecialDays.systemPrompt;
+  return renderPrompt(PROMPTS.wizardSpecialDays.systemPrompt);
 }
 
 export function seasonDatesForOverrides(draft: SetupDraft): ImportantDate[] {
@@ -723,14 +735,7 @@ export function parseSpecialDayOverrides(
 /* -------------------------------------------------------- calendar stage */
 
 export function generationCalendarSystemPrompt(): string {
-  return renderPrompt(PROMPTS.wizardCalendar.systemPrompt, {
-    suggestedMin: CALENDAR_LIMITS.suggestedMin,
-    suggestedMax: CALENDAR_LIMITS.suggestedMax,
-    generatedMax: CALENDAR_LIMITS.generatedMax,
-    titleMax: CALENDAR_LIMITS.title,
-    detailMax: CALENDAR_LIMITS.detail,
-    summaryMax: CALENDAR_LIMITS.summary,
-  });
+  return renderPrompt(PROMPTS.wizardCalendar.systemPrompt);
 }
 
 export function generationCalendarMessages(
@@ -747,19 +752,6 @@ export function generationCalendarMessages(
     const owner = draft.characters[location.characterId]?.name.trim() || location.characterId;
     places.push(`${location.name} (id: ${location.id}) — home of ${owner}`);
   }
-  const startDate = normalizeStartDate(draft.startDate);
-  const openingWeek = Array.from({ length: CALENDAR_LIMITS.generatedOnceSpanDays }, (_, offset) => {
-    const date = shiftCalendarDate(startDate, offset);
-    return `${date} (${WEEKDAY_LABELS[calendarDateWeekday(date)]})`;
-  });
-  const otherPeople = [
-    `- **${PROTAGONIST_CALENDAR_OWNER}:** ${
-      draft.protagonist.name.trim() || 'the protagonist'
-    } (the protagonist)`,
-    ...[...new Set(draft.characterIds)]
-      .filter((id) => id !== member.id && id !== PROTAGONIST_CALENDAR_OWNER)
-      .map((id) => `- **cast:${id}:** ${draft.characters[id]?.name.trim() || id}`),
-  ];
   const seasonEventLines = seasonDatesForOverrides(draft).map(
     (d) =>
       `${d.month}/${d.day} (${d.scale}${d.locationId ? `, venue: ${d.locationId}` : ''}) — ${d.title}`,
@@ -768,11 +760,8 @@ export function generationCalendarMessages(
     buildCityStyleMarkup(draft, { season: true }),
     buildCharacterMarkup(member),
     characterHomeMarkup,
-    buildProtagonistHomeMarkup(draft),
     buildListSection('Selected Places', places),
     ...(seasonEventLines.length > 0 ? [buildListSection('Season Events', seasonEventLines)] : []),
-    buildListSection('Opening Week', openingWeek),
-    buildListSection('Other Attendees', otherPeople),
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -1004,12 +993,40 @@ export function generationCastSummaryMessages(
   member: GenerationCastMember,
 ): ChatMessage[] {
   const places = buildSelectedPlaces(draft);
+  const schedule = draft.characterSchedules?.[member.id];
+  const ownHomeId = characterHomePlaceId(member.id);
+  const ownHomeName = normalizeCharacterHome(draft.characterHomes?.[member.id]).name.trim();
+  const routineLines: string[] = [];
+  if (schedule) {
+    for (const weekday of WEEKDAY_IDS) {
+      const label = WEEKDAY_LABELS[weekday];
+      for (const slot of TIME_OF_DAY_IDS) {
+        const entry = schedule[weekday]?.[slot];
+        if (!entry || !entry.location || entry.location === 'floating') continue;
+        const placeName =
+          entry.location === ownHomeId
+            ? ownHomeName || 'Home'
+            : draft.places[entry.location]?.name.trim() || entry.location;
+        routineLines.push(
+          `${label} ${TIME_OF_DAY_LABELS[slot]}: ${placeName}${entry.activity ? ` (${entry.activity})` : ''}`,
+        );
+      }
+    }
+  }
+  const calendarLines = (draft.characterCalendars?.[member.id] ?? [])
+    .filter((event) => event.kind === 'once')
+    .map(
+      (event) =>
+        `${event.date} ${TIME_OF_DAY_LABELS[event.time]}: ${event.title}${event.detail ? ` — ${event.detail}` : ''}`,
+    );
   const userPrompt = [
     buildCityStyleMarkup(draft, { styleGuide: true, season: true }),
     buildCharacterMarkup(member),
     buildProtagonistHomeMarkup(draft),
     buildCharacterHomeMarkup(normalizeCharacterHome(draft.characterHomes?.[member.id])),
     buildListSection('Selected Places', places),
+    ...(routineLines.length > 0 ? [buildListSection('Weekly Routine', routineLines)] : []),
+    ...(calendarLines.length > 0 ? [buildListSection('Upcoming Calendar', calendarLines)] : []),
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -1028,7 +1045,7 @@ export function parseCharacterSummary(reply: string, cityName: string): string {
 /* -------------------------------------------------------- opening narration */
 
 export function generationOpeningSystemPrompt(): string {
-  return PROMPTS.wizardOpening.systemPrompt;
+  return renderPrompt(PROMPTS.wizardOpening.systemPrompt);
 }
 
 export function generationOpeningMessages(draft: SetupDraft): ChatMessage[] {
@@ -1346,6 +1363,8 @@ async function requestPlaceMinorUpdate(
     messages: generationPlacesMessages(draft, source),
     repairNote: renderPrompt(PROMPTS.wizardMinorCharacters.repairNote, {
       maxMinors: MINOR_CHARACTERS_GENERATED_MAX,
+      nameMax: MINOR_CHARACTER_NAME_MAX,
+      summaryMax: MINOR_CHARACTER_SUMMARY_MAX,
     }),
     parse: (reply) => parsePlaceMinorCharacters(reply, source.minorCharacters ?? [], cityName),
   });
@@ -1366,13 +1385,17 @@ async function requestCharacterHome(
   cityName: string,
 ): Promise<CharacterHome> {
   const { connection, settings, draft, signal } = context;
+  const homeName = defaultCharacterHomeName(member.name);
   return requestStructured<CharacterHome>({
     connection,
     settings,
     signal,
     messages: generationHomeMessages(draft, member),
-    repairNote: PROMPTS.wizardHome.repairNote,
-    parse: (reply) => parseCharacterHome(reply, cityName),
+    repairNote: renderPrompt(PROMPTS.wizardHome.repairNote, {
+      summaryMax: CHARACTER_HOME_LIMITS.summary,
+      descriptionMax: CHARACTER_HOME_LIMITS.description,
+    }),
+    parse: (reply) => parseCharacterHome(reply, cityName, homeName),
   });
 }
 
@@ -1461,9 +1484,7 @@ async function requestCharacterCalendar(
     settings,
     signal,
     messages: generationCalendarMessages(draft, member),
-    repairNote: renderPrompt(PROMPTS.wizardCalendar.repairNote, {
-      generatedMax: CALENDAR_LIMITS.generatedMax,
-    }),
+    repairNote: PROMPTS.wizardCalendar.repairNote,
     parse: (reply) =>
       parseCharacterScheduleAndCalendar(reply, cityName, calendarAllowedLocationIds(draft), {
         ownerId: member.id,
@@ -1532,7 +1553,7 @@ export async function runGenerationTask({
   task,
 }: RunGenerationTaskParams): Promise<GeneratedTaskOutcome> {
   const context: GenerationRequestContext = { connection, settings, draft, city, signal };
-  const cityName = draft.city.cityName.trim() || 'Lantern City';
+  const cityName = draft.city.cityName.trim() || DEFAULT_CITY_NAME;
   onProgress?.(generationTaskProgress(task));
 
   if (task.stage === 'places') {

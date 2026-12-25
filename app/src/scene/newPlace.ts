@@ -9,7 +9,7 @@
  * and raw reply are returned for inspection.
  */
 import { requestStructured } from '@/ai/modelRequest';
-import { PROMPTS } from '@/ai/prompts';
+import { PROMPTS, renderPrompt } from '@/ai/prompts';
 import type { ChatMessage } from '@/ai/provider';
 import { resolveCityTag } from '@/city/cityTag';
 import { serializePlaceFile } from '@/city/cityRepo';
@@ -112,7 +112,7 @@ export function addGeneratedPlaceToSave(
 
 /** System prompt for inventing one new place for the current scene. */
 export function sceneNewPlaceSystemPrompt(): string {
-  return PROMPTS.sceneNewPlace.systemPrompt;
+  return renderPrompt(PROMPTS.sceneNewPlace.systemPrompt);
 }
 
 export function buildSceneNewPlacePayload(

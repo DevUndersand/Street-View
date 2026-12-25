@@ -375,16 +375,11 @@ describe('generation pass parsers and prompts', () => {
       },
     };
     const prompt = generationCalendarSystemPrompt();
-    expect(prompt).toContain('Calendar');
+    expect(prompt).toContain('weekly schedule');
     expect(prompt).toContain('schedule');
     expect(prompt).toContain('floating');
-    expect(prompt).toContain('once-off');
-    expect(prompt).toContain('summary');
+    expect(prompt).toContain('Do not create once-off calendar events');
     expect(prompt).toContain('{{city}}');
-    expect(prompt).toContain('`calendar`');
-    expect(prompt).toContain('"kind"');
-    expect(prompt).toContain('locationId');
-    expect(prompt).toContain('newLocation');
     expect(prompt).toContain('## Character Home');
     expect(prompt).not.toMatch(/<<[a-zA-Z0-9_]+>>/);
 
@@ -402,7 +397,7 @@ describe('generation pass parsers and prompts', () => {
     expect(user).toContain('**Name:** The Lantern Loft');
     expect(user).toContain('**Summary:** A narrow walk-up above a bakery.');
     expect(user).toContain('**Description:** Warm lamps and a window onto the street.');
-    expect(user).toContain('## Protagonist Home\n\nFlat 3B, Mercer Court');
+    expect(user).not.toContain('## Protagonist Home');
     expect(user).toContain(`## Selected Places\n\n* ${draft.places.granite_and_pour!.name}`);
     expect(user).toContain(`* ${draft.places.granite_and_pour!.name} (id: granite_and_pour)`);
     expect(user).toContain("* Theo's Garage Loft (id: home_theo_park)");
@@ -1068,16 +1063,16 @@ describe('runGenerationPass orchestration', () => {
       ],
     });
     expect(details.homes.maya_chen).toEqual({
-      name: "Maya Chen's Walk-Up",
+      name: "Maya Chen's Place",
       summary: 'A small place that is unmistakably theirs.',
       description: 'Lived-in, close to work, full of personal clutter.',
     });
-    expect(details.homes.theo_park!.name).toBe("Theo Park's Walk-Up");
+    expect(details.homes.theo_park!.name).toBe("Theo Park's Place");
     const calendarRequest = requestSpy.mock.calls.find(([req]) => {
       const body = JSON.parse(req.body ?? '{}') as {
         messages?: { role: string; content: string }[];
       };
-      return (body.messages?.[0]?.content ?? '').includes('weekly default schedule');
+      return (body.messages?.[0]?.content ?? '').includes('default weekly schedule');
     });
     const calendarBody = JSON.parse(calendarRequest![0].body ?? '{}') as {
       messages?: { role: string; content: string }[];
@@ -1085,7 +1080,7 @@ describe('runGenerationPass orchestration', () => {
     const calendarUser = calendarBody.messages?.find((message) => message.role === 'user')?.content;
     expect(calendarUser).toContain('## Character Home');
     expect(calendarUser).toContain('**Location id:** home_maya_chen');
-    expect(calendarUser).toContain("**Name:** Maya Chen's Walk-Up");
+    expect(calendarUser).toContain("**Name:** Maya Chen's Place");
     expect(details.schedules?.maya_chen?.monday.morning).toEqual({
       location: 'home_maya_chen',
       activity: "Maya Chen's morning shift",
@@ -1148,7 +1143,7 @@ describe('runGenerationPass orchestration', () => {
     expect(applied.characterHomes.theo_park).toEqual(details.homes.theo_park);
     // Generated homes are saved as run locations for calendar entries.
     expect(applied.places.home_maya_chen).toMatchObject({
-      name: "Maya Chen's Walk-Up",
+      name: "Maya Chen's Place",
       icon: 'home',
       summary: 'A small place that is unmistakably theirs.',
       description: 'Lived-in, close to work, full of personal clutter.',
@@ -1297,7 +1292,7 @@ describe('runGenerationPass orchestration', () => {
     expect(requestSpy).toHaveBeenCalledTimes(7);
     expect(details.places).toEqual({});
     expect(details.homes.maya_chen).toEqual({
-      name: 'Maya’s Loft',
+      name: "Maya Chen's Place",
       summary: 'A snug loft.',
       description: 'One room, plants everywhere.',
     });

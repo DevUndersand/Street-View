@@ -10,6 +10,7 @@ import {
   prefillRelationships,
   relationshipDecideMessages,
   relationshipDecideSystemPrompt,
+  relationshipDensityTargetRange,
   relationshipPairMessages,
   relationshipPairSystemPrompt,
   relationshipsFromPrefill,
@@ -69,29 +70,44 @@ describe('relationship prefill helpers', () => {
     expect(candidateRelationshipPairs([])).toEqual([]);
   });
 
+  it('scales interconnectedness soft target ranges and injects them into the decide prompt', () => {
+    // 12 characters = 66 potential pairs
+    expect(relationshipDensityTargetRange(66, 1)).toEqual({ min: 7, max: 12 });
+    expect(relationshipDensityTargetRange(66, 3)).toEqual({ min: 21, max: 30 });
+    expect(relationshipDensityTargetRange(66, 5)).toEqual({ min: 48, max: 59 });
+    expect(relationshipDensityTargetRange(0, 3)).toEqual({ min: 0, max: 0 });
+
+    const allowed = candidateRelationshipPairs(['maya_chen', 'theo_park', 'rin_sato']);
+    const dense = relationshipDecideMessages(CAST, allowed, 5);
+    expect(dense[1]!.content).toContain('Everyone knows everyone (5/5)');
+    expect(dense[1]!.content).toContain('Aim for roughly 2–3 of the 3 allowed pairs');
+  });
+
   it('writes prompts with only the allowed ids, the full status list and the JSON contract', () => {
     const allowed = candidateRelationshipPairs(['maya_chen', 'theo_park']);
     const messages = relationshipDecideMessages(CAST.slice(0, 2), allowed);
     expect(messages[0]!.role).toBe('system');
     expect(messages[0]!.content).toBe(relationshipDecideSystemPrompt());
     expect(messages[0]!.content).toContain('"knownPairs"');
-    expect(messages[0]!.content).toContain('ONLY the exact character ids');
+    expect(messages[0]!.content).toContain('"aStatus"');
+    expect(messages[0]!.content).toContain('"bStatus"');
+    expect(messages[0]!.content).toContain('ONLY exact character ids');
     expect(messages[1]!.role).toBe('user');
     expect(messages[1]!.content).toContain('## Selected Cast');
+    expect(messages[1]!.content).toContain('## Interconnectedness');
+    expect(messages[1]!.content).toContain('Balanced (3/5)');
     expect(messages[1]!.content).toContain('## Allowed Pairs');
     expect(messages[1]!.content).toContain('* a: maya_chen | b: theo_park');
     expect(messages[1]!.content).toContain('<!-- id: maya_chen -->');
     expect(messages[1]!.content).toContain('<!-- id: theo_park -->');
-    expect(messages[1]!.content).toContain('## Character: Maya Chen (27, she/her');
-    expect(messages[1]!.content).toContain('### Appearance');
-    expect(messages[1]!.content).toContain('* **Most attracted to:** Charm');
-    expect(messages[1]!.content).toContain('Runs the evening shift at the café.');
+    expect(messages[1]!.content).toContain('### Maya Chen (27, she/her)');
+    expect(messages[1]!.content).toContain('* **Bio:** Runs the evening shift at the café.');
+    expect(messages[1]!.content).not.toContain('### Appearance');
+    expect(messages[1]!.content).not.toContain('Most attracted to:');
     expect(messages[1]!.content).not.toContain('"bible"');
     expect(messages[1]!.content).not.toContain('"appearance"');
     expect(messages[1]!.content).not.toMatch(/^\s*\{/);
 
-    const pairMessages = relationshipPairMessages(CAST[0]!, CAST[1]!);
-    expect(pairMessages[0]!.content).toBe(relationshipPairSystemPrompt());
     for (const status of [
       'Unknown',
       'Acquaintance',
@@ -101,8 +117,10 @@ describe('relationship prefill helpers', () => {
       'Lover',
       'Family',
     ]) {
-      expect(pairMessages[0]!.content).toContain(status);
+      expect(messages[0]!.content).toContain(status);
     }
+    const pairMessages = relationshipPairMessages(CAST[0]!, CAST[1]!);
+    expect(pairMessages[0]!.content).toBe(relationshipPairSystemPrompt());
     expect(pairMessages[0]!.content).toContain('"aSeesB"');
     expect(pairMessages[0]!.content).toContain('"bSeesA"');
     expect(pairMessages[0]!.content).toContain('"details"');
@@ -118,29 +136,47 @@ describe('relationship prefill helpers', () => {
     expect(pairMessages[1]!.content).not.toMatch(/^\s*\{/);
   });
 
-  it('parses known pairs in canonical allowed orientation and rejects invalid replies', () => {
+  it('parses known pairs in canonical allowed orientation (swapping statuses) and rejects invalid replies', () => {
     const allowed = candidateRelationshipPairs(['a', 'b', 'c']);
     expect(parseRelationshipDecide('{"knownPairs":[]}', allowed)).toEqual([]);
-    // Swapped ids and duplicate orderings map back to the allowed orientation.
+    // Swapped ids map back to canonical orientation AND swap aStatus/bStatus.
     expect(
-      parseRelationshipDecide('{"knownPairs":[{"a":"b","b":"a"},{"a":"a","b":"c"}]}', allowed),
+      parseRelationshipDecide(
+        '{"knownPairs":[{"a":"b","b":"a","aStatus":"Rival","bStatus":"Friend"},{"a":"a","b":"c","aStatus":"Acquaintance","bStatus":"Unknown"}]}',
+        allowed,
+      ),
     ).toEqual([
-      { a: 'a', b: 'b' },
-      { a: 'a', b: 'c' },
+      { a: 'a', b: 'b', aStatus: 'Friend', bStatus: 'Rival' },
+      { a: 'a', b: 'c', aStatus: 'Acquaintance', bStatus: 'Unknown' },
     ]);
 
     expect(() => parseRelationshipDecide('not json', allowed)).toThrow('valid JSON');
     expect(() => parseRelationshipDecide('[]', allowed)).toThrow('JSON object');
     expect(() => parseRelationshipDecide('{}', allowed)).toThrow('"knownPairs"');
     expect(() => parseRelationshipDecide('{"knownPairs":"nope"}', allowed)).toThrow('"knownPairs"');
-    expect(() => parseRelationshipDecide('{"knownPairs":[{"a":"a","b":"zzz"}]}', allowed)).toThrow(
-      'not an allowed pair',
-    );
-    expect(() => parseRelationshipDecide('{"knownPairs":[{"a":"a","b":"a"}]}', allowed)).toThrow(
-      'two different character ids',
-    );
     expect(() =>
-      parseRelationshipDecide('{"knownPairs":[{"a":"a","b":"b"},{"a":"b","b":"a"}]}', allowed),
+      parseRelationshipDecide(
+        '{"knownPairs":[{"a":"a","b":"zzz","aStatus":"Friend","bStatus":"Friend"}]}',
+        allowed,
+      ),
+    ).toThrow('not an allowed pair');
+    expect(() =>
+      parseRelationshipDecide(
+        '{"knownPairs":[{"a":"a","b":"a","aStatus":"Friend","bStatus":"Friend"}]}',
+        allowed,
+      ),
+    ).toThrow('two different character ids');
+    expect(() =>
+      parseRelationshipDecide(
+        '{"knownPairs":[{"a":"a","b":"b","aStatus":"Bestie","bStatus":"Friend"}]}',
+        allowed,
+      ),
+    ).toThrow('aStatus must be one of');
+    expect(() =>
+      parseRelationshipDecide(
+        '{"knownPairs":[{"a":"a","b":"b","aStatus":"Friend","bStatus":"Friend"},{"a":"b","b":"a","aStatus":"Friend","bStatus":"Friend"}]}',
+        allowed,
+      ),
     ).toThrow('more than once');
   });
 
@@ -230,15 +266,16 @@ describe('prefillRelationships', () => {
         return reply(
           JSON.stringify({
             knownPairs: [
-              { a: 'theo_park', b: 'maya_chen' },
-              { a: 'maya_chen', b: 'rin_sato' },
+              { a: 'theo_park', b: 'maya_chen', aStatus: 'Rival', bStatus: 'Friend' },
+              { a: 'maya_chen', b: 'rin_sato', aStatus: 'Acquaintance', bStatus: 'Unknown' },
             ],
           }),
         );
       }
       if (system === relationshipPairSystemPrompt()) {
         const user = body.messages?.[1]?.content ?? '';
-        if (user.includes('Theo Park') && user.includes('Maya Chen')) {
+        const profilesOnly = user.split('## Assigned Statuses')[0] ?? user;
+        if (profilesOnly.includes('Theo Park') && profilesOnly.includes('Maya Chen')) {
           return reply(
             JSON.stringify({
               aSeesB: {
@@ -284,8 +321,8 @@ describe('prefillRelationships', () => {
       { phase: 'summarizing', index: 2, total: 2 },
     ]);
     expect(result.knownPairs).toEqual([
-      { a: 'maya_chen', b: 'theo_park' },
-      { a: 'maya_chen', b: 'rin_sato' },
+      { a: 'maya_chen', b: 'theo_park', aStatus: 'Friend', bStatus: 'Rival' },
+      { a: 'maya_chen', b: 'rin_sato', aStatus: 'Acquaintance', bStatus: 'Unknown' },
     ]);
     expect(result.pairs).toEqual([
       {
@@ -313,12 +350,17 @@ describe('prefillRelationships', () => {
         bSeesA: { status: 'Unknown', summary: '', details: '' },
       },
     ]);
-    // Each pair call receives its own two-character Markdown profile block.
+    // Each pair call receives its assigned statuses and other connections for context.
     const firstPairBody = JSON.parse(requestSpy.mock.calls[1]![0].body ?? '{}') as {
       messages: { content: string }[];
     };
     expect(firstPairBody.messages[1]!.content).toContain('## Character A');
     expect(firstPairBody.messages[1]!.content).toContain('## Character B');
+    expect(firstPairBody.messages[1]!.content).toContain('## Assigned Statuses');
+    expect(firstPairBody.messages[1]!.content).toContain('* **Maya Chen → Theo Park:** Friend');
+    expect(firstPairBody.messages[1]!.content).toContain('* **Theo Park → Maya Chen:** Rival');
+    expect(firstPairBody.messages[1]!.content).toContain('## Other Connections');
+    expect(firstPairBody.messages[1]!.content).toContain('* Maya Chen → Rin Sato: Acquaintance');
     expect(firstPairBody.messages[1]!.content).toContain('<!-- id: maya_chen -->');
     expect(firstPairBody.messages[1]!.content).toContain('## Character: Maya Chen');
     expect(firstPairBody.messages[1]!.content).toContain('## Character: Theo Park');
@@ -359,11 +401,13 @@ describe('prefillRelationships', () => {
         messages: { role: string; content: string }[];
       };
       if (body.messages[0]!.content === relationshipDecideSystemPrompt()) {
-        return reply('{"knownPairs":[{"a":"maya_chen","b":"theo_park"}]}');
+        return reply(
+          '{"knownPairs":[{"a":"maya_chen","b":"theo_park","aStatus":"Friend","bStatus":"Friend"}]}',
+        );
       }
       pairCalls += 1;
       if (pairCalls === 1) {
-        return reply('{"aSeesB":{"status":"Bestie","summary":""},"bSeesA":{"status":"Friend"}}');
+        return reply('{"aSeesB":{"status":"Friend","summary":42},"bSeesA":{"status":"Friend"}}');
       }
       return reply(
         '{"aSeesB":{"status":"Friend","summary":"Old friends.","details":"They have known each other since school."},"bSeesA":{"status":"Friend","summary":"Old friends."}}',
@@ -388,16 +432,18 @@ describe('prefillRelationships', () => {
     };
     expect(repairBody.messages).toHaveLength(4);
     expect(repairBody.messages[2]!.role).toBe('assistant');
-    expect(repairBody.messages[3]!.content).toContain('aSeesB.status must be one of');
+    expect(repairBody.messages[3]!.content).toContain('aSeesB.summary must be a string');
 
     // Still invalid after the repair retry → the prefill fails.
     pairCalls = 0;
     requestSpy.mockImplementation(async (req) => {
       const body = JSON.parse(req.body ?? '{}') as { messages: { content: string }[] };
       if (body.messages[0]!.content === relationshipDecideSystemPrompt()) {
-        return reply('{"knownPairs":[{"a":"maya_chen","b":"theo_park"}]}');
+        return reply(
+          '{"knownPairs":[{"a":"maya_chen","b":"theo_park","aStatus":"Friend","bStatus":"Friend"}]}',
+        );
       }
-      return reply('{"aSeesB":{"status":"Bestie"},"bSeesA":{"status":"Friend"}}');
+      return reply('{"aSeesB":{"status":"Friend","summary":42},"bSeesA":{"status":"Friend"}}');
     });
     await expect(
       prefillRelationships({
@@ -406,12 +452,12 @@ describe('prefillRelationships', () => {
         cast: CAST.slice(0, 2),
         signal: new AbortController().signal,
       }),
-    ).rejects.toThrow('aSeesB.status must be one of');
+    ).rejects.toThrow('aSeesB.summary must be a string');
   });
 
   it('rejects a pair that references an unknown character id', async () => {
     vi.spyOn(platform.http, 'request').mockResolvedValue(
-      reply('{"knownPairs":[{"a":"maya_chen","b":"ghost"}]}'),
+      reply('{"knownPairs":[{"a":"maya_chen","b":"ghost","aStatus":"Friend","bStatus":"Friend"}]}'),
     );
     await expect(
       prefillRelationships({
@@ -429,8 +475,8 @@ describe('relationshipsFromPrefill', () => {
     const mapped = relationshipsFromPrefill(
       {
         knownPairs: [
-          { a: 'maya_chen', b: 'theo_park' },
-          { a: 'theo_park', b: 'ghost' },
+          { a: 'maya_chen', b: 'theo_park', aStatus: 'Friend', bStatus: 'Rival' },
+          { a: 'theo_park', b: 'ghost', aStatus: 'Enemy', bStatus: 'Enemy' },
         ],
         pairs: [
           {

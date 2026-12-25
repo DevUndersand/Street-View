@@ -5,7 +5,7 @@
  */
 import { containsJsonObject, stripToJsonObject } from '@/ai/modelJson';
 import { requestStructured } from '@/ai/modelRequest';
-import { PROMPTS } from '@/ai/prompts';
+import { PROMPTS, renderPrompt } from '@/ai/prompts';
 import type { ChatMessage } from '@/ai/provider';
 import type { EngineConnection } from '@/engine/connections';
 import type { Settings } from '@/schemas';
@@ -25,11 +25,11 @@ function markdownField(label: string, value: string): string {
 }
 
 export function spriteAppearanceTagsSystemPrompt(): string {
-  return PROMPTS.spriteAppearanceTags.systemPrompt;
+  return renderPrompt(PROMPTS.spriteAppearanceTags.systemPrompt);
 }
 
 export function spriteOutfitTagsSystemPrompt(): string {
-  return PROMPTS.spriteOutfitTags.systemPrompt;
+  return renderPrompt(PROMPTS.spriteOutfitTags.systemPrompt);
 }
 
 /** Render the bible fields relevant to appearance/outfits as Markdown. */

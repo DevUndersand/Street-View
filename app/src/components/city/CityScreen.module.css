@@ -617,6 +617,39 @@
   display: none;
 }
 
+.cityModalBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cityModalGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+.cityModalSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.cityModalSeasons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+@media (max-width: 900px) {
+  .cityModalGrid,
+  .cityModalSeasons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .cityField {
   display: flex;
   flex-direction: column;

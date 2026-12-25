@@ -2,7 +2,14 @@ import type { CSSProperties, ReactNode } from 'react';
 import { DEFAULT_ACCENT_COLOR, type CharacterRecord } from '@/characters/bible';
 import { formatAffinity } from '@/lib/format';
 import { normalizeHex, withAlpha } from '@/ui/theme';
-import type { RelationshipPrefillProgress } from '@/wizard/relationshipPrefill';
+import {
+  RELATIONSHIP_DENSITY_MAX,
+  RELATIONSHIP_DENSITY_MIN,
+  candidateRelationshipPairs,
+  relationshipDensityMeta,
+  relationshipDensityTargetRange,
+  type RelationshipPrefillProgress,
+} from '@/wizard/relationshipPrefill';
 import {
   METER_MAX,
   METER_MIN,
@@ -28,6 +35,8 @@ interface RelationshipsStepProps {
   selectedCast: CharacterRecord | null;
   prefill: RelationshipPrefillProgress | null;
   prefillRunning: boolean;
+  relationshipDensity: number;
+  setRelationshipDensity: (value: number) => void;
   meterError?: string;
   relationshipErrors: Record<string, string | undefined>;
   setSelectedCastId: (id: string) => void;
@@ -43,6 +52,8 @@ export function RelationshipsStep({
   selectedCast,
   prefill,
   prefillRunning,
+  relationshipDensity,
+  setRelationshipDensity,
   meterError,
   relationshipErrors,
   setSelectedCastId,
@@ -153,6 +164,9 @@ export function RelationshipsStep({
   const protagonistName = protagonistRelationshipTargetName(draft);
   const protagonistAccent = normalizeHex(draft.protagonist.accentColor) ?? DEFAULT_ACCENT_COLOR;
   const protagonistInitial = (protagonistName[0] ?? '?').toUpperCase();
+  const totalPairs = candidateRelationshipPairs(selectedCharacters.map((c) => c.id)).length;
+  const densityMeta = relationshipDensityMeta(relationshipDensity);
+  const densityTarget = relationshipDensityTargetRange(totalPairs, relationshipDensity);
 
   return (
     <>
@@ -184,6 +198,31 @@ export function RelationshipsStep({
             <span className={styles.bentoKicker}>01 // BONDS &amp; STARTING METERS</span>
             <span className={styles.bentoLine} />
           </div>
+          {totalPairs > 0 && (
+            <div className={styles.field} style={{ marginBottom: 14 }}>
+              <div className={styles.fieldHead}>
+                <label htmlFor="rel-density-slider" className={styles.fieldLabel}>
+                  AI interconnectedness
+                </label>
+                <span className={styles.countdown}>
+                  {densityMeta.label} · ~{densityTarget.min}–{densityTarget.max} of {totalPairs}{' '}
+                  pair{totalPairs === 1 ? '' : 's'}
+                </span>
+              </div>
+              <input
+                id="rel-density-slider"
+                type="range"
+                min={RELATIONSHIP_DENSITY_MIN}
+                max={RELATIONSHIP_DENSITY_MAX}
+                step={1}
+                value={relationshipDensity}
+                disabled={prefillRunning}
+                onChange={(event) => setRelationshipDensity(Number(event.target.value))}
+                aria-valuetext={`${densityMeta.label}: roughly ${densityTarget.min} to ${densityTarget.max} of ${totalPairs} pairs`}
+              />
+              <span className={styles.hint}>{densityMeta.description}</span>
+            </div>
+          )}
           <div className={styles.castLayout}>
             <aside className={styles.castListPane} aria-label="Relationships cast list">
               <CastListSidebar

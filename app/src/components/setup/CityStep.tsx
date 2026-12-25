@@ -150,7 +150,7 @@ export function CityStep({
               </select>
               <span className={styles.datePreviewText} aria-live="polite">
                 {formatStartDate(draft.startDate)}
-                {dateFellBack ? ' · today' : ''}
+                {dateFellBack ? ' · default' : ''}
               </span>
             </div>
           </div>

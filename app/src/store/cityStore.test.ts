@@ -32,8 +32,8 @@ describe('useCity', () => {
     expect(useCity.getState().loaded).toBe(true);
     expect(useCity.getState().loading).toBe(false);
     expect(useCity.getState().error).toBeNull();
-    expect(useCity.getState().city?.places).toHaveLength(8);
-    expect(useGame.getState().library).toEqual({ places: 8, characters: 0 });
+    expect(useCity.getState().city?.places).toHaveLength(10);
+    expect(useGame.getState().library).toEqual({ places: 10, characters: 0 });
     expect(await platform.city.read()).toBeNull();
     expect(await platform.places.listIds()).toEqual([]);
 
@@ -53,24 +53,24 @@ describe('useCity', () => {
     expect(useGame.getState().library.places).toBe(3);
 
     const cityFile = JSON.parse((await platform.city.read())!) as Record<string, unknown>;
-    expect(cityFile).toMatchObject({ cityName: 'Lantern City', updatedAt: 1234 });
+    expect(cityFile).toMatchObject({ cityName: 'St. Clair Falls', updatedAt: 1234 });
     expect(cityFile).not.toHaveProperty('places');
 
     const placeIds = await platform.places.listIds();
-    expect(placeIds.sort()).toEqual(['corner_cafe', 'fifth_street_library', 'old_town_diner']);
-    const corner = JSON.parse((await platform.places.readJson('corner_cafe'))!) as Record<
+    expect(placeIds.sort()).toEqual(['falls_view_diner', 'granite_and_pour', 'st_clair_athenaeum']);
+    const corner = JSON.parse((await platform.places.readJson('granite_and_pour'))!) as Record<
       string,
       unknown
     >;
-    expect(corner).toMatchObject({ id: 'corner_cafe', name: 'The Corner Café' });
+    expect(corner).toMatchObject({ id: 'granite_and_pour', name: 'Granite & Pour' });
 
     // A fresh visit (store reset) reads the saved files back in their saved order.
     useCity.setState({ city: null, loaded: false, loading: false, error: null });
     await useCity.getState().load();
     expect(useCity.getState().city?.places.map((place) => place.id)).toEqual([
-      'corner_cafe',
-      'old_town_diner',
-      'fifth_street_library',
+      'granite_and_pour',
+      'falls_view_diner',
+      'st_clair_athenaeum',
     ]);
     expect(useCity.getState().city?.updatedAt).toBe(1234);
     expect(useGame.getState().library.places).toBe(3);
@@ -95,12 +95,12 @@ describe('useCity', () => {
     const record = buildCityRecord(base, drafts, 99);
     const saved = await useCity
       .getState()
-      .save(record, [{ placeId: 'corner_cafe', file: pending.file, blob: pending.blob }]);
+      .save(record, [{ placeId: 'granite_and_pour', file: pending.file, blob: pending.blob }]);
     expect(saved.places[0]!.images).toMatchObject([
       { time: 'morning', file: 'morning.png', name: 'window.png' },
     ]);
-    expect(await platform.places.listImages('corner_cafe')).toEqual(['morning.png']);
-    expect(await (await platform.places.readImage('corner_cafe', 'morning.png'))!.text()).toBe(
+    expect(await platform.places.listImages('granite_and_pour')).toEqual(['morning.png']);
+    expect(await (await platform.places.readImage('granite_and_pour', 'morning.png'))!.text()).toBe(
       'window-bytes',
     );
 
@@ -120,9 +120,9 @@ describe('useCity', () => {
     expect(useCity.getState().error).toBe(
       'Could not read the saved city library; showing the built-in starter city.',
     );
-    expect(useCity.getState().city?.cityName).toBe('Lantern City');
-    expect(useCity.getState().city?.places).toHaveLength(8);
-    expect(useGame.getState().library.places).toBe(8);
+    expect(useCity.getState().city?.cityName).toBe('St. Clair Falls');
+    expect(useCity.getState().city?.places).toHaveLength(10);
+    expect(useGame.getState().library.places).toBe(10);
   });
 
   it('leaves the store and library count unchanged when saving fails', async () => {
@@ -139,7 +139,7 @@ describe('useCity', () => {
     ).rejects.toThrow('disk full');
 
     expect(useCity.getState().city).toBe(before);
-    expect(useGame.getState().library.places).toBe(8);
+    expect(useGame.getState().library.places).toBe(10);
     expect(await platform.city.read()).toBeNull();
     expect(await platform.places.listIds()).toEqual([]);
   });

@@ -202,47 +202,50 @@ describe('CityScreen', () => {
     expect(useUI.getState().screen).toBe('authoringCity');
     expect(screen.getByRole('listbox', { name: 'Places' })).toBeInTheDocument();
 
-    // City core details are editable as the Default Setup.
+    // City core details live in the Default Setup modal, behind an Edit details button.
     const setup = screen.getByRole('region', { name: 'Default setup' });
     expect(
       within(setup).getByRole('heading', { level: 2, name: 'Default Setup' }),
     ).toBeInTheDocument();
     expect(within(setup).queryByText('Fixed · read-only')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('City name')).toHaveValue('Lantern City');
-    expect(screen.getByLabelText('City name')).toHaveAttribute('maxlength', '80');
-    const premise = screen.getByLabelText('City Premise') as HTMLTextAreaElement;
+    expect(screen.queryByLabelText('City Premise')).not.toBeInTheDocument();
+
+    const editBtn = within(setup).getByRole('button', { name: 'Edit details' });
+    expect(editBtn).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(editBtn);
+
+    const modal = screen.getByRole('dialog', { name: 'Default Setup' });
+    expect(within(modal).getByLabelText('City name')).toHaveValue(DEFAULT_CITY.cityName);
+    expect(within(modal).getByLabelText('City name')).toHaveAttribute('maxlength', '80');
+    const premise = within(modal).getByLabelText('City Premise') as HTMLTextAreaElement;
     expect(premise).toHaveValue(DEFAULT_CITY.premise);
     expect(premise.value).toContain('{{city}}');
-    expect(premise.value).not.toContain('Lantern City');
+    expect(premise.value).not.toContain(DEFAULT_CITY.cityName);
     expect(premise).toHaveAttribute('maxlength', '2000');
-    expect(screen.getByLabelText('Style guide')).toHaveValue(DEFAULT_CITY.styleGuide);
-    expect(screen.getByLabelText('Style guide')).toHaveAttribute('maxlength', '4000');
-    const opening = screen.getByLabelText('Opening narration prompt') as HTMLTextAreaElement;
+    expect(within(modal).getByLabelText('Style guide')).toHaveValue(DEFAULT_CITY.styleGuide);
+    expect(within(modal).getByLabelText('Style guide')).toHaveAttribute('maxlength', '4000');
+    const opening = within(modal).getByLabelText(
+      'Opening narration prompt',
+    ) as HTMLTextAreaElement;
     expect(opening).toHaveValue(DEFAULT_CITY.openingInstructions);
     expect(opening.value).toContain('{{city}}');
     expect(opening).toHaveAttribute('maxlength', '2000');
+    expect(within(modal).getByLabelText('Spring')).toHaveValue(DEFAULT_CITY.seasonNotes?.spring);
+    expect(within(modal).getByLabelText('Summer')).toHaveValue(DEFAULT_CITY.seasonNotes?.summer);
+    expect(within(modal).getByLabelText('Autumn')).toHaveValue(DEFAULT_CITY.seasonNotes?.autumn);
+    expect(within(modal).getByLabelText('Winter')).toHaveValue(DEFAULT_CITY.seasonNotes?.winter);
 
-    fireEvent.click(within(setup).getByRole('button', { name: 'Hide details' }));
-    expect(within(setup).getByRole('button', { name: 'Show details' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-    expect(screen.getByLabelText('City Premise')).not.toBeVisible();
-    fireEvent.click(within(setup).getByRole('button', { name: 'Show details' }));
-    expect(within(setup).getByRole('button', { name: 'Hide details' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-    expect(screen.getByLabelText('City Premise')).toBeVisible();
+    fireEvent.click(within(modal).getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog', { name: 'Default Setup' })).not.toBeInTheDocument();
 
-    // Starter destinations: eight places, with the apartment never listed.
+    // Starter destinations: ten places, with the apartment never listed.
     expect(optionNames()).toEqual(DEFAULT_CITY.places.map((place) => place.name));
-    expect(options()).toHaveLength(8);
+    expect(options()).toHaveLength(DEFAULT_CITY.places.length);
     expect(
       within(optionsRoot()).queryByRole('option', { name: /Apartment/ }),
     ).not.toBeInTheDocument();
-    expect(selectedOption()).toHaveTextContent('The Corner Café');
-    expect(selectedOption()).toHaveTextContent('A corner café with a window seat');
+    expect(selectedOption()).toHaveTextContent(DEFAULT_CITY.places[0]!.name);
+    expect(selectedOption()).toHaveTextContent(DEFAULT_CITY.places[0]!.summary);
     expect(selectedOption().querySelector('[data-icon]')).toHaveAttribute('data-icon', 'coffee');
     expect(useGame.getState().library).toEqual({ places: 8, characters: 0 });
 

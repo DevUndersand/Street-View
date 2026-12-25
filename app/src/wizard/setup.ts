@@ -66,7 +66,7 @@ import {
   normalizeCharacterHome,
   type CharacterHome,
 } from '@/characters/home';
-import { tagCityName } from '@/city/cityTag';
+import { DEFAULT_CITY_NAME, tagCityName } from '@/city/cityTag';
 import { normalizeHex } from '@/ui/theme';
 import apartmentConfig from '../../config/apartment.json';
 import tonePaceConfig from '../../config/tonePace.json';
@@ -462,10 +462,16 @@ export function todayIsoDate(now: number = Date.now()): string {
   return `${year}-${month}-${day}`;
 }
 
-/** Valid `YYYY-MM-DD` dates pass through; blank/invalid values fall back to today. */
+/** Default Day-1 start date: Spring / March 1st of the current year. */
+export function defaultStartDate(now: number = Date.now()): string {
+  const year = String(new Date(now).getFullYear()).padStart(4, '0');
+  return `${year}-03-01`;
+}
+
+/** Valid `YYYY-MM-DD` dates pass through; blank/invalid values fall back to Spring (March 1st). */
 export function normalizeStartDate(value: string, now: number = Date.now()): string {
   const trimmed = value.trim();
-  return isValidStartDate(trimmed) ? trimmed : todayIsoDate(now);
+  return isValidStartDate(trimmed) ? trimmed : defaultStartDate(now);
 }
 
 /** Full readable Day-1 date, e.g. `Thursday 17 December 2026`. */
@@ -588,7 +594,7 @@ export function createSetupDraft(
     },
     allowOverStatMax: false,
     skills: [],
-    startDate: todayIsoDate(now),
+    startDate: defaultStartDate(now),
     tone: DEFAULT_TONE,
     customTone: '',
     pace: DEFAULT_PACE,
@@ -1471,7 +1477,7 @@ export function buildNewGameSnapshot(
   >,
   now: number = Date.now(),
 ): NewGameSnapshot {
-  const cityName = draft.city.cityName.trim() || city.cityName.trim() || 'Lantern City';
+  const cityName = draft.city.cityName.trim() || city.cityName.trim() || DEFAULT_CITY_NAME;
   const premise = tagCityName(draft.city.premise.trim() || city.premise, cityName).slice(
     0,
     CITY_LIMITS.premise,

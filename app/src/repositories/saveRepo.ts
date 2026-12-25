@@ -38,6 +38,7 @@ import {
   normalizeCharacterHome,
 } from '@/characters/home';
 import type { MessageThreads } from '@/messaging/messages';
+import { normalizeSeasonSummaries } from '@/city/seasonRollover';
 import type { SeasonSummary } from '@/city/calendarDates';
 import { normalizeDirectorState, type DirectorState } from '@/director/directorV1';
 import { resolveCityTag } from '@/city/cityTag';
@@ -564,6 +565,9 @@ function withNormalizedSave(save: GameSave): GameSave {
   const director = normalizeDirectorState(save.director);
   if (director) next.director = director;
   else delete next.director;
+  const seasonSummaries = normalizeSeasonSummaries(save.seasonSummaries);
+  if (seasonSummaries) next.seasonSummaries = seasonSummaries;
+  else delete next.seasonSummaries;
   // Drop the obsolete saved turn counter from older saves/slots.
   delete (next as unknown as Record<string, unknown>).turn;
   return next;

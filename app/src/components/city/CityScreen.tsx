@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { platform } from '@/platform';
 import { requestErrorMessage } from '@/ai/modelRequest';
 import type { ChatMessage } from '@/ai/provider';
+import { SEASON_IDS, SEASON_LABELS, SEASON_NOTE_MAX } from '@/city/calendarDates';
 import {
   CITY_LIMITS,
   PLACE_LIMITS,
@@ -79,6 +80,7 @@ const EMPTY_SETUP: CitySetup = {
   premise: '',
   styleGuide: '',
   openingInstructions: '',
+  seasonNotes: {},
 };
 
 /**
@@ -99,7 +101,7 @@ export function CityScreen() {
   const [setupDraft, setSetupDraft] = useState<CitySetup>(EMPTY_SETUP);
   const [entries, setEntries] = useState<PlaceDraft[]>([]);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [cityOpen, setCityOpen] = useState(true);
+  const [cityOpen, setCityOpen] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
@@ -211,7 +213,7 @@ export function CityScreen() {
   const saving = savingTarget !== null || archiving;
   const busy = saving || duplicating;
   const setupError = (field: keyof CitySetup): string | undefined =>
-    showErrors ? setupErrors[field] : undefined;
+    showErrors && field !== 'seasonNotes' ? setupErrors[field] : undefined;
   const updateSetup = (patch: Partial<CitySetup>) => {
     setSetupDraft((previous) => ({ ...previous, ...patch }));
     setNotice(null);
@@ -971,111 +973,13 @@ export function CityScreen() {
                 <button
                   type="button"
                   className={styles.cityToggle}
+                  aria-haspopup="dialog"
                   aria-expanded={cityOpen}
-                  aria-controls="city-default-details"
-                  onClick={() => setCityOpen((open) => !open)}
+                  aria-controls="city-default-details-modal"
+                  onClick={() => setCityOpen(true)}
                 >
-                  <span className={styles.unskew}>
-                    {cityOpen ? 'Hide details' : 'Show details'}
-                    <span
-                      className={`${styles.chevron} ${cityOpen ? styles.chevronOpen : ''}`}
-                      aria-hidden="true"
-                    >
-                      ▾
-                    </span>
-                  </span>
+                  <span className={styles.unskew}>Edit details</span>
                 </button>
-              </div>
-              <div id="city-default-details" className={styles.cityDetails} hidden={!cityOpen}>
-                <div className={styles.cityField}>
-                  <label htmlFor="city-name" className={styles.cityLabel}>
-                    City name
-                  </label>
-                  <input
-                    id="city-name"
-                    className={`${styles.input} ${setupError('cityName') ? styles.invalid : ''}`}
-                    type="text"
-                    value={setupDraft.cityName}
-                    maxLength={CITY_LIMITS.cityName}
-                    autoComplete="off"
-                    spellCheck={false}
-                    aria-invalid={setupError('cityName') ? true : undefined}
-                    aria-describedby={setupError('cityName') ? 'city-name-error' : undefined}
-                    onChange={(event) => updateSetup({ cityName: event.target.value })}
-                  />
-                  {setupError('cityName') && (
-                    <p id="city-name-error" className={styles.fieldError} role="alert">
-                      {setupError('cityName')}
-                    </p>
-                  )}
-                </div>
-                <div className={styles.cityField}>
-                  <label htmlFor="city-premise" className={styles.cityLabel}>
-                    City Premise
-                  </label>
-                  <textarea
-                    id="city-premise"
-                    className={`${styles.textarea} ${styles.cityTextarea} ${setupError('premise') ? styles.invalid : ''}`}
-                    value={setupDraft.premise}
-                    maxLength={CITY_LIMITS.premise}
-                    rows={4}
-                    spellCheck={false}
-                    aria-invalid={setupError('premise') ? true : undefined}
-                    aria-describedby={setupError('premise') ? 'city-premise-error' : undefined}
-                    onChange={(event) => updateSetup({ premise: event.target.value })}
-                  />
-                  {setupError('premise') && (
-                    <p id="city-premise-error" className={styles.fieldError} role="alert">
-                      {setupError('premise')}
-                    </p>
-                  )}
-                </div>
-                <div className={styles.cityField}>
-                  <label htmlFor="city-style-guide" className={styles.cityLabel}>
-                    Style guide
-                  </label>
-                  <textarea
-                    id="city-style-guide"
-                    className={`${styles.textarea} ${styles.cityTextarea} ${setupError('styleGuide') ? styles.invalid : ''}`}
-                    value={setupDraft.styleGuide}
-                    maxLength={CITY_LIMITS.styleGuide}
-                    rows={4}
-                    spellCheck={false}
-                    aria-invalid={setupError('styleGuide') ? true : undefined}
-                    aria-describedby={
-                      setupError('styleGuide') ? 'city-style-guide-error' : undefined
-                    }
-                    onChange={(event) => updateSetup({ styleGuide: event.target.value })}
-                  />
-                  {setupError('styleGuide') && (
-                    <p id="city-style-guide-error" className={styles.fieldError} role="alert">
-                      {setupError('styleGuide')}
-                    </p>
-                  )}
-                </div>
-                <div className={styles.cityField}>
-                  <label htmlFor="city-opening" className={styles.cityLabel}>
-                    Opening narration prompt
-                  </label>
-                  <textarea
-                    id="city-opening"
-                    className={`${styles.textarea} ${styles.cityTextarea} ${setupError('openingInstructions') ? styles.invalid : ''}`}
-                    value={setupDraft.openingInstructions}
-                    maxLength={CITY_LIMITS.openingInstructions}
-                    rows={4}
-                    spellCheck={false}
-                    aria-invalid={setupError('openingInstructions') ? true : undefined}
-                    aria-describedby={
-                      setupError('openingInstructions') ? 'city-opening-error' : undefined
-                    }
-                    onChange={(event) => updateSetup({ openingInstructions: event.target.value })}
-                  />
-                  {setupError('openingInstructions') && (
-                    <p id="city-opening-error" className={styles.fieldError} role="alert">
-                      {setupError('openingInstructions')}
-                    </p>
-                  )}
-                </div>
               </div>
             </section>
           </div>
@@ -1211,6 +1115,158 @@ export function CityScreen() {
             void handleImportArchive();
           }}
         />
+      )}
+
+      {cityOpen && (
+        <Modal
+          labelledBy="city-default-details-title"
+          wide
+          onClose={() => setCityOpen(false)}
+          header={
+            <div className={styles.dialogHeader}>
+              <h2 id="city-default-details-title" className={styles.dialogTitle}>
+                Default Setup
+              </h2>
+            </div>
+          }
+          footer={
+            <div className={styles.dialogFooter}>
+              <button
+                type="button"
+                className={styles.btnPrimary}
+                onClick={() => setCityOpen(false)}
+              >
+                <span className={styles.unskew}>Done</span>
+              </button>
+            </div>
+          }
+        >
+          <div id="city-default-details-modal" className={styles.cityModalBody}>
+            <div className={styles.cityField}>
+              <label htmlFor="city-name" className={styles.cityLabel}>
+                City name
+              </label>
+              <input
+                id="city-name"
+                className={`${styles.input} ${setupError('cityName') ? styles.invalid : ''}`}
+                type="text"
+                value={setupDraft.cityName}
+                maxLength={CITY_LIMITS.cityName}
+                autoComplete="off"
+                spellCheck={false}
+                aria-invalid={setupError('cityName') ? true : undefined}
+                aria-describedby={setupError('cityName') ? 'city-name-error' : undefined}
+                onChange={(event) => updateSetup({ cityName: event.target.value })}
+              />
+              {setupError('cityName') && (
+                <p id="city-name-error" className={styles.fieldError} role="alert">
+                  {setupError('cityName')}
+                </p>
+              )}
+            </div>
+            <div className={styles.cityModalGrid}>
+              <div className={styles.cityField}>
+                <label htmlFor="city-premise" className={styles.cityLabel}>
+                  City Premise
+                </label>
+                <textarea
+                  id="city-premise"
+                  className={`${styles.textarea} ${styles.cityTextarea} ${setupError('premise') ? styles.invalid : ''}`}
+                  value={setupDraft.premise}
+                  maxLength={CITY_LIMITS.premise}
+                  rows={5}
+                  spellCheck={false}
+                  aria-invalid={setupError('premise') ? true : undefined}
+                  aria-describedby={setupError('premise') ? 'city-premise-error' : undefined}
+                  onChange={(event) => updateSetup({ premise: event.target.value })}
+                />
+                {setupError('premise') && (
+                  <p id="city-premise-error" className={styles.fieldError} role="alert">
+                    {setupError('premise')}
+                  </p>
+                )}
+              </div>
+              <div className={styles.cityField}>
+                <label htmlFor="city-style-guide" className={styles.cityLabel}>
+                  Style guide
+                </label>
+                <textarea
+                  id="city-style-guide"
+                  className={`${styles.textarea} ${styles.cityTextarea} ${setupError('styleGuide') ? styles.invalid : ''}`}
+                  value={setupDraft.styleGuide}
+                  maxLength={CITY_LIMITS.styleGuide}
+                  rows={5}
+                  spellCheck={false}
+                  aria-invalid={setupError('styleGuide') ? true : undefined}
+                  aria-describedby={
+                    setupError('styleGuide') ? 'city-style-guide-error' : undefined
+                  }
+                  onChange={(event) => updateSetup({ styleGuide: event.target.value })}
+                />
+                {setupError('styleGuide') && (
+                  <p id="city-style-guide-error" className={styles.fieldError} role="alert">
+                    {setupError('styleGuide')}
+                  </p>
+                )}
+              </div>
+              <div className={styles.cityField}>
+                <label htmlFor="city-opening" className={styles.cityLabel}>
+                  Opening narration prompt
+                </label>
+                <textarea
+                  id="city-opening"
+                  className={`${styles.textarea} ${styles.cityTextarea} ${setupError('openingInstructions') ? styles.invalid : ''}`}
+                  value={setupDraft.openingInstructions}
+                  maxLength={CITY_LIMITS.openingInstructions}
+                  rows={5}
+                  spellCheck={false}
+                  aria-invalid={setupError('openingInstructions') ? true : undefined}
+                  aria-describedby={
+                    setupError('openingInstructions') ? 'city-opening-error' : undefined
+                  }
+                  onChange={(event) => updateSetup({ openingInstructions: event.target.value })}
+                />
+                {setupError('openingInstructions') && (
+                  <p id="city-opening-error" className={styles.fieldError} role="alert">
+                    {setupError('openingInstructions')}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className={styles.cityModalSection}>
+              <h3 className={styles.cityLabel}>Season summaries</h3>
+              <div className={styles.cityModalSeasons}>
+                {SEASON_IDS.map((season) => {
+                  const id = `city-season-${season}`;
+                  return (
+                    <div key={season} className={styles.cityField}>
+                      <label htmlFor={id} className={styles.cityLabel}>
+                        {SEASON_LABELS[season]}
+                      </label>
+                      <textarea
+                        id={id}
+                        className={`${styles.textarea} ${styles.cityTextarea}`}
+                        value={setupDraft.seasonNotes?.[season] ?? ''}
+                        maxLength={SEASON_NOTE_MAX}
+                        rows={3}
+                        spellCheck={false}
+                        placeholder={`Optional atmosphere, weather, and rhythms for ${SEASON_LABELS[season].toLowerCase()}.`}
+                        onChange={(event) =>
+                          updateSetup({
+                            seasonNotes: {
+                              ...(setupDraft.seasonNotes ?? {}),
+                              [season]: event.target.value,
+                            },
+                          })
+                        }
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {dialog?.type === 'remove' && removeTarget && (

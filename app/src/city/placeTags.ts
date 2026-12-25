@@ -6,7 +6,7 @@
  */
 import { containsJsonObject, stripToJsonObject } from '@/ai/modelJson';
 import { requestStructured } from '@/ai/modelRequest';
-import { PROMPTS } from '@/ai/prompts';
+import { PROMPTS, renderPrompt } from '@/ai/prompts';
 import type { ChatMessage } from '@/ai/provider';
 import type { EngineConnection } from '@/engine/connections';
 import type { Settings } from '@/schemas';
@@ -24,7 +24,7 @@ export interface PlaceTagSource {
 }
 
 export function placeBackgroundTagsSystemPrompt(): string {
-  return PROMPTS.placeBackgroundTags.systemPrompt;
+  return renderPrompt(PROMPTS.placeBackgroundTags.systemPrompt);
 }
 
 /** Render the place fields relevant to background visuals as Markdown. */

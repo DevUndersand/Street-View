@@ -17,6 +17,7 @@ import {
   MINOR_CHARACTER_SUMMARY_MAX,
   createMinorCharacter,
 } from '@/characters/minor';
+import { IMPORTANT_DATE_LIMITS, type ImportantDate } from '@/city/calendarDates';
 import type { CityRecord } from '@/city/city';
 import {
   generationTaskIndex,
@@ -335,24 +336,136 @@ export function GenerateStep({
 
     if (task.stage === 'seasonEvents') {
       const events = draft.importantDates ?? [];
+      const placeOptions = [...new Set(draft.placeIds)].map((id) => ({
+        id,
+        name: draft.places[id]?.name.trim() || placeById.get(id)?.name.trim() || id,
+      }));
+      const updateEvent = (id: string, patch: Partial<ImportantDate>) => {
+        mutate((previous) => ({
+          ...previous,
+          importantDates: (previous.importantDates ?? []).map((entry) =>
+            entry.id === id ? { ...entry, ...patch } : entry,
+          ),
+        }));
+      };
+      const removeEvent = (id: string) => {
+        mutate((previous) => ({
+          ...previous,
+          importantDates: (previous.importantDates ?? []).filter((entry) => entry.id !== id),
+        }));
+      };
       return (
         <div className={styles.field}>
           <span className={styles.fieldLabel}>Opening-season events</span>
           {events.length === 0 ? (
             <p className={styles.hint}>No seasonal events generated yet.</p>
           ) : (
-            <ul className={styles.reviewBullets} aria-label="Generated season events">
-              {events.map((event) => (
-                <li key={event.id}>
-                  <strong>
-                    {event.year ? `${event.year}-` : ''}
-                    {String(event.month).padStart(2, '0')}-{String(event.day).padStart(2, '0')}
-                  </strong>{' '}
-                  ({event.scale}) · <strong>{event.title}</strong>
-                  {event.detail ? `: ${event.detail}` : ''}
-                </li>
-              ))}
-            </ul>
+            <div className={styles.stack} aria-label="Generated season events">
+              {events.map((event, index) => {
+                const defaultYear =
+                  Number(normalizeStartDate(draft.startDate).slice(0, 4)) ||
+                  new Date().getUTCFullYear();
+                const dateValue = `${String(event.year ?? defaultYear).padStart(4, '0')}-${String(event.month).padStart(2, '0')}-${String(event.day).padStart(2, '0')}`;
+                const locationValue = event.locationId
+                  ? event.locationId
+                  : event.newLocation
+                    ? '__new__'
+                    : '';
+                return (
+                  <div
+                    key={event.id}
+                    className={styles.cardInset ?? styles.field}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 8,
+                      padding: '10px 12px',
+                      border: '1px solid var(--line)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <input
+                          type="date"
+                          className={styles.input}
+                          aria-label={`Event ${index + 1} date`}
+                          value={dateValue}
+                          onChange={(e) => {
+                            const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(e.target.value);
+                            if (!match) return;
+                            const nextYear = Number(match[1]);
+                            const nextMonth = Number(match[2]);
+                            const nextDay = Number(match[3]);
+                            updateEvent(event.id, {
+                              ...(event.year !== undefined ? { year: nextYear } : null),
+                              month: nextMonth,
+                              day: nextDay,
+                            });
+                          }}
+                        />
+                        <span className={styles.fieldLabel}>{event.scale}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className={styles.btnGhostDanger}
+                        aria-label={`Remove event ${index + 1}`}
+                        onClick={() => removeEvent(event.id)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      className={styles.input}
+                      aria-label={`Event ${index + 1} title`}
+                      value={event.title}
+                      maxLength={IMPORTANT_DATE_LIMITS.title}
+                      spellCheck={false}
+                      onChange={(e) => updateEvent(event.id, { title: e.target.value })}
+                    />
+                    <textarea
+                      className={styles.textarea}
+                      aria-label={`Event ${index + 1} detail`}
+                      rows={2}
+                      value={event.detail}
+                      maxLength={IMPORTANT_DATE_LIMITS.detail}
+                      spellCheck={false}
+                      onChange={(e) => updateEvent(event.id, { detail: e.target.value })}
+                    />
+                    <select
+                      className={styles.select}
+                      aria-label={`Event ${index + 1} location`}
+                      value={locationValue}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '__new__') {
+                          updateEvent(event.id, { locationId: undefined, newLocation: true });
+                        } else if (!val) {
+                          updateEvent(event.id, { locationId: undefined, newLocation: false });
+                        } else {
+                          updateEvent(event.id, { locationId: val, newLocation: false });
+                        }
+                      }}
+                    >
+                      <option value="">No specific venue</option>
+                      <option value="__new__">New location (unlisted venue)</option>
+                      {placeOptions.map((place) => (
+                        <option key={place.id} value={place.id}>
+                          {place.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
       );

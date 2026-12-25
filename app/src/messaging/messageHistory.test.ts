@@ -148,7 +148,7 @@ describe('message history prompt and parser', () => {
     const prompt = buildMessageHistoryPrompt(save, 'maya_chen');
     expect(prompt.systemPrompt).toBe(messageHistorySystemPrompt());
     expect(prompt.messages).toHaveLength(2);
-    expect(prompt.cityName).toBe('Lantern City');
+    expect(prompt.cityName).toBe('St. Clair Falls');
     expect(prompt.contactName).toBe('Maya Chen');
     expect(prompt.throughMessageCount).toBe(3);
     expect(prompt.recentTranscript).toContain('Want to meet at The Corner Café tomorrow?');

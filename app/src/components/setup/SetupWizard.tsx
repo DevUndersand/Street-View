@@ -89,6 +89,7 @@ import {
   type WizardStepId,
 } from '@/wizard/setup';
 import {
+  DEFAULT_RELATIONSHIP_DENSITY,
   prefillRelationships,
   relationshipsFromPrefill,
   type PrefillCastMember,
@@ -157,6 +158,9 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
   const [generation, setGeneration] = useState<GenerationProgress | null>(null);
   const generationController = useRef<AbortController | null>(null);
   const [prefill, setPrefill] = useState<RelationshipPrefillProgress | null>(null);
+  const [relationshipDensity, setRelationshipDensity] = useState<number>(
+    DEFAULT_RELATIONSHIP_DENSITY,
+  );
   const prefillController = useRef<AbortController | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -741,6 +745,13 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
           connection,
           settings,
           cast,
+          density: relationshipDensity,
+          city: {
+            cityName: draft.city.cityName,
+            premise: draft.city.premise,
+            tone: draft.tone === 'Custom' ? draft.customTone : draft.tone,
+            pace: draft.pace === 'Custom' ? draft.customPace : draft.pace,
+          },
           signal: controller.signal,
           onProgress: (progress) => {
             if (!controller.signal.aborted) setPrefill(progress);
@@ -1836,6 +1847,8 @@ export function SetupWizard({ initialSelection }: { initialSelection?: SetupDraf
             selectedCast={selectedCast}
             prefill={prefill}
             prefillRunning={prefillRunning}
+            relationshipDensity={relationshipDensity}
+            setRelationshipDensity={setRelationshipDensity}
             meterError={visibleField('meters')}
             relationshipErrors={showErrors ? (errors.relationshipErrors ?? {}) : {}}
             setSelectedCastId={setSelectedCastId}

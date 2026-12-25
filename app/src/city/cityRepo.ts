@@ -41,6 +41,9 @@ export function serializeCityFile(city: CityRecord): string {
     premise: city.premise,
     styleGuide: city.styleGuide,
     openingInstructions: city.openingInstructions,
+    ...(city.seasonNotes && Object.keys(city.seasonNotes).length > 0
+      ? { seasonNotes: city.seasonNotes }
+      : null),
     updatedAt: city.updatedAt,
   };
   return `${JSON.stringify(payload, null, 2)}\n`;
@@ -125,6 +128,7 @@ export async function loadCityRecord(
     premise: setup.premise,
     styleGuide: setup.styleGuide,
     openingInstructions: setup.openingInstructions,
+    ...(setup.seasonNotes ? { seasonNotes: setup.seasonNotes } : null),
     places,
     updatedAt: setup.updatedAt,
   };
