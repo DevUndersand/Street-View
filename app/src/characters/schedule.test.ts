@@ -34,6 +34,7 @@ function makeMember(overrides: Partial<SnapshotCastMember> = {}): SnapshotCastMe
     calendar: [],
     summary: 'Works at the corner cafe.',
     metProtagonist: true,
+    knowsName: true,
     gaveContactInfo: true,
     ...overrides,
   };

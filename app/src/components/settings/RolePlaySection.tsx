@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import type { Settings } from '@/schemas';
 import { Toggle } from '@/components/ui/Toggle';
+import { PromptEditorModal } from './PromptEditorModal';
 import styles from './RolePlaySection.module.css';
 
 interface RolePlaySectionProps {
@@ -34,32 +36,55 @@ const ROWS: readonly FlagRow[] = [
   },
 ];
 
-/** Role-play tab: NSFW, suggested replies, preview & edit summaries. */
+/** Role-play tab: NSFW, suggested replies, preview & edit summaries, and prompt editor. */
 export function RolePlaySection({ settings, onChange }: RolePlaySectionProps) {
+  const [promptEditorOpen, setPromptEditorOpen] = useState(false);
   return (
-    <div className={styles.card}>
-      {ROWS.map((row) => {
-        const titleId = `flag-${row.key}-title`;
-        const descId = `flag-${row.key}-desc`;
-        return (
-          <div key={row.key} className={styles.row}>
-            <div className={styles.copy}>
-              <span id={titleId} className={styles.rowTitle}>
-                {row.title}
-              </span>
-              <span id={descId} className={styles.rowDesc}>
-                {row.description}
-              </span>
+    <>
+      <div className={styles.card}>
+        {ROWS.map((row) => {
+          const titleId = `flag-${row.key}-title`;
+          const descId = `flag-${row.key}-desc`;
+          return (
+            <div key={row.key} className={styles.row}>
+              <div className={styles.copy}>
+                <span id={titleId} className={styles.rowTitle}>
+                  {row.title}
+                </span>
+                <span id={descId} className={styles.rowDesc}>
+                  {row.description}
+                </span>
+              </div>
+              <Toggle
+                checked={settings[row.key]}
+                onChange={(next) => onChange({ [row.key]: next })}
+                labelledBy={titleId}
+                describedBy={descId}
+              />
             </div>
-            <Toggle
-              checked={settings[row.key]}
-              onChange={(next) => onChange({ [row.key]: next })}
-              labelledBy={titleId}
-              describedBy={descId}
-            />
+          );
+        })}
+        <div className={styles.row}>
+          <div className={styles.copy}>
+            <span id="prompt-editor-row-title" className={styles.rowTitle}>
+              Prompt templates
+            </span>
+            <span id="prompt-editor-row-desc" className={styles.rowDesc}>
+              Customize system prompts, repair notes, and shared rules stored in JSON. Restore any
+              prompt back to its default from prompts.default.json anytime.
+            </span>
           </div>
-        );
-      })}
-    </div>
+          <button
+            type="button"
+            className={styles.actionBtn}
+            aria-describedby="prompt-editor-row-desc"
+            onClick={() => setPromptEditorOpen(true)}
+          >
+            Edit prompts…
+          </button>
+        </div>
+      </div>
+      {promptEditorOpen && <PromptEditorModal onClose={() => setPromptEditorOpen(false)} />}
+    </>
   );
 }

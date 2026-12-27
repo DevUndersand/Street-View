@@ -21,6 +21,7 @@ import {
 import type { GameSave } from '@/repositories/saveRepo';
 import { useSettings } from '@/store/settingsStore';
 import type { SnapshotCastMember } from '@/wizard/setup';
+import { useCastIconUrls } from '@/components/characters/useCharacterOutfits';
 import { initialsOf } from '../hubFormat';
 import styles from '../HomeScreen.module.css';
 import { avatarStyle, type AppProps } from './appShared';
@@ -50,6 +51,7 @@ export function MessagingApp({
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const iconUrls = useCastIconUrls(save.snapshot.castIds);
 
   useEffect(() => {
     setSelectedId(targetContactId ?? null);
@@ -398,10 +400,14 @@ export function MessagingApp({
                 >
                   <span
                     className={styles.avatar}
-                    style={avatarStyle(member.accentColor)}
+                    style={iconUrls[id] ? undefined : avatarStyle(member.accentColor)}
                     aria-hidden="true"
                   >
-                    {initialsOf(name)}
+                    {iconUrls[id] ? (
+                      <img src={iconUrls[id]} alt="" className={styles.avatarImg} />
+                    ) : (
+                      initialsOf(name)
+                    )}
                   </span>
                   <span className={styles.rMain}>
                     <span className={styles.rTitle}>{name}</span>

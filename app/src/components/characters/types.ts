@@ -34,7 +34,10 @@ export interface SpriteGenerationJob {
  * One image slot: a mood sprite for a specific outfit (one per mood per outfit)
  * or the character's home background.
  */
-export type ImageSlot = { kind: 'mood'; mood: MoodId; outfitId: string } | { kind: 'home' };
+export type ImageSlot =
+  | { kind: 'mood'; mood: MoodId; outfitId: string }
+  | { kind: 'home' }
+  | { kind: 'icon' };
 
 export interface PendingImageData {
   blob: Blob;
@@ -47,7 +50,7 @@ export interface PendingImageData {
 /** One image in the editor's draft (already in the folder, or pending upload). */
 export interface DraftImage {
   key: string;
-  kind: 'mood' | 'home';
+  kind: 'mood' | 'home' | 'icon';
   /** Which mood this sprite is for (mood images only). */
   mood?: MoodId;
   /** Which outfit this sprite belongs to (mood images only; omitted = default). */

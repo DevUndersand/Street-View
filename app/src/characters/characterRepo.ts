@@ -124,6 +124,7 @@ function fileBaseFor(
     .slice(0, 32);
   if (stem) return stem;
   if (kind === 'home') return 'home-background';
+  if (kind === 'icon') return 'icon';
   const prefix = outfitId && outfitId !== DEFAULT_OUTFIT_ID ? `${outfitId}-` : '';
   return `${prefix}${mood ?? 'mood'}-sprite`;
 }

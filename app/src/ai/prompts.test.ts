@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { APP_SETTINGS, PROMPTS, characterContentRule, renderPrompt } from './prompts';
+import {
+  APP_SETTINGS,
+  DEFAULT_PROMPTS,
+  PROMPT_ENTRIES,
+  PROMPTS,
+  characterContentRule,
+  extractPromptPlaceholders,
+  loadPromptOverrides,
+  parsePromptOverridesJson,
+  renderPrompt,
+  resetAllPromptOverrides,
+  savePromptOverrides,
+} from './prompts';
 import {
   characterCardImportSystemPrompt,
   generationSystemPrompt,
@@ -93,12 +105,12 @@ describe('config folder: prompts and settings', () => {
     // Variables really come from config.
     expect(generationSystemPrompt(false)).toContain('set in {{city}}');
     expect(generationSystemPrompt(false)).toContain('Describe physical appearance');
-    expect(generationSystemPrompt(false)).toContain(PROMPTS.character.contentRules.pg13);
-    expect(generationSystemPrompt(false)).not.toContain(PROMPTS.character.contentRules.mature);
-    expect(generationSystemPrompt(true)).toContain(PROMPTS.character.contentRules.mature);
+    expect(generationSystemPrompt(false)).toContain(PROMPTS.shared.contentRules.pg13);
+    expect(generationSystemPrompt(false)).not.toContain(PROMPTS.shared.contentRules.mature);
+    expect(generationSystemPrompt(true)).toContain(PROMPTS.shared.contentRules.mature);
     expect(generationSystemPrompt(false)).toContain('"statPreference"');
-    expect(characterContentRule(false)).toBe(PROMPTS.character.contentRules.pg13);
-    expect(characterContentRule(true)).toBe(PROMPTS.character.contentRules.mature);
+    expect(characterContentRule(false)).toBe(PROMPTS.shared.contentRules.pg13);
+    expect(characterContentRule(true)).toBe(PROMPTS.shared.contentRules.mature);
     expect(relationshipDecideSystemPrompt()).toContain('Unknown, Acquaintance');
     expect(placeGenerationSystemPrompt()).toContain('apartment, cafe, diner');
     expect(placeGenerationUserMessage('a rooftop bar', ['The Corner Café'])).toContain(
@@ -130,13 +142,13 @@ describe('config folder: prompts and settings', () => {
     expect(sceneStartSystemPrompt()).toContain('Player Action');
     expect(sceneStartSystemPrompt()).toContain('<!-- id: cast:hana_uzaki -->');
     expect(sceneStartSystemPrompt()).toContain('Suggested replies are enabled');
-    expect(sceneStartSystemPrompt()).toContain(PROMPTS.sceneStart.contentRules.pg13);
-    expect(sceneStartSystemPrompt()).not.toContain(PROMPTS.sceneStart.contentRules.mature);
+    expect(sceneStartSystemPrompt()).toContain(PROMPTS.shared.contentRules.pg13);
+    expect(sceneStartSystemPrompt()).not.toContain(PROMPTS.shared.contentRules.mature);
     expect(sceneStartSystemPrompt({ nsfw: true })).toContain(
-      PROMPTS.sceneStart.contentRules.mature,
+      PROMPTS.shared.contentRules.mature,
     );
     expect(sceneStartSystemPrompt({ nsfw: true })).not.toContain(
-      PROMPTS.sceneStart.contentRules.pg13,
+      PROMPTS.shared.contentRules.pg13,
     );
     expect(sceneStartSystemPrompt({ suggestedReplies: false })).toContain(
       'Suggested replies are disabled',
@@ -147,9 +159,9 @@ describe('config folder: prompts and settings', () => {
     expect(sceneNextSystemPrompt()).toContain('Scene So Far');
     expect(sceneNextSystemPrompt()).toContain('Player Action');
     expect(sceneNextSystemPrompt()).toContain('Suggested replies are enabled');
-    expect(sceneNextSystemPrompt()).toContain(PROMPTS.sceneStart.contentRules.pg13);
-    expect(sceneNextSystemPrompt()).not.toContain(PROMPTS.sceneStart.contentRules.mature);
-    expect(sceneNextSystemPrompt({ nsfw: true })).toContain(PROMPTS.sceneStart.contentRules.mature);
+    expect(sceneNextSystemPrompt()).toContain(PROMPTS.shared.contentRules.pg13);
+    expect(sceneNextSystemPrompt()).not.toContain(PROMPTS.shared.contentRules.mature);
+    expect(sceneNextSystemPrompt({ nsfw: true })).toContain(PROMPTS.shared.contentRules.mature);
     expect(sceneNextSystemPrompt({ suggestedReplies: false })).toContain(
       'Suggested replies are disabled',
     );
@@ -171,11 +183,11 @@ describe('config folder: prompts and settings', () => {
     expect(spriteAppearanceTagsSystemPrompt()).toContain('"appearance"');
     expect(spriteOutfitTagsSystemPrompt()).toContain('"outfit"');
     expect(spriteOutfitTagsSystemPrompt()).toContain('outfit description');
-    expect(sceneEndSystemPrompt()).toContain(PROMPTS.sceneStart.contentRules.pg13);
-    expect(sceneEndSystemPrompt()).not.toContain(PROMPTS.sceneStart.contentRules.mature);
-    expect(sceneEndSystemPrompt({ nsfw: true })).toContain(PROMPTS.sceneStart.contentRules.mature);
+    expect(sceneEndSystemPrompt()).toContain(PROMPTS.shared.contentRules.pg13);
+    expect(sceneEndSystemPrompt()).not.toContain(PROMPTS.shared.contentRules.mature);
+    expect(sceneEndSystemPrompt({ nsfw: true })).toContain(PROMPTS.shared.contentRules.mature);
     expect(sceneEndSystemPrompt({ nsfw: true })).not.toContain(
-      PROMPTS.sceneStart.contentRules.pg13,
+      PROMPTS.shared.contentRules.pg13,
     );
     expect(generationOpeningSystemPrompt()).toContain('narrator messages');
     expect(generationOpeningSystemPrompt()).toContain('"speaker": "narrator"');
@@ -187,9 +199,9 @@ describe('config folder: prompts and settings', () => {
     expect(messageReplySystemPrompt()).toContain('## Message History');
     expect(messageReplySystemPrompt()).toContain('## Recent Messages');
     expect(messageReplySystemPrompt()).toContain('{{city}}');
-    expect(messageReplySystemPrompt()).toContain(PROMPTS.sceneStart.contentRules.pg13);
+    expect(messageReplySystemPrompt()).toContain(PROMPTS.shared.contentRules.pg13);
     expect(messageReplySystemPrompt({ nsfw: true })).toContain(
-      PROMPTS.sceneStart.contentRules.mature,
+      PROMPTS.shared.contentRules.mature,
     );
     expect(messageHistorySystemPrompt()).toContain('message-history summary');
     expect(messageHistorySystemPrompt()).toContain('"messageHistory"');
@@ -200,9 +212,9 @@ describe('config folder: prompts and settings', () => {
     expect(homeCheckInSystemPrompt()).toContain('## Contacts');
     expect(homeCheckInSystemPrompt()).toContain('incomingMessages');
     expect(homeCheckInSystemPrompt()).toContain('{{city}}');
-    expect(homeCheckInSystemPrompt()).toContain(PROMPTS.sceneStart.contentRules.pg13);
+    expect(homeCheckInSystemPrompt()).toContain(PROMPTS.shared.contentRules.pg13);
     expect(homeCheckInSystemPrompt({ nsfw: true })).toContain(
-      PROMPTS.sceneStart.contentRules.mature,
+      PROMPTS.shared.contentRules.mature,
     );
     // Literal {{city}} stays for runtime tag replacement.
     expect(placeGenerationSystemPrompt()).toContain('{{city}}');
@@ -238,5 +250,38 @@ describe('config folder: prompts and settings', () => {
     expect(DEFAULT_SETTINGS.suggestedReplies).toBe(APP_SETTINGS.rolePlay.suggestedReplies);
     expect(DEFAULT_SETTINGS.previewSummaries).toBe(APP_SETTINGS.rolePlay.previewSummaries);
     expect(createDefaultUiSettings().useLocationAccent).toBe(APP_SETTINGS.ui.useLocationAccent);
+  });
+
+  it('supports saving, importing, loading, and restoring JSON prompt overrides', () => {
+    resetAllPromptOverrides();
+    expect(PROMPT_ENTRIES.length).toBeGreaterThan(30);
+    expect(PROMPTS.shared.noMetaRule).toBe(DEFAULT_PROMPTS.shared.noMetaRule);
+
+    try {
+      const saved = savePromptOverrides({
+        'shared.noMetaRule': 'Custom no-meta rule.',
+        'unknown.key': 'Ignored.',
+        'shared.proseRule': DEFAULT_PROMPTS.shared.proseRule,
+      });
+      expect(saved).toEqual({ 'shared.noMetaRule': 'Custom no-meta rule.' });
+      expect(loadPromptOverrides()).toEqual({ 'shared.noMetaRule': 'Custom no-meta rule.' });
+      expect(PROMPTS.shared.noMetaRule).toBe('Custom no-meta rule.');
+      expect(renderPrompt('<<noMetaRule>>')).toBe('Custom no-meta rule.');
+
+      // Nested JSON import works too.
+      const nested = parsePromptOverridesJson(
+        JSON.stringify({ shared: { noMetaRule: 'Imported rule.' } }),
+      );
+      expect(nested).toEqual({ 'shared.noMetaRule': 'Imported rule.' });
+
+      expect(extractPromptPlaceholders('Hello <<name>> and <<name>> in <<city>>.')).toEqual([
+        'name',
+        'city',
+      ]);
+    } finally {
+      resetAllPromptOverrides();
+    }
+    expect(PROMPTS.shared.noMetaRule).toBe(DEFAULT_PROMPTS.shared.noMetaRule);
+    expect(loadPromptOverrides()).toEqual({});
   });
 });

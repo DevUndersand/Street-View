@@ -1195,11 +1195,19 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
+  overflow: hidden;
   display: grid;
   place-items: center;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.03em;
+}
+
+.avatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .avatarLg {
@@ -2825,9 +2833,21 @@
   color: var(--amber);
 }
 
+.suggBtn:hover:not(:disabled) .suggBadge,
+.suggBtn:focus-visible .suggBadge {
+  color: var(--on-accent);
+  border-color: var(--on-accent);
+}
+
 .suggBtn:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+.suggMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .suggNum {
@@ -2838,6 +2858,18 @@
   font-size: 10px;
   font-weight: 700;
   color: var(--amber);
+}
+
+.suggBadge {
+  flex: none;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 .suggRetry {

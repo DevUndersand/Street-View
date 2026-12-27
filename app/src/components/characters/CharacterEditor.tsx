@@ -945,6 +945,7 @@ export function CharacterEditor({
               onAddImages([update.file], { kind: 'mood', mood: update.mood, outfitId });
             }
           }}
+          onSaveIcon={(file) => onAddImages([file], { kind: 'icon' })}
           onRemoveImage={onRemoveImage}
           onChangeAppearanceTags={onChangeAppearanceTags}
           onChangeSpriteSeed={onChangeSpriteSeed}

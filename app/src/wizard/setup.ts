@@ -36,6 +36,7 @@ import {
   type CityDistrict,
   type CityPlace,
   type CityRecord,
+  type PlaceAccess,
   type PlaceIconId,
   type TimeOfDayId,
 } from '@/city/city';
@@ -922,6 +923,7 @@ export function characterHomeSnapshotPlace(
     images: [],
     minorCharacters: [],
     backdrop: 'apartment',
+    access: 'private',
     discovered: false,
   };
 }
@@ -1357,6 +1359,8 @@ export interface SnapshotPlace {
   home?: boolean;
   locked?: boolean;
   rent?: number;
+  /** Access visibility: homes are private, other places default to public. */
+  access?: PlaceAccess;
   /** Flag: has the protagonist discovered this location yet? */
   discovered: boolean;
 }
@@ -1380,6 +1384,17 @@ export interface SnapshotProtagonist {
  * the live character structure: their profile (formerly the bible) can update
  * during play, alongside their meters, relationships, home and own calendar.
  */
+export const UNKNOWN_CAST_NAME = '???';
+
+/** Display name for a cast member: `'???'` until the protagonist knows their name. */
+export function displayCastName(
+  member: { name: string; knowsName?: boolean },
+  fallback = '',
+): string {
+  if (member.knowsName === false) return UNKNOWN_CAST_NAME;
+  return member.name.trim() || fallback;
+}
+
 export interface SnapshotCastMember extends CharacterBible {
   affinity: number;
   attraction: number;
@@ -1399,6 +1414,8 @@ export interface SnapshotCastMember extends CharacterBible {
   memories?: string[];
   /** Flag: has this cast member met the protagonist in play yet? */
   metProtagonist: boolean;
+  /** Flag: does the protagonist know this cast member's name yet? */
+  knowsName: boolean;
   /** Flag: has this cast member given their contact info to the protagonist yet? */
   gaveContactInfo: boolean;
   /** Currently worn outfit id (from the character library); omitted = default outfit. */
@@ -1521,6 +1538,7 @@ export function buildNewGameSnapshot(
       home: true,
       locked: true,
       rent,
+      access: 'private',
       // The protagonist starts inside their own apartment, so it is discovered;
       // selected destinations begin undiscovered until play reveals them.
       discovered: true,
@@ -1557,6 +1575,7 @@ export function buildNewGameSnapshot(
       images: (run.images ?? []).map((image) => ({ ...image })),
       minorCharacters: (run.minorCharacters ?? []).map((minor) => ({ ...minor })),
       backdrop,
+      access: 'public',
       discovered: false,
     });
     destinationCount += 1;
@@ -1646,8 +1665,9 @@ export function buildNewGameSnapshot(
       }),
       calendar: syncedCalendars[id] ?? [],
       summary: normalizeCastSummary(draft.characterSummaries?.[id] ?? '', cityName),
-      // A new run starts with nobody met and no contact details exchanged.
+      // A new run starts with nobody met, no names known and no contact details exchanged.
       metProtagonist: false,
+      knowsName: false,
       gaveContactInfo: false,
     };
   }

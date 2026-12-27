@@ -169,6 +169,7 @@ export function applySceneEnd(
     member.affinity = clampMeter(member.affinity + change.affinity);
     member.attraction = clampMeter(member.attraction + change.attraction);
     if (change.contactExchange) member.gaveContactInfo = true;
+    if (change.learnedName || change.contactExchange) member.knowsName = true;
     if (change.memory) {
       const memories = [...(member.memories ?? []), change.memory];
       member.memories = memories.slice(-MAX_MEMORIES_PER_CHARACTER);

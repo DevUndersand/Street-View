@@ -10,11 +10,14 @@ import { buildNewGameSnapshot, createSetupDraft, type SetupDraft } from '@/wizar
 import {
   applyHomeCheckInToSave,
   buildHomeCheckInPrompt,
+  buildHomeSuggestionSlots,
   currentHomeSuggestions,
   homeCheckInSystemPrompt,
   parseHomeCheckInResponse,
   requestHomeCheckIn,
-  HOME_SUGGESTION_COUNT,
+  HOME_EXPLORE_FALLBACK_ID,
+  HOME_EXPLORE_FALLBACK_LABEL,
+  HOME_RECOMMENDATION_CAST_CAP,
   HOME_SUGGESTION_MAX,
 } from './homeCheckIn';
 
@@ -84,7 +87,7 @@ afterEach(() => {
 });
 
 describe('home check-in prompt and parser', () => {
-  it('builds a Markdown prompt with only eligible contacts and parses suggestions + incoming texts', () => {
+  it('builds a Markdown prompt with only eligible contacts and parses slot-matched suggestions + incoming texts', () => {
     const save = makeSave();
     const prompt = buildHomeCheckInPrompt(save, { cityName: 'Lantern City' });
     expect(prompt.eligibleContactIds).toEqual(['maya_chen']);
@@ -95,6 +98,7 @@ describe('home check-in prompt and parser', () => {
     expect(prompt.userPrompt).toContain('## Protagonist');
     expect(prompt.userPrompt).toContain('## Current Home');
     expect(prompt.userPrompt).toContain('## Clock');
+    expect(prompt.userPrompt).toContain('## Recommendation Slots');
     expect(prompt.userPrompt).toContain('## Upcoming Calendar');
     expect(prompt.userPrompt).toContain('## Places');
     expect(prompt.userPrompt).toContain('## Contacts');
@@ -102,52 +106,80 @@ describe('home check-in prompt and parser', () => {
     expect(prompt.userPrompt).not.toContain('### Contact (id: theo_park)');
     expect(prompt.userPrompt).toContain('Granite & Pour (id: granite_and_pour)');
 
+    const llmSlots = prompt.suggestionSlots.filter((slot) => slot.kind !== 'explore');
     const parsed = parseHomeCheckInResponse(
       JSON.stringify({
-        suggestions: [
-          'Head to the library on Fifth for a quiet table.',
-          'Grab coffee at Granite & Pour in Lantern City.',
-          'Tidy the apartment and unpack one box.',
-          'Take a walk around the block before lunch.',
-        ],
+        suggestions: llmSlots.map((slot, index) => ({
+          id: slot.id,
+          text:
+            index === 0
+              ? 'Try something bold in Lantern City.'
+              : `Option ${index + 1} at ${slot.placeName ?? 'town'}.`,
+        })),
         incomingMessages: [
           { contactId: 'maya_chen', text: '  Hey, are you free later in Lantern City?  ' },
         ],
       }),
       'Lantern City',
       ['maya_chen'],
+      prompt.allowedPlaceIds,
+      prompt.suggestionSlots,
     );
-    expect(parsed.suggestions).toHaveLength(HOME_SUGGESTION_COUNT);
-    expect(parsed.suggestions[1]).toContain('{{city}}');
-    expect(parsed.suggestions[1]).not.toContain('Lantern City');
+    expect(parsed.suggestions).toHaveLength(prompt.suggestionSlots.length);
+    expect(parsed.suggestions[0]!.label).toContain('{{city}}');
+    expect(parsed.suggestions[0]!.label).not.toContain('Lantern City');
     expect(parsed.incomingMessages).toEqual([
       { contactId: 'maya_chen', text: 'Hey, are you free later in {{city}}?' },
     ]);
     expect(
       parseHomeCheckInResponse(
         JSON.stringify({
-          suggestions: ['One.', 'Two.', 'Three.', 'Four.'],
+          suggestions: llmSlots.map((slot, i) => ({ id: slot.id, text: `Choice ${i + 1}.` })),
           incomingMessages: [],
         }),
         'Lantern City',
         [],
+        prompt.allowedPlaceIds,
+        prompt.suggestionSlots,
       ).incomingMessages,
     ).toEqual([]);
   });
 
   it('rejects bad suggestion/incoming shapes and clamps lengths', () => {
+    const slots = [
+      { id: 'slot_fitness', kind: 'stat' as const, stat: 'fitness' as const, placeId: 'granite_and_pour', placeName: 'Granite & Pour' },
+      { id: 'slot_smarts', kind: 'stat' as const, stat: 'smarts' as const, placeId: 'granite_and_pour', placeName: 'Granite & Pour' },
+    ];
     const base = {
-      suggestions: ['One.', 'Two.', 'Three.', 'Four.'],
+      suggestions: [
+        { id: 'slot_fitness', text: 'One.' },
+        { id: 'slot_smarts', text: 'Two.' },
+      ],
       incomingMessages: [],
     };
-    expect(() => parseHomeCheckInResponse('nope', 'Lantern City')).toThrow('valid JSON');
-    expect(() =>
-      parseHomeCheckInResponse(JSON.stringify({ ...base, suggestions: ['One.'] }), 'Lantern City'),
-    ).toThrow(`exactly ${HOME_SUGGESTION_COUNT}`);
+    expect(() => parseHomeCheckInResponse('nope', 'Lantern City', [], [], slots)).toThrow('valid JSON');
     expect(() =>
       parseHomeCheckInResponse(
-        JSON.stringify({ ...base, suggestions: ['Same.', 'same.', 'Three.', 'Four.'] }),
+        JSON.stringify({ ...base, suggestions: [{ id: 'slot_fitness', text: 'One.' }] }),
         'Lantern City',
+        [],
+        [],
+        slots,
+      ),
+    ).toThrow('exactly 2');
+    expect(() =>
+      parseHomeCheckInResponse(
+        JSON.stringify({
+          ...base,
+          suggestions: [
+            { id: 'slot_fitness', text: 'Same.' },
+            { id: 'slot_smarts', text: 'same.' },
+          ],
+        }),
+        'Lantern City',
+        [],
+        [],
+        slots,
       ),
     ).toThrow('distinct');
     expect(() =>
@@ -158,6 +190,8 @@ describe('home check-in prompt and parser', () => {
         }),
         'Lantern City',
         ['maya_chen'],
+        [],
+        slots,
       ),
     ).toThrow('not a known contact');
     expect(() =>
@@ -171,24 +205,130 @@ describe('home check-in prompt and parser', () => {
         }),
         'Lantern City',
         ['maya_chen'],
+        [],
+        slots,
       ),
     ).toThrow('at most one message per contact');
     const long = parseHomeCheckInResponse(
       JSON.stringify({
-        suggestions: ['S'.repeat(HOME_SUGGESTION_MAX + 20), 'Two.', 'Three.', 'Four.'],
+        suggestions: [
+          { id: 'slot_fitness', text: 'S'.repeat(HOME_SUGGESTION_MAX + 20) },
+          { id: 'slot_smarts', text: 'Two.' },
+        ],
         incomingMessages: [{ contactId: 'maya_chen', text: 'T'.repeat(300) }],
       }),
       'Lantern City',
       ['maya_chen'],
+      [],
+      slots,
     );
-    expect(long.suggestions[0]).toHaveLength(HOME_SUGGESTION_MAX);
+    expect(long.suggestions[0]!.label).toHaveLength(HOME_SUGGESTION_MAX);
     expect(long.incomingMessages[0]!.text).toHaveLength(220);
+  });
+
+  it('builds stat slots, overrides with calendar events, caps cast at 3, and limits fallback to 1', () => {
+    const save = makeSave();
+    // With only 2 cast members (floating), at most 2 distinct populated places exist,
+    // plus at most 1 explore fallback -> fewer than 4 total cards.
+    const slots = buildHomeSuggestionSlots(save, 'Lantern City');
+    const exploreSlots = slots.filter((slot) => slot.kind === 'explore');
+    expect(exploreSlots.length).toBeLessThanOrEqual(1);
+    if (exploreSlots.length === 1) {
+      expect(exploreSlots[0]!.id).toBe(HOME_EXPLORE_FALLBACK_ID);
+    }
+    const statPlaces = slots.filter((slot) => slot.kind === 'stat').map((slot) => slot.placeId);
+    expect(new Set(statPlaces).size).toBe(statPlaces.length);
+    for (const slot of slots) {
+      if (slot.kind === 'stat') {
+        expect(slot.presentCastIds?.length ?? 0).toBeGreaterThanOrEqual(1);
+        expect(slot.presentCastIds?.length ?? 0).toBeLessThanOrEqual(HOME_RECOMMENDATION_CAST_CAP);
+      }
+    }
+
+    // Calendar override replaces random stat slots.
+    const withCal: GameSave = {
+      ...save,
+      snapshot: {
+        ...save.snapshot,
+        protagonist: {
+          ...save.snapshot.protagonist,
+          calendar: [
+            {
+              id: 'ev1',
+              kind: 'once',
+              date: save.snapshot.startDate,
+              time: 'morning',
+              title: 'Dentist',
+              detail: 'Checkup',
+              locationId: null,
+              newLocation: false,
+              attendees: ['protagonist'],
+              summary: '',
+            },
+            {
+              id: 'ev2',
+              kind: 'once',
+              date: save.snapshot.startDate,
+              time: 'morning',
+              title: 'Coffee chat',
+              detail: '',
+              locationId: 'granite_and_pour',
+              newLocation: false,
+              attendees: ['protagonist', 'maya_chen'],
+              summary: '',
+            },
+          ],
+        },
+      },
+    };
+    const calSlots = buildHomeSuggestionSlots(withCal, 'Lantern City');
+    expect(calSlots.filter((slot) => slot.kind === 'calendar')).toHaveLength(2);
+    expect(calSlots.filter((slot) => slot.kind === 'stat').length).toBeLessThanOrEqual(2);
+  });
+
+  it('excludes private places (including character homes) from stat recommendations', () => {
+    const save = makeSave();
+    save.snapshot.city.places.push({
+      id: 'home_maya_chen',
+      name: "Maya's Flat",
+      icon: 'home',
+      color: '#e0a066',
+      summary: 'A small upstairs flat.',
+      description: 'Warm and cluttered.',
+      images: [],
+      minorCharacters: [],
+      backdrop: 'apartment',
+      access: 'private',
+      discovered: false,
+    });
+    // Pin Maya to her private home on morning day 1.
+    const slot = save.snapshot.cast.maya_chen!.schedule!;
+    for (const day of Object.values(slot)) {
+      day.morning = { location: 'home_maya_chen' };
+    }
+    const recs = buildHomeSuggestionSlots(save, 'Lantern City');
+    expect(recs.some((item) => item.placeId === 'home_maya_chen')).toBe(false);
+  });
+
+  it('ignores legacy string[] homeSuggestions so a fresh check-in triggers', () => {
+    const save = makeSave();
+    const legacy: GameSave = {
+      ...save,
+      homeSuggestions: ['Old string 1', 'Old string 2', 'Old string 3', 'Old string 4'],
+      homeSuggestionsClock: { day: save.clock.day, slot: save.clock.slot },
+    };
+    expect(currentHomeSuggestions(legacy)).toEqual([]);
   });
 
   it('requests the check-in and applies suggestions + incoming messages to the save', async () => {
     const save = makeSave();
+    const prompt = buildHomeCheckInPrompt(save, { cityName: 'Lantern City' });
+    const llmSlots = prompt.suggestionSlots.filter((slot) => slot.kind !== 'explore');
     const raw = JSON.stringify({
-      suggestions: ['Go to the café.', 'Read at home.', 'Walk the park.', 'Visit the market.'],
+      suggestions: llmSlots.map((slot, index) => ({
+        id: slot.id,
+        text: `Activity ${index + 1} at ${slot.placeName ?? 'town'}.`,
+      })),
       incomingMessages: [{ contactId: 'maya_chen', text: 'Come by the café if you can.' }],
     });
     const requestSpy = vi.spyOn(platform.http, 'request').mockResolvedValue({
@@ -207,7 +347,9 @@ describe('home check-in prompt and parser', () => {
       cityName: 'Lantern City',
     });
     expect(result.rawReply).toBe(raw);
-    expect(result.response.suggestions).toHaveLength(4);
+    expect(result.response.suggestions).toHaveLength(prompt.suggestionSlots.length);
+    const explore = result.response.suggestions.find((s) => s.kind === 'explore');
+    if (explore) expect(explore.label).toBe(HOME_EXPLORE_FALLBACK_LABEL);
     expect(requestSpy).toHaveBeenCalledTimes(1);
     const body = JSON.parse((requestSpy.mock.calls[0]![0] as { body?: string }).body ?? '{}') as {
       messages: { role: string; content: string }[];

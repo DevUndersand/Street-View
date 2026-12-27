@@ -371,8 +371,8 @@ export function isMoodId(value: unknown): value is MoodId {
   return typeof value === 'string' && (MOOD_IDS as readonly string[]).includes(value);
 }
 
-/** `'mood'` = one sprite per mood, `'home'` = the background of the character's home. */
-export type CharacterImageKind = 'mood' | 'home';
+/** `'mood'` = one sprite per mood, `'home'` = the background of the character's home, `'icon'` = square character avatar icon. */
+export type CharacterImageKind = 'mood' | 'home' | 'icon';
 
 /** One named outfit on a character. Each outfit has its own sprite for every mood. */
 export interface CharacterOutfit {
@@ -546,6 +546,7 @@ export interface CharacterImage {
  * (additional outfits) or `home`. One image per slot.
  */
 export function imageSlotKey(image: Pick<CharacterImage, 'kind' | 'mood' | 'outfitId'>): string {
+  if (image.kind === 'icon') return 'icon';
   if (image.kind !== 'mood') return 'home';
   const mood = image.mood ?? 'neutral';
   const outfitPrefix =
@@ -661,6 +662,8 @@ function normalizeImageList(raw: unknown, outfitIds?: ReadonlySet<string>): Char
     let mood: MoodId | undefined;
     if (item.kind === 'home') {
       kind = 'home';
+    } else if (item.kind === 'icon') {
+      kind = 'icon';
     } else if (item.kind === 'mood' && isMoodId(item.mood)) {
       kind = 'mood';
       mood = item.mood;

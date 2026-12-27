@@ -56,8 +56,8 @@ export function messageReplySystemPrompt(
   const nsfw = options.nsfw ?? false;
   return renderPrompt(PROMPTS.messageReply.systemPrompt, {
     contentRule: nsfw
-      ? PROMPTS.sceneStart.contentRules.mature
-      : PROMPTS.sceneStart.contentRules.pg13,
+      ? PROMPTS.shared.contentRules.mature
+      : PROMPTS.shared.contentRules.pg13,
     replyMax: MESSAGE_REPLY_MAX_TEXTS,
     replyTextMax: MESSAGE_REPLY_TEXT_MAX,
   });

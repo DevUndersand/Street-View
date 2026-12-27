@@ -10,11 +10,18 @@ import { requestStructured } from '@/ai/modelRequest';
 import { stripToJsonObject } from '@/ai/modelJson';
 import type { ChatMessage } from '@/ai/provider';
 import {
+  STAT_IDS,
+  STAT_LABELS,
+  type StatId,
+} from '@/characters/bible';
+import {
   PROTAGONIST_CALENDAR_OWNER,
   calendarDateDiff,
   shiftCalendarDate,
   type CharacterCalendarEvent,
 } from '@/characters/calendar';
+import { charactersAtLocation, dateForRunDay } from '@/characters/schedule';
+import { isPublicPlace } from '@/city/city';
 import { DEFAULT_CITY_NAME, resolveCityTag, tagCityName } from '@/city/cityTag';
 import { TIME_OF_DAY_LABELS } from '@/city/timeOfDay';
 import {
@@ -51,6 +58,37 @@ export const HOME_SUGGESTION_COUNT = 4;
 export const HOME_SUGGESTION_MAX = 140;
 export const HOME_INCOMING_MAX = 2;
 export const HOME_INCOMING_TEXT_MAX = MESSAGE_REPLY_TEXT_MAX;
+export const HOME_RECOMMENDATION_CAST_CAP = 3;
+export const HOME_EXPLORE_FALLBACK_ID = 'explore_fallback';
+export const HOME_EXPLORE_FALLBACK_LABEL = 'Explore somewhere new in {{city}}';
+
+export type HomeSuggestionKind = 'stat' | 'calendar' | 'explore';
+
+export interface HomeSuggestion {
+  id: string;
+  kind: HomeSuggestionKind;
+  label: string;
+  stat?: StatId;
+  placeId: string | null;
+  placeName?: string;
+  /** Resolved cast ids at this place (random up to 3 if >3). Never shown on the card. */
+  presentCastIds?: string[];
+  calendarEventId?: string;
+  newLocation?: boolean;
+}
+
+export interface HomeSuggestionSlot {
+  id: string;
+  kind: HomeSuggestionKind;
+  stat?: StatId;
+  placeId: string | null;
+  placeName?: string;
+  presentCastIds?: string[];
+  calendarEventId?: string;
+  calendarTitle?: string;
+  calendarDetail?: string;
+  newLocation?: boolean;
+}
 
 export class HomeCheckInError extends Error {
   constructor(message: string) {
@@ -67,7 +105,7 @@ export interface HomeIncomingMessage {
 }
 
 export interface HomeCheckInResponse {
-  suggestions: string[];
+  suggestions: HomeSuggestion[];
   incomingMessages: HomeIncomingMessage[];
 }
 
@@ -83,7 +121,208 @@ export interface HomeCheckInPrompt {
   cityName: string;
   eligibleContactIds: string[];
   allowedPlaceIds: string[];
+  senderHomePlaceIds: Record<string, string>;
   directorBrief: DirectorBrief;
+  suggestionSlots: HomeSuggestionSlot[];
+}
+
+function hashSeed(input: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+function createSeededRng(seed: string): () => number {
+  let state = hashSeed(seed) || 1;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffledCopy<T>(items: readonly T[], rng: () => number): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j]!, copy[i]!];
+  }
+  return copy;
+}
+
+function pickRandomCastIds(ids: readonly string[], rng: () => number): string[] {
+  const unique = Array.from(new Set(ids));
+  if (unique.length <= HOME_RECOMMENDATION_CAST_CAP) return unique;
+  return shuffledCopy(unique, rng).slice(0, HOME_RECOMMENDATION_CAST_CAP);
+}
+
+/**
+ * Deterministically build up to 4 home recommendation slots for `(today, currentSlot)`:
+ * - Default: 1 slot per protagonist stat (`fitness`, `appearance`, `smarts`, `charm`).
+ * - Calendar overrides: each `once` event at `(today, currentSlot)` replaces one
+ *   randomly chosen stat slot (capped at 4).
+ * - Stat slots: pure-random distinct populated non-home places (with random up to 3
+ *   present cast ids stored for scene start, never shown on the card).
+ * - Fallback: at most one `"Explore somewhere new"` slot if fewer distinct populated
+ *   places exist; if still short after that, return fewer total slots.
+ */
+export function buildHomeSuggestionSlots(
+  save: GameSave,
+  cityName?: string,
+): HomeSuggestionSlot[] {
+  const snapshot = save.snapshot;
+  const resolvedCity = cityName?.trim() || snapshot.city.cityName.trim() || DEFAULT_CITY_NAME;
+  const today = dateForRunDay(snapshot.startDate, save.clock.day);
+  const slot = save.clock.slot;
+  const rng = createSeededRng(`${save.id}:${save.clock.day}:${slot}:home_recs`);
+
+  const nonHomePlaces = snapshot.city.places.filter((place) => !place.home);
+  const publicPlaces = nonHomePlaces.filter((place) => isPublicPlace(place));
+  const placeById = new Map(nonHomePlaces.map((place) => [place.id, place]));
+
+  const activeCalendar = (snapshot.protagonist.calendar ?? [])
+    .filter(
+      (entry) =>
+        entry.kind === 'once' &&
+        entry.summary.trim() === '' &&
+        entry.date === today &&
+        entry.time === slot,
+    )
+    .slice(0, HOME_SUGGESTION_COUNT);
+
+  // Choose which stats to replace with calendar events at random.
+  const replaceCount = Math.min(activeCalendar.length, STAT_IDS.length);
+  const droppedStats = new Set(shuffledCopy(STAT_IDS, rng).slice(0, replaceCount));
+  const remainingStats = STAT_IDS.filter((stat) => !droppedStats.has(stat));
+
+  const out: HomeSuggestionSlot[] = [];
+
+  for (const entry of activeCalendar) {
+    const validPlace =
+      entry.locationId && !entry.newLocation ? placeById.get(entry.locationId) : undefined;
+    let presentCastIds: string[] | undefined;
+    if (validPlace) {
+      const attendees = entry.attendees.filter(
+        (id) => id !== PROTAGONIST_CALENDAR_OWNER && Boolean(snapshot.cast[id]),
+      );
+      const here = charactersAtLocation(save, validPlace.id, today, slot).map(
+        (item) => item.characterId,
+      );
+      const combined = pickRandomCastIds([...attendees, ...here], rng);
+      if (combined.length > 0) presentCastIds = combined;
+    }
+    out.push({
+      id: `cal_${entry.id}`,
+      kind: 'calendar',
+      placeId: validPlace?.id ?? null,
+      ...(validPlace
+        ? { placeName: resolveCityTag(validPlace.name.trim() || validPlace.id, resolvedCity) }
+        : null),
+      ...(presentCastIds ? { presentCastIds } : null),
+      calendarEventId: entry.id,
+      calendarTitle: resolveCityTag(entry.title, resolvedCity),
+      ...(entry.detail.trim()
+        ? { calendarDetail: resolveCityTag(entry.detail.trim(), resolvedCity) }
+        : null),
+      ...(entry.newLocation || !validPlace ? { newLocation: Boolean(entry.newLocation) } : null),
+    });
+  }
+
+  // Public populated places in pure random order (homes/private places excluded).
+  const populated = shuffledCopy(
+    publicPlaces
+      .map((place) => {
+        const present = charactersAtLocation(save, place.id, today, slot).map(
+          (item) => item.characterId,
+        );
+        return { place, present };
+      })
+      .filter((item) => item.present.length > 0),
+    rng,
+  );
+
+  let usedFallback = false;
+  let populatedIndex = 0;
+  for (const stat of remainingStats) {
+    if (out.length >= HOME_SUGGESTION_COUNT) break;
+    const next = populated[populatedIndex];
+    if (next) {
+      populatedIndex += 1;
+      out.push({
+        id: `slot_${stat}`,
+        kind: 'stat',
+        stat,
+        placeId: next.place.id,
+        placeName: resolveCityTag(next.place.name.trim() || next.place.id, resolvedCity),
+        presentCastIds: pickRandomCastIds(next.present, rng),
+      });
+    } else if (!usedFallback) {
+      usedFallback = true;
+      out.push({
+        id: HOME_EXPLORE_FALLBACK_ID,
+        kind: 'explore',
+        placeId: null,
+        newLocation: true,
+      });
+    }
+  }
+
+  return out;
+}
+
+function buildRecommendationSlotsMarkup(slots: readonly HomeSuggestionSlot[]): string {
+  const llmSlots = slots.filter((slot) => slot.kind !== 'explore');
+  const lines = ['## Recommendation Slots', ''];
+  if (llmSlots.length === 0) {
+    lines.push('None.');
+    return lines.join('\n');
+  }
+  for (const slot of llmSlots) {
+    if (slot.kind === 'calendar') {
+      const place = slot.placeName
+        ? `${slot.placeName} (id: ${slot.placeId})`
+        : slot.newLocation
+          ? 'New location'
+          : 'TBD location';
+      const detail = slot.calendarDetail ? ` — ${slot.calendarDetail}` : '';
+      lines.push(
+        `* id: \`${slot.id}\` · kind: calendar · title: "${slot.calendarTitle ?? 'Scheduled plan'}"${detail} · place: ${place}`,
+      );
+    } else if (slot.kind === 'stat' && slot.stat) {
+      lines.push(
+        `* id: \`${slot.id}\` · kind: stat · stat: ${STAT_LABELS[slot.stat]} · place: ${slot.placeName ?? slot.placeId ?? 'city'} (id: ${slot.placeId})`,
+      );
+    }
+  }
+  return lines.join('\n');
+}
+
+function defaultLabelForSlot(slot: HomeSuggestionSlot): string {
+  if (slot.kind === 'explore') return HOME_EXPLORE_FALLBACK_LABEL;
+  if (slot.kind === 'calendar') {
+    const title = slot.calendarTitle?.trim() || 'Keep your scheduled plan';
+    return slot.placeName ? `${title} at ${slot.placeName}` : title;
+  }
+  const statLabel = slot.stat ? STAT_LABELS[slot.stat] : 'something new';
+  return slot.placeName
+    ? `Head to ${slot.placeName} for something involving ${statLabel}`
+    : `Do something involving ${statLabel}`;
+}
+
+export function isHomeSuggestion(value: unknown): value is HomeSuggestion {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const entry = value as Record<string, unknown>;
+  if (typeof entry.id !== 'string' || !entry.id.trim()) return false;
+  if (entry.kind !== 'stat' && entry.kind !== 'calendar' && entry.kind !== 'explore') {
+    return false;
+  }
+  if (typeof entry.label !== 'string' || !entry.label.trim()) return false;
+  if (entry.placeId !== null && typeof entry.placeId !== 'string') return false;
+  return true;
 }
 
 function addField(lines: string[], label: string, value: string): void {
@@ -98,8 +337,8 @@ export function homeCheckInSystemPrompt(
   const nsfw = options.nsfw ?? false;
   return renderPrompt(PROMPTS.homeCheckIn.systemPrompt, {
     contentRule: nsfw
-      ? PROMPTS.sceneStart.contentRules.mature
-      : PROMPTS.sceneStart.contentRules.pg13,
+      ? PROMPTS.shared.contentRules.mature
+      : PROMPTS.shared.contentRules.pg13,
     suggestionCount: HOME_SUGGESTION_COUNT,
     suggestionMax: HOME_SUGGESTION_MAX,
     incomingMax: HOME_INCOMING_MAX,
@@ -227,7 +466,7 @@ function buildCalendarMarkup(save: GameSave, cityName: string): string {
 function buildPlacesMarkup(save: GameSave, cityName: string): string {
   const snapshot = save.snapshot;
   const lines = ['## Places', ''];
-  const places = snapshot.city.places.filter((place) => !place.home);
+  const places = snapshot.city.places.filter((place) => isPublicPlace(place));
   if (places.length === 0) {
     lines.push('None.');
   } else {
@@ -259,12 +498,18 @@ function buildContactsMarkup(save: GameSave, cityName: string): string {
       `${relationship.status}${relationship.summary ? ` — ${resolveCityTag(relationship.summary, cityName)}` : ''}`,
       `Affinity ${member.affinity} · Attraction ${member.attraction}`,
     ].join(' · ');
+    const homePlace = member.homeLocationId
+      ? snapshot.city.places.find((place) => place.id === member.homeLocationId)
+      : undefined;
     lines.push(`### Contact (id: ${id})`, '');
     lines.push(
       `<!-- id: ${id} -->`,
       renderCharacterProfileMarkup(member, { name: contactName }),
       '',
       `**Current state:** ${state}`,
+      ...(homePlace
+        ? [`**Home:** ${resolveCityTag(homePlace.name.trim() || homePlace.id, cityName)} (id: ${homePlace.id})`]
+        : []),
       '',
     );
     const messages = getThreadMessages(save, id).slice(-6);
@@ -322,6 +567,7 @@ export function buildHomeCheckInPrompt(
     facts.length > 0 ? facts.map((fact) => `* ${fact}`).join('\n') : 'None yet.',
   ].join('\n');
   const directorBrief = evaluateDirectorV1(save);
+  const suggestionSlots = buildHomeSuggestionSlots(save, cityName);
   const systemPrompt = homeCheckInSystemPrompt({ nsfw: options.nsfw });
   const userPrompt = [
     buildCityStyleMarkup(save, cityName),
@@ -329,6 +575,7 @@ export function buildHomeCheckInPrompt(
     homeLines.join('\n').trim(),
     clockLines.join('\n').trim(),
     directorBrief.promptNotes,
+    buildRecommendationSlotsMarkup(suggestionSlots),
     buildCalendarMarkup(save, cityName),
     storyFactsMarkup,
     buildRecentEventsMarkup(save, cityName),
@@ -338,8 +585,16 @@ export function buildHomeCheckInPrompt(
     .filter(Boolean)
     .join('\n\n');
   const allowedPlaceIds = save.snapshot.city.places
-    .filter((place) => !place.home)
+    .filter((place) => isPublicPlace(place))
     .map((place) => place.id);
+  const contacts = eligibleContactIds(save);
+  const senderHomePlaceIds: Record<string, string> = {};
+  for (const id of contacts) {
+    const homeId = save.snapshot.cast[id]?.homeLocationId;
+    if (homeId && save.snapshot.city.places.some((place) => place.id === homeId)) {
+      senderHomePlaceIds[id] = homeId;
+    }
+  }
   return {
     systemPrompt,
     userPrompt,
@@ -348,18 +603,22 @@ export function buildHomeCheckInPrompt(
       { role: 'user', content: userPrompt },
     ],
     cityName,
-    eligibleContactIds: eligibleContactIds(save),
+    eligibleContactIds: contacts,
     allowedPlaceIds,
+    senderHomePlaceIds,
     directorBrief,
+    suggestionSlots,
   };
 }
 
-/** Validate the home check-in JSON reply: 4 suggestions + 0–2 incoming texts. */
+/** Validate the home check-in JSON reply: slot-matched suggestions + 0–2 incoming texts. */
 export function parseHomeCheckInResponse(
   reply: string,
   cityName: string,
   allowedContactIds: readonly string[] = [],
   allowedPlaceIds: readonly string[] = [],
+  slots: readonly HomeSuggestionSlot[] = [],
+  senderHomePlaceIds: Readonly<Record<string, string>> = {},
 ): HomeCheckInResponse {
   let raw: unknown;
   try {
@@ -374,24 +633,58 @@ export function parseHomeCheckInResponse(
   if (!Array.isArray(record.suggestions)) {
     throw new HomeCheckInError('The reply must include a "suggestions" array.');
   }
-  if (record.suggestions.length !== HOME_SUGGESTION_COUNT) {
+
+  const llmSlots = slots.filter((slot) => slot.kind !== 'explore');
+  const expectedIds = new Set(llmSlots.map((slot) => slot.id));
+  const textById = new Map<string, string>();
+  const seenTexts = new Set<string>();
+
+  if (record.suggestions.length !== llmSlots.length) {
     throw new HomeCheckInError(
-      `suggestions must contain exactly ${HOME_SUGGESTION_COUNT} entries.`,
+      `suggestions must contain exactly ${llmSlots.length} entries matching ## Recommendation Slots.`,
     );
   }
-  const seenSuggestions = new Set<string>();
-  const suggestions: string[] = [];
   record.suggestions.forEach((item, index) => {
-    if (typeof item !== 'string' || !item.trim()) {
-      throw new HomeCheckInError(`suggestions[${index}] must be a non-empty string.`);
+    const label = `suggestions[${index}]`;
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw new HomeCheckInError(`${label} must be a { id, text } object.`);
     }
-    const suggestion = tagCityName(item.trim(), cityName).slice(0, HOME_SUGGESTION_MAX);
-    const key = suggestion.toLowerCase();
-    if (seenSuggestions.has(key)) {
+    const entry = item as Record<string, unknown>;
+    const id = typeof entry.id === 'string' ? entry.id.trim() : '';
+    if (!id || !expectedIds.has(id)) {
+      throw new HomeCheckInError(`${label}.id does not match an assigned recommendation slot.`);
+    }
+    if (textById.has(id)) {
+      throw new HomeCheckInError(`suggestions includes duplicate slot id "${id}".`);
+    }
+    if (typeof entry.text !== 'string' || !entry.text.trim()) {
+      throw new HomeCheckInError(`${label}.text must be a non-empty string.`);
+    }
+    const text = tagCityName(entry.text.trim(), cityName).slice(0, HOME_SUGGESTION_MAX);
+    const key = text.toLowerCase();
+    if (seenTexts.has(key)) {
       throw new HomeCheckInError('suggestions must be distinct.');
     }
-    seenSuggestions.add(key);
-    suggestions.push(suggestion);
+    seenTexts.add(key);
+    textById.set(id, text);
+  });
+
+  const suggestions: HomeSuggestion[] = slots.map((slot) => {
+    const label =
+      slot.kind === 'explore'
+        ? HOME_EXPLORE_FALLBACK_LABEL
+        : (textById.get(slot.id) ?? defaultLabelForSlot(slot));
+    return {
+      id: slot.id,
+      kind: slot.kind,
+      label,
+      ...(slot.stat ? { stat: slot.stat } : null),
+      placeId: slot.placeId,
+      ...(slot.placeName ? { placeName: slot.placeName } : null),
+      ...(slot.presentCastIds ? { presentCastIds: [...slot.presentCastIds] } : null),
+      ...(slot.calendarEventId ? { calendarEventId: slot.calendarEventId } : null),
+      ...(slot.newLocation ? { newLocation: true } : null),
+    };
   });
   if (record.incomingMessages === undefined || !Array.isArray(record.incomingMessages)) {
     throw new HomeCheckInError('The reply must include an "incomingMessages" array.');
@@ -427,10 +720,15 @@ export function parseHomeCheckInResponse(
     const reason = isIncomingMessageReason(entry.reason) ? entry.reason : undefined;
     let invite: IncomingMessageInvite | undefined;
     if (entry.invite !== undefined && entry.invite !== null) {
+      const senderHome = senderHomePlaceIds[contactId];
+      const contactAllowedPlaces =
+        senderHome && !allowedPlaceIds.includes(senderHome)
+          ? [...allowedPlaceIds, senderHome]
+          : allowedPlaceIds;
       try {
         invite = parseIncomingMessageInvite(
           entry.invite,
-          allowedPlaceIds,
+          contactAllowedPlaces,
           cityName,
           `${label}.invite`,
         );
@@ -505,6 +803,8 @@ export async function requestHomeCheckIn({
         prompt.cityName,
         prompt.eligibleContactIds,
         prompt.allowedPlaceIds,
+        prompt.suggestionSlots,
+        prompt.senderHomePlaceIds,
       ),
     onRawReply: (reply) => {
       rawReply = reply;
@@ -513,14 +813,17 @@ export async function requestHomeCheckIn({
   return { response, rawReply };
 }
 
-/** Suggestions stored for the current clock, or [] when stale/missing. */
-export function currentHomeSuggestions(save: GameSave): string[] {
+/**
+ * Structured suggestions stored for the current clock, or [] when stale/missing.
+ * Legacy `string[]` suggestions are intentionally ignored to trigger a fresh check-in.
+ */
+export function currentHomeSuggestions(save: GameSave): HomeSuggestion[] {
   if (!Array.isArray(save.homeSuggestions)) return [];
   const clock = save.homeSuggestionsClock;
   if (!clock || clock.day !== save.clock.day || clock.slot !== save.clock.slot) return [];
-  return save.homeSuggestions.filter(
-    (suggestion): suggestion is string => typeof suggestion === 'string',
-  );
+  const valid = save.homeSuggestions.filter(isHomeSuggestion);
+  if (valid.length === 0 || valid.length !== save.homeSuggestions.length) return [];
+  return valid;
 }
 
 /** Apply parsed suggestions and append incoming contact messages to save threads. */

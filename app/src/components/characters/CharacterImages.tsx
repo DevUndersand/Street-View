@@ -85,16 +85,18 @@ export function CharacterImage({ characterId, file, alt = '', className }: Chara
   return <img src={url} alt={alt} className={className} />;
 }
 
-/** List avatar: the default outfit's neutral mood sprite if it has one, otherwise a coloured initial. */
+/** List avatar: the character's square icon if set, else the neutral mood sprite, else a coloured initial. */
 export function CharacterAvatar({
   entry,
 }: {
   entry: Pick<EditorEntry, 'id' | 'draft' | 'images'>;
 }) {
+  const icon = entry.images.find((image) => image.kind === 'icon');
   const defaultOutfitImages = entry.images.filter(
     (image) => image.kind === 'mood' && (image.outfitId ?? DEFAULT_OUTFIT_ID) === DEFAULT_OUTFIT_ID,
   );
   const portrait =
+    icon ??
     defaultOutfitImages.find((image) => image.mood === 'neutral') ??
     defaultOutfitImages[0] ??
     entry.images.find((image) => image.kind === 'mood' && image.mood === 'neutral') ??

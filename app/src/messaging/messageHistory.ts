@@ -60,8 +60,8 @@ export function messageHistorySystemPrompt(
   const nsfw = options.nsfw ?? false;
   return renderPrompt(PROMPTS.messageHistory.systemPrompt, {
     contentRule: nsfw
-      ? PROMPTS.sceneStart.contentRules.mature
-      : PROMPTS.sceneStart.contentRules.pg13,
+      ? PROMPTS.shared.contentRules.mature
+      : PROMPTS.shared.contentRules.pg13,
     historyMax: MESSAGE_HISTORY_MAX,
   });
 }

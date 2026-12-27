@@ -31,6 +31,7 @@ function makeSave(): GameSave {
   const snapshot = buildNewGameSnapshot(draft, city, 1);
   const save = buildGameSave(snapshot, { id: 'save_contacts_outfits', now: 5000 });
   save.snapshot.cast.maya_chen!.metProtagonist = true;
+  save.snapshot.cast.maya_chen!.knowsName = true;
   save.snapshot.cast.maya_chen!.gaveContactInfo = true;
   return save;
 }

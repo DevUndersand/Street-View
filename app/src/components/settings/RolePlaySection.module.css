@@ -35,3 +35,21 @@
   font-size: 12.5px;
   line-height: 1.55;
 }
+
+.actionBtn {
+  flex: none;
+  align-self: center;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.actionBtn:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+}

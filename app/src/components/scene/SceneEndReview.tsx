@@ -132,6 +132,7 @@ export function SceneEndReview({ summary, scene, save, onApply, onBack }: SceneE
             attraction: 0,
             memory: null,
             contactExchange: false,
+            learnedName: false,
             protagonistRelationship: null,
             summary: null,
           },
@@ -522,6 +523,16 @@ export function SceneEndReview({ summary, scene, save, onApply, onBack }: SceneE
                       />
                     </label>
                   </div>
+                  <label className={styles.checkbox}>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(change.learnedName)}
+                      onChange={(event) =>
+                        patchCastChange(index, { learnedName: event.target.checked })
+                      }
+                    />
+                    <span>Learned name</span>
+                  </label>
                   <label className={styles.checkbox}>
                     <input
                       type="checkbox"

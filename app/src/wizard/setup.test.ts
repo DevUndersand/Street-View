@@ -1026,6 +1026,7 @@ describe('buildNewGameSnapshot', () => {
       home: true,
       locked: true,
       rent: 950,
+      access: 'private',
       discovered: true,
     });
     const park = snapshot.city.places[1]!;
@@ -1195,6 +1196,7 @@ describe('buildNewGameSnapshot', () => {
       calendar: [],
       summary: '',
       metProtagonist: false,
+      knowsName: false,
       gaveContactInfo: false,
     });
     expect(snapshot.cast.theo_park).toMatchObject({
@@ -1216,6 +1218,7 @@ describe('buildNewGameSnapshot', () => {
       calendar: [],
       summary: '',
       metProtagonist: false,
+      knowsName: false,
       gaveContactInfo: false,
     });
     // The starting apartment is discovered; selected destinations start undiscovered.
@@ -1370,6 +1373,7 @@ describe('buildNewGameSnapshot', () => {
       name: 'Maya Chen',
       summary: 'Keeps the pottery studio in {{city}} open late.',
       metProtagonist: false,
+      knowsName: false,
       gaveContactInfo: false,
     });
     expect(snapshot.cast.theo_park!.summary).toBe('Fixes bikes and talks chess in {{city}}.');

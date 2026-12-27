@@ -419,8 +419,8 @@ describe('buildSceneStartPrompt', () => {
     ]);
     expect(prompt.systemPrompt).toContain(PROMPTS.sceneStart.choicesOn);
     expect(prompt.systemPrompt).not.toContain(PROMPTS.sceneStart.choicesOff);
-    expect(prompt.systemPrompt).toContain(PROMPTS.sceneStart.contentRules.pg13);
-    expect(prompt.systemPrompt).not.toContain(PROMPTS.sceneStart.contentRules.mature);
+    expect(prompt.systemPrompt).toContain(PROMPTS.shared.contentRules.pg13);
+    expect(prompt.systemPrompt).not.toContain(PROMPTS.shared.contentRules.mature);
     expect(prompt.systemPrompt).toContain('## City & Style');
     expect(prompt.systemPrompt).toContain('## Protagonist');
     expect(prompt.systemPrompt).toContain('## Current Location');
@@ -620,7 +620,7 @@ describe('buildSceneStartPrompt', () => {
     });
     expect(prompt.systemPrompt).toContain(PROMPTS.sceneStart.choicesOff);
     expect(prompt.systemPrompt).not.toContain(PROMPTS.sceneStart.choicesOn);
-    expect(prompt.systemPrompt).toContain(PROMPTS.sceneStart.contentRules.mature);
-    expect(prompt.systemPrompt).not.toContain(PROMPTS.sceneStart.contentRules.pg13);
+    expect(prompt.systemPrompt).toContain(PROMPTS.shared.contentRules.mature);
+    expect(prompt.systemPrompt).not.toContain(PROMPTS.shared.contentRules.pg13);
   });
 });

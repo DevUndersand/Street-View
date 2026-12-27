@@ -12,6 +12,7 @@ import { castOutfitId, withCastOutfit } from '@/characters/outfitState';
 import { useCastOutfits } from '@/components/characters/useCharacterOutfits';
 import { activeConnection, isConnectionConfigured } from '@/engine/connections';
 import { resolveCityTag } from '@/city/cityTag';
+import { displayCastName } from '@/wizard/setup';
 import type { GameSave } from '@/repositories/saveRepo';
 import type { ActiveScene } from '@/scene/activeScene';
 import { resolveBeatNewLocation } from '@/scene/beatResolution';
@@ -437,7 +438,7 @@ export function SceneDock({
           (() => {
             const cast = scene.presentCast.find((member) => member.id === currentMessage.speaker);
             const name = cast
-              ? resolveCityTag(cast.name, cityName)
+              ? resolveCityTag(displayCastName(cast), cityName)
               : currentMessage.speaker.replace(/^cast:/, '');
             return (
               <div className={styles.spokenBlock} data-speaker={currentMessage.speaker}>

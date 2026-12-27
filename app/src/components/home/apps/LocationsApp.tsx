@@ -5,6 +5,7 @@ import {
   dateForRunDay,
 } from '@/characters/schedule';
 import { resolveCityTag } from '@/city/cityTag';
+import { displayCastName } from '@/wizard/setup';
 import { formatMoney } from '@/lib/format';
 import { HubIcon } from '../HubIcon';
 import { formatDayDate, rentDueDate } from '../hubFormat';
@@ -47,7 +48,7 @@ export function LocationsApp({ save, cityName }: AppProps) {
               <ul>
                 {hereNow.map(({ characterId, member }) => (
                   <li key={characterId}>
-                    {resolveCityTag(member.name.trim() || characterId, cityName)}
+                    {resolveCityTag(displayCastName(member, characterId), cityName)}
                   </li>
                 ))}
               </ul>

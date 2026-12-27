@@ -92,6 +92,7 @@ export interface SceneCatalogueCastEntry {
   name: string;
   summary: string;
   metProtagonist: boolean;
+  knowsName: boolean;
   gaveContactInfo: boolean;
   relationshipWithPlayer: { status: RelationshipStatus; summary: string; details: string };
   /** Deterministic resolved location for this character in the current day + time slot. */
@@ -309,6 +310,7 @@ export function buildSceneContextCatalogue(save: GameSave): SceneContextCatalogu
       name: text(member.name.trim() || id, cityName),
       summary: text(member.summary, cityName),
       metProtagonist: member.metProtagonist,
+      knowsName: member.knowsName,
       gaveContactInfo: member.gaveContactInfo,
       relationshipWithPlayer: {
         status: member.protagonistRelationship.status,

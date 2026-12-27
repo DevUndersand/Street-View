@@ -24,6 +24,7 @@ import {
   type WeekdayId,
 } from '@/characters/calendar';
 import { importantDatesOnDate } from '@/city/calendarDates';
+import { isPublicPlace } from '@/city/city';
 import { resolveCityTag, tagCityName } from '@/city/cityTag';
 import { TIME_OF_DAY_IDS, isTimeOfDayId, type TimeOfDayId } from '@/city/timeOfDay';
 import type { GameSave } from '@/repositories/saveRepo';
@@ -229,16 +230,10 @@ export function resolveFloatingPlaceId(
   return sorted[hash % sorted.length] ?? null;
 }
 
-/** Collect public/roamable place ids for floating resolution (excludes private homes). */
+/** Collect public/roamable place ids for floating resolution (excludes private places). */
 export function floatingCandidatePlaceIds(save: GameSave): string[] {
   const places = save.snapshot.city.places ?? [];
-  const privateHomeIds = new Set<string>();
-  for (const member of Object.values(save.snapshot.cast ?? {})) {
-    if (member.homeLocationId) privateHomeIds.add(member.homeLocationId);
-  }
-  const publicPlaces = places
-    .filter((place) => !place.home && !privateHomeIds.has(place.id))
-    .map((place) => place.id);
+  const publicPlaces = places.filter((place) => isPublicPlace(place)).map((place) => place.id);
   if (publicPlaces.length > 0) return publicPlaces;
   return places.map((place) => place.id);
 }

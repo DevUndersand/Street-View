@@ -15,6 +15,7 @@ import type { ComfyUiStatus } from '@/imagegen/comfyuiTypes';
 import { platform } from '@/platform';
 import { useSettings } from '@/store/settingsStore';
 import { CharacterImage } from './CharacterImages';
+import { CharacterIconEditor } from './CharacterIconEditor';
 import { ComfyGeneratePanel } from './ComfyGeneratePanel';
 import { RenderHeightPanel } from './RenderHeightModal';
 import { SpriteMaskEditor } from './SpriteMaskEditor';
@@ -47,6 +48,7 @@ interface SpriteStudioModalProps {
   onRemoveOutfit: (outfitId: string) => void;
   onUpload: (event: ChangeEvent<HTMLInputElement>, slot: ImageSlot) => void;
   onSaveEditedSprites: (outfitId: string, updates: { mood: MoodId; file: File }[]) => void;
+  onSaveIcon: (file: File) => void;
   onRemoveImage: (imageKey: string) => void;
   onChangeAppearanceTags: (value: string) => void;
   onChangeSpriteSeed: (seed: number | null) => void;
@@ -59,7 +61,7 @@ interface SpriteStudioModalProps {
   onOpenSettings: () => void;
   onClose: () => void;
   /** Start directly in a sub-view if requested. */
-  initialView?: 'studio' | 'height' | 'mask';
+  initialView?: 'studio' | 'height' | 'mask' | 'icon';
 }
 
 /**
@@ -82,6 +84,7 @@ export function SpriteStudioModal({
   onRemoveOutfit,
   onUpload,
   onSaveEditedSprites,
+  onSaveIcon,
   onRemoveImage,
   onChangeAppearanceTags,
   onChangeSpriteSeed,
@@ -96,7 +99,7 @@ export function SpriteStudioModal({
   initialView = 'studio',
 }: SpriteStudioModalProps) {
   const baseUrl = useSettings((s) => s.settings.comfyui.baseUrl);
-  const [view, setView] = useState<'studio' | 'height' | 'mask'>(initialView);
+  const [view, setView] = useState<'studio' | 'height' | 'mask' | 'icon'>(initialView);
   const [previewMood, setPreviewMood] = useState<MoodId>(initialPreviewMood);
   const [status, setStatus] = useState<ComfyUiStatus | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
@@ -106,6 +109,7 @@ export function SpriteStudioModal({
   const activeOutfitImages = entry.images.filter(
     (item) => item.kind === 'mood' && imageOutfitId(item, outfits) === activeOutfitId,
   );
+  const iconImage = entry.images.find((item) => item.kind === 'icon') ?? null;
   const activeJob =
     [...spriteJobs].reverse().find((job) => job.outfitId === activeOutfitId) ?? null;
   const activeGenerating = activeJob?.status === 'running';
@@ -196,7 +200,9 @@ export function SpriteStudioModal({
                 ? 'Render height'
                 : view === 'mask'
                   ? 'Touch up mask'
-                  : 'Sprite Studio'}
+                  : view === 'icon'
+                    ? 'Character icon'
+                    : 'Sprite Studio'}
             </h2>
             <span className={styles.charChip}>
               <span>{displayName}</span>
@@ -270,6 +276,18 @@ export function SpriteStudioModal({
             onDone={() => setView('studio')}
           />
         </div>
+      ) : view === 'icon' ? (
+        <CharacterIconEditor
+          characterId={entry.id}
+          characterName={displayName}
+          accentColor={draft.accentColor}
+          iconImage={iconImage}
+          spriteImage={previewImage}
+          onUploadIcon={(event) => onUpload(event, { kind: 'icon' })}
+          onCaptureIcon={onSaveIcon}
+          onRemoveIcon={onRemoveImage}
+          onDone={() => setView('studio')}
+        />
       ) : view === 'mask' && previewImage ? (
         <SpriteMaskEditor
           characterId={entry.id}
@@ -342,6 +360,13 @@ export function SpriteStudioModal({
                 onChange={(event) => onRenameOutfit(activeOutfitId, event.target.value)}
               />
               <div className={styles.centerTools}>
+                <button
+                  type="button"
+                  className={styles.headBtn}
+                  onClick={() => setView('icon')}
+                >
+                  Icon
+                </button>
                 <button
                   type="button"
                   className={styles.headBtn}

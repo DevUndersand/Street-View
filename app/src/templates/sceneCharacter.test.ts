@@ -29,6 +29,7 @@ function makeCast(): SceneStartCastContext {
     statPreference: 'charm',
     summary: 'Keeps the café running in Lantern City.',
     metProtagonist: true,
+    knowsName: true,
     gaveContactInfo: false,
     affinity: 12,
     attraction: 5,

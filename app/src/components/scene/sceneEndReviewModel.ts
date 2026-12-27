@@ -148,6 +148,7 @@ export function normalizeSceneEndReview(
       attraction: Number.isFinite(change.attraction) ? Math.trunc(change.attraction) : 0,
       memory: optionalText(change.memory, MEMORY_MAX),
       contactExchange: change.contactExchange === true,
+      ...(change.learnedName === true ? { learnedName: true } : null),
       protagonistRelationship: relationship
         ? {
             status: isRelationshipStatus(relationship.status)

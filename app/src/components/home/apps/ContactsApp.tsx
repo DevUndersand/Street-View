@@ -7,10 +7,10 @@ import {
   formatCharacterLocationLabel,
   resolveCharacterLocation,
 } from '@/characters/schedule';
-import { useCharacterOutfits } from '@/components/characters/useCharacterOutfits';
+import { useCastIconUrls, useCharacterOutfits } from '@/components/characters/useCharacterOutfits';
 import { resolveCityTag } from '@/city/cityTag';
 import type { GameSave } from '@/repositories/saveRepo';
-import type { SnapshotCastMember } from '@/wizard/setup';
+import { displayCastName, type SnapshotCastMember } from '@/wizard/setup';
 import { initialsOf } from '../hubFormat';
 import styles from '../HomeScreen.module.css';
 import { avatarStyle, type AppProps } from './appShared';
@@ -20,6 +20,7 @@ function ContactProfilePage({
   member,
   save,
   cityName,
+  iconUrl,
   onBack,
   onMessage,
   onSave,
@@ -28,11 +29,12 @@ function ContactProfilePage({
   member: SnapshotCastMember;
   save: GameSave;
   cityName: string;
+  iconUrl?: string;
   onBack: () => void;
   onMessage?: () => void;
   onSave?: (next: GameSave) => Promise<void>;
 }) {
-  const name = resolveCityTag(member.name.trim() || id, cityName);
+  const name = resolveCityTag(displayCastName(member, id), cityName);
   const pronouns = resolveCityTag(member.pronouns.trim(), cityName);
   const birthday = resolveCityTag(member.birthday.trim(), cityName);
   const metaLine = [
@@ -87,10 +89,14 @@ function ContactProfilePage({
       <div className={`${styles.appCard} ${styles.appCardPad} ${styles.profileCard}`}>
         <span
           className={`${styles.avatar} ${styles.avatarLg}`}
-          style={avatarStyle(member.accentColor)}
+          style={iconUrl ? undefined : avatarStyle(member.accentColor)}
           aria-hidden="true"
         >
-          {initialsOf(name)}
+          {iconUrl ? (
+            <img src={iconUrl} alt="" className={styles.avatarImg} />
+          ) : (
+            initialsOf(name)
+          )}
         </span>
         <span className={styles.profileWho}>
           <span className={styles.profileName}>{name}</span>
@@ -173,6 +179,7 @@ export function ContactsApp({
     const member = snapshot.cast[id];
     if (member?.metProtagonist) metMembers.push({ id, member });
   }
+  const iconUrls = useCastIconUrls(metMembers.map((entry) => entry.id));
   const selected = selectedId ? metMembers.find((entry) => entry.id === selectedId) : undefined;
   if (selected) {
     return (
@@ -181,6 +188,7 @@ export function ContactsApp({
         member={selected.member}
         save={save}
         cityName={cityName}
+        iconUrl={iconUrls[selected.id]}
         onSave={onSave}
         onBack={() => setSelectedId(null)}
         onMessage={onMessageContact ? () => onMessageContact(selected.id) : undefined}
@@ -197,7 +205,7 @@ export function ContactsApp({
           </li>
         ) : (
           metMembers.map(({ id, member }) => {
-            const name = resolveCityTag(member.name.trim() || id, cityName);
+            const name = resolveCityTag(displayCastName(member, id), cityName);
             const bio = resolveCityTag(member.bio.trim(), cityName);
             const liveLoc = canSeeCharacterLiveLocation(member)
               ? formatCharacterLocationLabel(
@@ -227,10 +235,14 @@ export function ContactsApp({
                 >
                   <span
                     className={styles.avatar}
-                    style={avatarStyle(member.accentColor)}
+                    style={iconUrls[id] ? undefined : avatarStyle(member.accentColor)}
                     aria-hidden="true"
                   >
-                    {initialsOf(name)}
+                    {iconUrls[id] ? (
+                      <img src={iconUrls[id]} alt="" className={styles.avatarImg} />
+                    ) : (
+                      initialsOf(name)
+                    )}
                   </span>
                   <span className={styles.rMain}>
                     <span className={styles.rTitle}>{name}</span>

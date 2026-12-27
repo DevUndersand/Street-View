@@ -235,7 +235,7 @@ export function HomeScreen() {
     windows: Record<HubWindowId, HubWindowState>;
   } | null>(null);
 
-  /** Minimize the phone and collapse every open app window when entering a scene. */
+  /** Hide the phone and close every open app window when entering a scene. */
   const minimizeForScene = useCallback((): void => {
     if (!sceneUiSnapshotRef.current) {
       sceneUiSnapshotRef.current = {
@@ -249,8 +249,8 @@ export function HomeScreen() {
       const next = { ...prev };
       for (const id of HUB_WINDOW_IDS) {
         const win = prev[id];
-        if (win.open && !win.collapsed) {
-          next[id] = { ...win, collapsed: true };
+        if (win.open || win.collapsed) {
+          next[id] = { ...win, open: false, collapsed: false };
           changed = true;
         }
       }
@@ -258,13 +258,12 @@ export function HomeScreen() {
     });
   }, [setPhoneVisible]);
 
-  /** Restore the phone/window state captured before entering a scene. */
+  /** Restore phone visibility after leaving a scene (closed apps stay closed). */
   const restoreHubAfterScene = useCallback((): void => {
     const snapshot = sceneUiSnapshotRef.current;
     sceneUiSnapshotRef.current = null;
     if (snapshot) {
       setPhoneVisible(snapshot.phoneVisible);
-      setWindows(snapshot.windows);
     } else {
       setPhoneVisible(true);
     }

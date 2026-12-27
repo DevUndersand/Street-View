@@ -55,6 +55,7 @@ export interface SceneEndCastChange {
   attraction: number;
   memory: string | null;
   contactExchange: boolean;
+  learnedName?: boolean;
   protagonistRelationship: {
     status: RelationshipStatus;
     summary: string;
@@ -307,6 +308,9 @@ function parseCastChanges(
     if (item.contactExchange !== undefined && typeof item.contactExchange !== 'boolean') {
       throw new SceneEndResponseError(`castChanges.${id}.contactExchange must be true or false.`);
     }
+    if (item.learnedName !== undefined && typeof item.learnedName !== 'boolean') {
+      throw new SceneEndResponseError(`castChanges.${id}.learnedName must be true or false.`);
+    }
     let memory: string | null = null;
     if (item.memory !== undefined && item.memory !== null) {
       if (typeof item.memory !== 'string') {
@@ -351,6 +355,7 @@ function parseCastChanges(
       attraction,
       memory,
       contactExchange: item.contactExchange === true,
+      ...(item.learnedName === true ? { learnedName: true } : null),
       protagonistRelationship,
       summary,
     });
@@ -769,8 +774,8 @@ export function parseSceneEndResponse(
 export function sceneEndSystemPrompt(options: Pick<SceneEndPromptOptions, 'nsfw'> = {}): string {
   return renderPrompt(PROMPTS.sceneEnd.systemPrompt, {
     contentRule: options.nsfw
-      ? PROMPTS.sceneStart.contentRules.mature
-      : PROMPTS.sceneStart.contentRules.pg13,
+      ? PROMPTS.shared.contentRules.mature
+      : PROMPTS.shared.contentRules.pg13,
   });
 }
 

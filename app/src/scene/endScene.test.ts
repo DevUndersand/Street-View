@@ -223,9 +223,9 @@ afterEach(() => {
 
 describe('end-of-scene prompt', () => {
   it('renders the system prompt with the configured content rule', () => {
-    expect(sceneEndSystemPrompt()).toContain(PROMPTS.sceneStart.contentRules.pg13);
-    expect(sceneEndSystemPrompt()).not.toContain(PROMPTS.sceneStart.contentRules.mature);
-    expect(sceneEndSystemPrompt({ nsfw: true })).toContain(PROMPTS.sceneStart.contentRules.mature);
+    expect(sceneEndSystemPrompt()).toContain(PROMPTS.shared.contentRules.pg13);
+    expect(sceneEndSystemPrompt()).not.toContain(PROMPTS.shared.contentRules.mature);
+    expect(sceneEndSystemPrompt({ nsfw: true })).toContain(PROMPTS.shared.contentRules.mature);
     expect(sceneEndSystemPrompt()).toContain('"timeAdvance"');
   });
 

@@ -197,6 +197,7 @@ describe('scene context selection payload', () => {
         name: 'Maya Chen',
         summary: 'Runs the counter in St. Clair Falls and keeps late hours.',
         metProtagonist: true,
+        knowsName: false,
         gaveContactInfo: true,
         relationshipWithPlayer: {
           status: 'Friend',
@@ -261,6 +262,7 @@ function castEntry(id: string): SceneCatalogueCastEntry {
     name: id,
     summary: '',
     metProtagonist: false,
+    knowsName: false,
     gaveContactInfo: false,
     relationshipWithPlayer: { status: 'Unknown', summary: '', details: '' },
     currentLocation: { locationId: null, locationName: 'Out in the city', source: 'floating' },

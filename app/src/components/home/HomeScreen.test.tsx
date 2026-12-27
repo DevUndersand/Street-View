@@ -119,7 +119,9 @@ function makeSnapshot(options: SnapshotOptions = {}) {
     saveTitle: options.title ?? 'A Lamp in the Window',
     saveTitleEdited: true,
   };
-  return buildNewGameSnapshot(draft, city, 1);
+  const snapshot = buildNewGameSnapshot(draft, city, 1);
+  if (snapshot.cast.maya_chen) snapshot.cast.maya_chen.knowsName = true;
+  return snapshot;
 }
 
 async function clearSaveDb(): Promise<void> {
@@ -340,13 +342,17 @@ describe('HomeScreen home hub', () => {
     save.snapshot.cast.maya_chen!.metProtagonist = true;
     save.snapshot.cast.maya_chen!.gaveContactInfo = true;
     await saveGameSave(save);
+    const { buildHomeSuggestionSlots } = await import('@/home/homeCheckIn');
+    const slots = buildHomeSuggestionSlots(save, save.snapshot.city.cityName);
+    const llmSlots = slots.filter((slot) => slot.kind !== 'explore');
     const checkInRaw = JSON.stringify({
-      suggestions: [
-        'Head to the library in {{city}} for a quiet table.',
-        'Grab coffee at Granite & Pour before the rush.',
-        'Tidy the apartment and unpack one box.',
-        'Take a walk around the block.',
-      ],
+      suggestions: llmSlots.map((slot, index) => ({
+        id: slot.id,
+        text:
+          index === 0
+            ? 'Head to the library in {{city}} for a quiet table.'
+            : `Activity ${index + 1} at ${slot.placeName ?? 'town'}.`,
+      })),
       incomingMessages: [{ contactId: 'maya_chen', text: 'Hey, are you free today?' }],
     });
     const pendingCheckIn: ((content: string) => void)[] = [];
@@ -389,7 +395,7 @@ describe('HomeScreen home hub', () => {
       const suggestionsGroup = await within(dock).findByRole('group', {
         name: 'Suggested next actions',
       });
-      expect(within(suggestionsGroup).getAllByRole('button')).toHaveLength(4);
+      expect(within(suggestionsGroup).getAllByRole('button')).toHaveLength(slots.length);
       // Suggestions are stored with {{city}} tags but displayed with the real city name.
       expect(
         within(suggestionsGroup).getByText(
@@ -404,7 +410,7 @@ describe('HomeScreen home hub', () => {
       expect(body.messages[0]?.content).toContain('home-hub check-in');
       await waitFor(async () => {
         const saved = await loadGameSave(save.id);
-        expect(saved?.homeSuggestions).toHaveLength(4);
+        expect(saved?.homeSuggestions).toHaveLength(slots.length);
         expect(saved?.homeSuggestionsClock).toEqual({ day: 1, slot: 'morning' });
         expect(saved?.threads?.maya_chen?.messages).toMatchObject([
           { from: 'contact', text: 'Hey, are you free today?', day: 1, slot: 'morning' },
@@ -821,17 +827,13 @@ describe('HomeScreen home hub', () => {
         expect(screen.queryByRole('status', { name: 'Loading scene' })).not.toBeInTheDocument(),
       );
 
-      // Entering a scene minimizes the phone and collapses open app windows.
+      // Entering a scene hides the phone and closes open app windows.
       expect(screen.queryByRole('region', { name: 'Phone home screen' })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Show phone' })).toHaveAttribute(
         'aria-pressed',
         'false',
       );
-      const calendarWindow = screen.getByRole('region', { name: 'Calendar window' });
-      expect(
-        within(calendarWindow).getByRole('button', { name: 'Expand window' }),
-      ).toBeInTheDocument();
-      expect(within(calendarWindow).queryByRole('grid')).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Calendar window' })).not.toBeInTheDocument();
 
       // Advance to the middle message, then make a manual save from the phone app.
       fireEvent.click(within(scenePanel).getByRole('button', { name: /Scene script/ }));
@@ -858,7 +860,9 @@ describe('HomeScreen home hub', () => {
         name: /Load manual save: Manual save/,
       });
       fireEvent.click(manualRow);
-      expect(await within(savesWindow).findByText('Save slot loaded.')).toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.queryByRole('region', { name: 'Save / Load window' })).not.toBeInTheDocument(),
+      );
       expect(screen.getByRole('main', { name: 'Scene' })).toBeInTheDocument();
       expect(screen.queryByRole('region', { name: 'Dialogue panel' })).not.toBeInTheDocument();
       expect(scenePanel).toHaveTextContent('Morning, Wren.');
@@ -1057,7 +1061,7 @@ describe('HomeScreen home hub', () => {
       };
       expect(body.messages[0]?.role).toBe('system');
       expect(body.messages[0]?.content).toContain('## Existing Locations');
-      expect(body.messages[0]?.content).toContain('Never write a literal city name');
+      expect(body.messages[0]?.content).toContain('Always refer to the city in text fields as the tag {{city}}');
       expect(body.messages[0]?.content).not.toMatch(/<<[a-zA-Z0-9_]+>>/);
       const newPlacePrompt = body.messages[1]?.content ?? '';
       expect(newPlacePrompt).toContain('## City & Style');
@@ -1363,12 +1367,8 @@ describe('HomeScreen home hub', () => {
       placeUpdates: [],
       homeUpdate: null,
     });
-    const checkInRaw = JSON.stringify({
-      suggestions: ['Dry the cups.', 'Take a walk.', 'Read a book.', 'Plan dinner.'],
-      incomingMessages: [],
-    });
     const previousSettings = useSettings.getState().settings;
-    const replies = [selectionRaw, startRaw, nextBeat2, endRaw, checkInRaw];
+    const replies = [selectionRaw, startRaw, nextBeat2, endRaw];
     const pendingNext: ((content: string) => void)[] = [];
     let callCount = 0;
     const makeResponse = (content: string) => ({
@@ -1376,12 +1376,25 @@ describe('HomeScreen home hub', () => {
       status: 200,
       text: async () => JSON.stringify({ choices: [{ message: { content } }] }),
     });
-    const requestSpy = vi.spyOn(platform.http, 'request').mockImplementation(async () => {
+    const requestSpy = vi.spyOn(platform.http, 'request').mockImplementation(async (req) => {
       const call = callCount++;
       if (call === 2) {
         return new Promise((resolve) => {
           pendingNext.push((content) => resolve(makeResponse(content)));
         });
+      }
+      if (call === 5) {
+        const parsedBody = JSON.parse((req as { body?: string }).body ?? '{}') as {
+          messages?: { content: string }[];
+        };
+        const userText = parsedBody.messages?.[1]?.content ?? '';
+        const ids = Array.from(userText.matchAll(/^\* id: `([^`]+)`/gm), (m) => m[1]!);
+        return makeResponse(
+          JSON.stringify({
+            suggestions: ids.map((id, i) => ({ id, text: `Option ${i + 1}.` })),
+            incomingMessages: [],
+          }),
+        );
       }
       return makeResponse(replies.shift() ?? '');
     });
@@ -1543,7 +1556,7 @@ describe('HomeScreen home hub', () => {
         messages: { role: string; content: string }[];
       };
       expect(endBody.messages[0]?.content).toContain('closing summary');
-      expect(endBody.messages[0]?.content).toContain(PROMPTS.sceneStart.contentRules.pg13);
+      expect(endBody.messages[0]?.content).toContain(PROMPTS.shared.contentRules.pg13);
       expect(endBody.messages[1]?.content).toContain('## Scene So Far');
       expect(endBody.messages[1]?.content).toContain('**Player action:** Wash the cups.');
       expect(endBody.messages[1]?.content).toContain('## Visited Locations');
@@ -1619,19 +1632,27 @@ describe('HomeScreen home hub', () => {
       status: 200,
       text: async () => JSON.stringify({ choices: [{ message: { content } }] }),
     });
-    const checkInRaw = JSON.stringify({
-      suggestions: ['Make lunch.', 'Call a friend.', 'Tidy up.', 'Rest.'],
-      incomingMessages: [],
-    });
     const pendingEnd: ((content: string) => void)[] = [];
     const previousSettings = useSettings.getState().settings;
     let call = 0;
-    const requestSpy = vi.spyOn(platform.http, 'request').mockImplementation(async () => {
+    const requestSpy = vi.spyOn(platform.http, 'request').mockImplementation(async (req) => {
       const current = call++;
       if (current === 0) return makeResponse(selectionRaw);
       if (current === 1) return makeResponse(startRaw);
       if (current === 2) throw new Error('Summary service down.');
-      if (current === 4) return makeResponse(checkInRaw);
+      if (current === 4) {
+        const parsedBody = JSON.parse((req as { body?: string }).body ?? '{}') as {
+          messages?: { content: string }[];
+        };
+        const userText = parsedBody.messages?.[1]?.content ?? '';
+        const ids = Array.from(userText.matchAll(/^\* id: `([^`]+)`/gm), (m) => m[1]!);
+        return makeResponse(
+          JSON.stringify({
+            suggestions: ids.map((id, i) => ({ id, text: `Option ${i + 1}.` })),
+            incomingMessages: [],
+          }),
+        );
+      }
       return new Promise((resolve) => {
         pendingEnd.push((content) => resolve(makeResponse(content)));
       });

@@ -275,6 +275,27 @@ export interface PlaceImageDraft {
 }
 
 /** One destination in the city library. Home-only fields are never stored here. */
+export type PlaceAccess = 'public' | 'private';
+
+/** All homes are private; other places default to public unless marked private. */
+export function resolvePlaceAccess(place: {
+  access?: PlaceAccess;
+  home?: boolean;
+  id?: string;
+}): PlaceAccess {
+  if (place.home === true) return 'private';
+  if (place.id?.startsWith('home_')) return 'private';
+  return place.access === 'private' ? 'private' : 'public';
+}
+
+export function isPublicPlace(place: {
+  access?: PlaceAccess;
+  home?: boolean;
+  id?: string;
+}): boolean {
+  return resolvePlaceAccess(place) === 'public';
+}
+
 export interface CityPlace {
   id: string;
   name: string;

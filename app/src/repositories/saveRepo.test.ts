@@ -102,6 +102,7 @@ describe('save repository', () => {
     expect(save.snapshot.cast.maya_chen).toMatchObject({
       summary: 'Keeps the cafÃ© running in {{city}}.',
       metProtagonist: false,
+      knowsName: false,
       gaveContactInfo: false,
     });
     expect(save.snapshot.protagonist.calendar).toEqual([]);
@@ -447,6 +448,7 @@ describe('save repository', () => {
       homeLocationId: null,
       summary: '',
       metProtagonist: false,
+      knowsName: false,
       gaveContactInfo: false,
       protagonistRelationship: {
         status: 'Unknown',
@@ -491,6 +493,7 @@ describe('save repository', () => {
     raw!.schemaVersion = 2;
     for (const member of Object.values(raw!.snapshot.cast)) {
       delete member.metProtagonist;
+      delete member.knowsName;
       delete member.gaveContactInfo;
       delete member.summary;
       const relationships = member.relationships as
@@ -508,6 +511,7 @@ describe('save repository', () => {
     expect(loaded?.snapshot.cast.maya_chen).toMatchObject({
       summary: '',
       metProtagonist: false,
+      knowsName: false,
       gaveContactInfo: false,
       protagonistRelationship: {
         status: 'Unknown',
@@ -549,6 +553,7 @@ describe('save repository', () => {
     expect(loaded?.snapshot.cast.maya_chen).toMatchObject({
       summary: '',
       metProtagonist: false,
+      knowsName: false,
       gaveContactInfo: false,
       protagonistRelationship: {
         status: 'Unknown',

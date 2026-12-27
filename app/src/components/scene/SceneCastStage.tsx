@@ -19,6 +19,7 @@ import { useCharacterPlaceholderUrl } from '@/components/characters/CharacterIma
 import { initialsOf } from '@/components/home/hubFormat';
 import { resolveCityTag } from '@/city/cityTag';
 import { platform } from '@/platform';
+import { displayCastName, UNKNOWN_CAST_NAME } from '@/wizard/setup';
 import type { GameSave } from '@/repositories/saveRepo';
 import { useUI } from '@/store/uiStore';
 import type { ActiveScene } from '@/scene/activeScene';
@@ -42,6 +43,23 @@ export function castMoodAt(
     if (message && message.speaker === castId && message.mood !== null) return message.mood;
   }
   return 'neutral';
+}
+
+/**
+ * Most recent NPC (`cast:...`) who spoke up to the currently shown message.
+ * Narrator and protagonist lines keep the previous NPC highlighted until
+ * another NPC speaks.
+ */
+export function activeNpcSpeakerAt(
+  messages: readonly SceneStartMessage[],
+  index: number,
+): string | null {
+  const last = Math.min(index, messages.length - 1);
+  for (let i = last; i >= 0; i -= 1) {
+    const speaker = messages[i]?.speaker;
+    if (speaker && speaker.startsWith('cast:')) return speaker;
+  }
+  return null;
 }
 
 function pickFromMoodImages(
@@ -139,7 +157,7 @@ function SceneCastActor({
           role="img"
           aria-label={name}
         >
-          {initialsOf(name)}
+          {name === UNKNOWN_CAST_NAME ? '?' : initialsOf(name)}
         </span>
       )}
     </div>
@@ -238,6 +256,7 @@ export function SceneCastStage({ scene, cityName, messageIndex, save }: SceneCas
 
   if (presentCast.length === 0) return null;
   const current = scene.messages[Math.min(messageIndex, scene.messages.length - 1)];
+  const activeNpcSpeaker = activeNpcSpeakerAt(scene.messages, messageIndex);
   const visibleIds = new Set<string>(current?.visible ?? []);
   const visibleCast = presentCast.filter((cast) => visibleIds.has(cast.id));
 
@@ -264,14 +283,14 @@ export function SceneCastStage({ scene, cityName, messageIndex, save }: SceneCas
           <SceneCastActor
             key={cast.id}
             castId={rawId}
-            castName={cast.name}
+            castName={displayCastName(cast)}
             accentColor={cast.accentColor}
             imageUrl={imageUrl}
             placeholderUrl={placeholderUrl}
             renderHeight={loaded?.renderHeight ?? normalizeRenderHeight(undefined)}
             mood={mood}
             outfitId={outfitId}
-            speaking={current?.speaker === cast.id}
+            speaking={activeNpcSpeaker === cast.id}
             cityName={cityName}
           />
         );

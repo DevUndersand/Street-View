@@ -10,9 +10,10 @@
  */
 import { PROMPTS, renderPrompt } from '@/ai/prompts';
 import type { ChatMessage } from '@/ai/provider';
-import type {
-  CharacterVoiceByRelationship,
-  StatId,
+import {
+  STAT_LABELS,
+  type CharacterVoiceByRelationship,
+  type StatId,
 } from '@/characters/bible';
 import type { CharacterHome } from '@/characters/home';
 import type { MinorCharacter } from '@/characters/minor';
@@ -128,6 +129,7 @@ export interface SceneStartCastContext {
   statPreference: StatId | null;
   summary: string;
   metProtagonist: boolean;
+  knowsName: boolean;
   gaveContactInfo: boolean;
   affinity: number;
   attraction: number;
@@ -197,6 +199,8 @@ export interface SceneStartPromptOptions {
   newPlace?: GeneratedPlaceFields | null;
   suggestedReplies?: boolean;
   nsfw?: boolean;
+  /** Soft narrative nudge toward opportunities involving this protagonist stat. */
+  statFocus?: StatId;
 }
 
 function cityText(value: string, cityName: string): string {
@@ -347,6 +351,7 @@ function buildCastContext(
     statPreference: member.statPreference,
     summary: cityText(member.summary, cityName),
     metProtagonist: member.metProtagonist,
+    knowsName: member.knowsName,
     gaveContactInfo: member.gaveContactInfo,
     affinity: member.affinity,
     attraction: member.attraction,
@@ -423,8 +428,8 @@ export function sceneStartSystemPrompt(
   const nsfw = options.nsfw ?? false;
   return renderPrompt(PROMPTS.sceneStart.systemPrompt, {
     contentRule: nsfw
-      ? PROMPTS.sceneStart.contentRules.mature
-      : PROMPTS.sceneStart.contentRules.pg13,
+      ? PROMPTS.shared.contentRules.mature
+      : PROMPTS.shared.contentRules.pg13,
     choicesRule: suggestedReplies ? PROMPTS.sceneStart.choicesOn : PROMPTS.sceneStart.choicesOff,
   });
 }
@@ -551,7 +556,10 @@ export function buildSceneStartPrompt(
     )
     .join('\n\n');
   const sceneTimeMarkup = buildSceneTimeMarkup(save, payload.timeOfDay);
-  const playerActionMarkup = `## Player Action\n\n${payload.roleplayPrompt}`;
+  const statNudge = options.statFocus
+    ? `\n\n(Soft focus: look for natural moments involving the protagonist's ${STAT_LABELS[options.statFocus]}.)`
+    : '';
+  const playerActionMarkup = `## Player Action\n\n${payload.roleplayPrompt}${statNudge}`;
   const sections = [
     cityStyleMarkup,
     protagonistMarkup,

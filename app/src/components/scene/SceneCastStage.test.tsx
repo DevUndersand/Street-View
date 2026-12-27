@@ -9,7 +9,7 @@ import { buildGameSave, type GameSave } from '@/repositories/saveRepo';
 import { createActiveScene } from '@/scene/activeScene';
 import { buildSceneStartPrompt } from '@/scene/startScene';
 import { buildNewGameSnapshot, createSetupDraft } from '@/wizard/setup';
-import { SceneCastStage } from './SceneCastStage';
+import { SceneCastStage, activeNpcSpeakerAt } from './SceneCastStage';
 
 function makeStageData(): { scene: ReturnType<typeof createActiveScene>; save: GameSave } {
   const city = createDefaultCity(1);
@@ -33,6 +33,7 @@ function makeStageData(): { scene: ReturnType<typeof createActiveScene>; save: G
     protagonist: { ...base.protagonist, name: 'Wren' },
   };
   const snapshot = buildNewGameSnapshot(draft, city, 1);
+  snapshot.cast.maya_chen!.knowsName = true;
   const save = buildGameSave(snapshot, { id: 'save_cast_stage', now: 5000 });
   const prompt = buildSceneStartPrompt(
     save,
@@ -95,7 +96,43 @@ afterEach(() => {
   useUI.setState({ uiSettings: createDefaultUiSettings() });
 });
 
+describe('activeNpcSpeakerAt', () => {
+  it('keeps the last NPC highlighted across narrator and protagonist lines until another NPC speaks', () => {
+    const base = {
+      mood: null as null,
+      visible: ['cast:maya_chen', 'cast:theo_park'] as `cast:${string}`[],
+      location: 'place:granite_and_pour',
+      newLocation: null,
+    };
+    const messages = [
+      { ...base, speaker: 'narrator' as const, message: 'Scene opens.' },
+      { ...base, speaker: 'cast:maya_chen' as const, mood: 'warm' as const, message: 'Hey.' },
+      { ...base, speaker: 'narrator' as const, message: 'She waves.' },
+      { ...base, speaker: 'protagonist' as const, message: 'Hi!' },
+      { ...base, speaker: 'cast:theo_park' as const, mood: 'neutral' as const, message: 'Morning.' },
+      { ...base, speaker: 'narrator' as const, message: 'Theo nods.' },
+    ];
+    expect(activeNpcSpeakerAt(messages, 0)).toBeNull();
+    expect(activeNpcSpeakerAt(messages, 1)).toBe('cast:maya_chen');
+    expect(activeNpcSpeakerAt(messages, 2)).toBe('cast:maya_chen');
+    expect(activeNpcSpeakerAt(messages, 3)).toBe('cast:maya_chen');
+    expect(activeNpcSpeakerAt(messages, 4)).toBe('cast:theo_park');
+    expect(activeNpcSpeakerAt(messages, 5)).toBe('cast:theo_park');
+  });
+});
+
 describe('SceneCastStage character placeholder', () => {
+  it('shows ??? and ? when the protagonist does not know the cast member name', async () => {
+    vi.spyOn(platform.characters, 'readJson').mockResolvedValue(null);
+    const { scene } = makeStageData();
+    const unknownScene = {
+      ...scene,
+      presentCast: scene.presentCast.map((member) => ({ ...member, knowsName: false })),
+    };
+    render(<SceneCastStage scene={unknownScene} cityName="Lantern City" messageIndex={1} />);
+    expect(await screen.findByRole('img', { name: '???' })).toHaveTextContent('?');
+  });
+
   it('shows the initials fallback when no mood image or character placeholder exists', async () => {
     const readJsonSpy = vi.spyOn(platform.characters, 'readJson').mockResolvedValue(null);
     render(<SceneCastStage scene={makeScene()} cityName="Lantern City" messageIndex={1} />);

@@ -30,6 +30,7 @@ import {
   type SeasonSummary,
   type SeasonWindow,
 } from '@/city/calendarDates';
+import { isPublicPlace } from '@/city/city';
 import { resolveCityTag } from '@/city/cityTag';
 import type { EngineConnection } from '@/engine/connections';
 import type { GameSave } from '@/repositories/saveRepo';
@@ -179,7 +180,7 @@ export function buildSeasonRolloverMessages(
   ];
 
   const places = snapshot.city.places
-    .filter((place) => !place.home)
+    .filter((place) => isPublicPlace(place))
     .map(
       (place) =>
         `\`${place.id}\` — ${resolveCityTag(place.name, cityName)}: ${resolveCityTag(place.summary, cityName)}`,
@@ -277,7 +278,7 @@ export async function runSeasonRolloverIfNeeded({
   const cityName = save.snapshot.city.cityName.trim() || 'the city';
   const summary = buildSeasonSummary(save, plan.previousSeason, plan.previousYear, cityName);
   const allowedPlaceIds = save.snapshot.city.places
-    .filter((place) => !place.home)
+    .filter((place) => isPublicPlace(place))
     .map((place) => place.id);
 
   let generatedEvents: ImportantDate[] = [];

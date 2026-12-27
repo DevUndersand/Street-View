@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { STAT_LABELS } from '@/characters/bible';
 import { requestErrorMessage } from '@/ai/modelRequest';
 import { resolveCityTag } from '@/city/cityTag';
 import { TIME_OF_DAY_IDS, TIME_OF_DAY_LABELS, type TimeOfDayId } from '@/city/timeOfDay';
 import { activeConnection, isConnectionConfigured } from '@/engine/connections';
-import { currentHomeSuggestions } from '@/home/homeCheckIn';
+import { currentHomeSuggestions, type HomeSuggestion } from '@/home/homeCheckIn';
 import { platform } from '@/platform';
 import type { GameSave } from '@/repositories/saveRepo';
 import type { GeneratedPlaceFields } from '@/city/placeGeneration';
@@ -186,7 +187,14 @@ export function DialogueDock({
     runSceneAction(text);
   };
 
-  function runSceneAction(rawAction: string): void {
+function suggestionBadgeLabel(suggestion: HomeSuggestion): string {
+  if (suggestion.kind === 'calendar') return 'Plan';
+  if (suggestion.kind === 'explore') return 'Explore';
+  if (suggestion.stat) return STAT_LABELS[suggestion.stat];
+  return 'Outing';
+}
+
+function runSceneAction(rawAction: string, suggestion?: HomeSuggestion): void {
     if (scenePending) return;
     const action = resolveCityTag(rawAction.trim(), cityName);
     if (!action) {
@@ -205,59 +213,78 @@ export function DialogueDock({
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    setSceneStage('selecting');
+    const hasDirectPlace =
+      Boolean(suggestion) &&
+      suggestion!.kind !== 'explore' &&
+      Boolean(suggestion!.placeId) &&
+      !suggestion!.newLocation &&
+      save.snapshot.city.places.some((place) => place.id === suggestion!.placeId);
+    setSceneStage(hasDirectPlace ? 'starting' : 'selecting');
     setSceneError(null);
     setHint(null);
     void (async () => {
-      let stage: SceneStage = 'selecting';
+      let stage: SceneStage = hasDirectPlace ? 'starting' : 'selecting';
       let handedOff = false;
       try {
-        const result = await requestSceneContextSelection({
-          connection,
-          settings,
-          signal: controller.signal,
-          save,
-          roleplayPrompt: action,
-        });
-        if (controller.signal.aborted) return;
         let updatedSave = save;
         let generatedPlace: GeneratedPlaceFields | null = null;
-        let sceneSelection = result.selection;
-        if (result.selection.requestNewLocation) {
-          stage = 'newPlace';
-          setSceneStage('newPlace');
-          const generated = await requestSceneNewPlace({
+        let sceneSelection: Awaited<ReturnType<typeof requestSceneContextSelection>>['selection'];
+        if (hasDirectPlace && suggestion?.placeId) {
+          const castIds = (suggestion.presentCastIds ?? []).filter((id) =>
+            Boolean(save.snapshot.cast[id]),
+          );
+          sceneSelection = {
+            characterIds: castIds.map((id) => `cast:${id}`),
+            locationId: `place:${suggestion.placeId}`,
+            requestNewLocation: false,
+          };
+        } else {
+          const result = await requestSceneContextSelection({
             connection,
             settings,
             signal: controller.signal,
             save,
             roleplayPrompt: action,
-            selection: result.selection,
           });
           if (controller.signal.aborted) return;
-          generatedPlace = generated.place;
-          const added = addGeneratedPlaceToSave(updatedSave, generatedPlace);
-          updatedSave = added.save;
-          try {
-            await platform.places.writeTemporaryLocation(
-              added.place.id,
-              serializeTemporaryLocation(added.place),
-            );
-            await onSave(updatedSave);
-          } catch {
-            throw new Error('Could not save the new place to the city.');
+          sceneSelection = result.selection;
+          if (result.selection.requestNewLocation) {
+            stage = 'newPlace';
+            setSceneStage('newPlace');
+            const generated = await requestSceneNewPlace({
+              connection,
+              settings,
+              signal: controller.signal,
+              save,
+              roleplayPrompt: action,
+              selection: result.selection,
+            });
+            if (controller.signal.aborted) return;
+            generatedPlace = generated.place;
+            const added = addGeneratedPlaceToSave(updatedSave, generatedPlace);
+            updatedSave = added.save;
+            try {
+              await platform.places.writeTemporaryLocation(
+                added.place.id,
+                serializeTemporaryLocation(added.place),
+              );
+              await onSave(updatedSave);
+            } catch {
+              throw new Error('Could not save the new place to the city.');
+            }
+            if (controller.signal.aborted) return;
+            sceneSelection = {
+              characterIds: result.selection.characterIds,
+              locationId: `place:${added.place.id}`,
+              requestNewLocation: false,
+            };
           }
-          if (controller.signal.aborted) return;
-          sceneSelection = {
-            characterIds: result.selection.characterIds,
-            locationId: `place:${added.place.id}`,
-            requestNewLocation: false,
-          };
         }
         const prompt = buildSceneStartPrompt(updatedSave, action, sceneSelection, {
           newPlace: generatedPlace,
           suggestedReplies: settings.suggestedReplies,
           nsfw: settings.nsfw,
+          ...(suggestion?.stat ? { statFocus: suggestion.stat } : null),
         });
         if (controller.signal.aborted) return;
         stage = 'starting';
@@ -342,7 +369,8 @@ export function DialogueDock({
       const index = Number(event.key) - 1;
       if (index < 0 || index >= homeSuggestions.length) return;
       event.preventDefault();
-      runSceneAction(resolveCityTag(homeSuggestions[index]!, cityName));
+      const suggestion = homeSuggestions[index]!;
+      runSceneAction(resolveCityTag(suggestion.label, cityName), suggestion);
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
@@ -473,16 +501,20 @@ export function DialogueDock({
       {homeSuggestions.length > 0 ? (
         <div className={styles.suggGrid} role="group" aria-label="Suggested next actions">
           {homeSuggestions.map((suggestion, index) => {
-            const label = resolveCityTag(suggestion, cityName);
+            const label = resolveCityTag(suggestion.label, cityName);
+            const badge = suggestionBadgeLabel(suggestion);
             return (
               <button
-                key={`${index}-${suggestion}`}
+                key={suggestion.id}
                 type="button"
                 className={styles.suggBtn}
                 disabled={scenePending}
-                onClick={() => runSceneAction(label)}
+                onClick={() => runSceneAction(label, suggestion)}
               >
-                <span className={styles.suggNum}>{index + 1}</span>
+                <span className={styles.suggMeta}>
+                  <span className={styles.suggNum}>{index + 1}</span>
+                  <span className={styles.suggBadge}>{badge}</span>
+                </span>
                 <span>{label}</span>
               </button>
             );

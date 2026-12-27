@@ -107,8 +107,8 @@ export function sceneNextSystemPrompt(options: SceneNextSystemPromptOptions = {}
   const nsfw = options.nsfw ?? false;
   return renderPrompt(PROMPTS.sceneNext.systemPrompt, {
     contentRule: nsfw
-      ? PROMPTS.sceneStart.contentRules.mature
-      : PROMPTS.sceneStart.contentRules.pg13,
+      ? PROMPTS.shared.contentRules.mature
+      : PROMPTS.shared.contentRules.pg13,
     choicesRule: suggestedReplies ? PROMPTS.sceneNext.choicesOn : PROMPTS.sceneNext.choicesOff,
   });
 }
